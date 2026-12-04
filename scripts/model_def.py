@@ -2394,3 +2394,4 @@ for _m in MEAS:
     if _m['name'] in ('CF Value', 'CF Value Prior Year', 'CF Value Change'):
         _m.pop('dyn', None)
 
+MEAS[:] = [m for m in MEAS if m['name'] not in {'Cash from Investing', 'Cash from Financing'}]   # folded into CF Value (v19f)
