@@ -343,7 +343,7 @@ def dropdown_objects(sidebar, single=False, drawer_w=236, drawer_h=300):
         'pills': [_props(backgroundShow=True, backgroundColor=T('Accent'), backgroundTransparency=0, borderShow=False,
                          cornerRadius=10, fontSize=8, fontColor=solid('#FFFFFF'), dismissColor=solid('#FFFFFF'), dismissSize=8,
                          paddingUniform=3)],
-        'dropdownButton': [_props(iconShow=True, iconColor=box_text, iconSize=10)],
+        'dropdownButton': [_props(iconShow=True, iconColor=box_text, iconSize=10, backgroundShow=False)],
         'dropdownMenu': [_props(width=round(drawer_w), maxHeight=drawer_h, backgroundShow=True, backgroundColor=T('Panel'), backgroundTransparency=0,
                                 borderShow=True, borderColor=T('Line'), borderWidth=1, cornerRadius=8,
                                 shadowShow=True, shadowColor=solid('#000000'), shadowTransparency=78, shadowBlur=12, paddingUniform=6)],
@@ -523,6 +523,8 @@ class Page:
         vid = self.add(key, 'slicer', x, y, w, h, roles={'Values': [spec]}, objects=obj, background=False, content=content,
                        title=title, header=False, title_colour='Sidebar Text',
                        container={'padding': [{'properties': {'top': L(0), 'bottom': L(0), 'left': L(4), 'right': L(4)}}]})
+        if not content:   # sidebar labels: one style for tiles and dropdowns
+            dropdown_title(self.visuals[-1], sidebar=True)
         if sync:  # same group name on every page = one selection shared across the report
             self.visuals[-1]['visual']['syncGroup'] = {'groupName': sync, 'fieldChanges': True, 'filterChanges': True}
         return vid

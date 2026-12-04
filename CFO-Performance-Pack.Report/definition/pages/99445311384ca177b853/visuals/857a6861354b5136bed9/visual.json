@@ -164,7 +164,7 @@
                           "Entity": "_Measures"
                         }
                       },
-                      "Property": "Col Sidebar Text"
+                      "Property": "Col Sidebar Muted"
                     }
                   }
                 }
@@ -173,7 +173,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "10.5D"
+                  "Value": "8D"
                 }
               }
             },
