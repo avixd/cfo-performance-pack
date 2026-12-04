@@ -2350,3 +2350,17 @@ for _t in TABLES:
                                                      'expr': 'VAR p = PATH ( Entity[EntityKey], Entity[ParentEntityKey] )\n'
                                                              'VAR r = IF ( PATHLENGTH ( p ) >= 2, LOOKUPVALUE ( Entity[EntityName], Entity[EntityKey], PATHITEM ( p, 2, INTEGER ) ), Entity[EntityName] )\n'
                                                              'RETURN SWITCH ( r, "North America Operations", 1, "European Operations", 2, "Pacific Operations", 3, "Group Eliminations", 9, 5 )'}))
+
+# v19c (visual review 4 Dec): shorter cash-flow row names so every column fits; signs follow the cash effect (positive = cash in)
+_CF_SHORT = {1: 'Net income', 2: 'Depreciation & amortization', 3: 'Change in receivables', 4: 'Change in inventory', 5: 'Change in other current assets', 6: 'Change in payables', 7: 'Change in accrued & other current liabilities', 8: 'Change in pension & long-term liabilities', 9: 'Cash from operating activities', 10: 'Capital expenditure (derived)', 11: 'Change in other long-term assets', 12: 'Cash from investing activities', 13: 'Debt drawn / (repaid)', 14: 'Paid-in capital', 15: 'Cash from financing activities', 16: 'Unexplained retained-earnings movement', 17: 'Net change in cash', 18: 'Cash at previous fiscal year end', 19: 'Cash at selected month end', 20: 'Check (must be 0)'}
+CF_LINES[:] = [(k, _CF_SHORT[k], sec, typ) for k, _n, sec, typ in CF_LINES]
+for _t in TABLES:
+    if _t['name'] == 'Cash Flow Line':
+        _t['m'] = m_table([('LineKey', 'Int64.Type'), ('LineName', 'text'), ('Section', 'text'), ('LineType', 'text')], CF_LINES)
+_cfv = [m for m in MEAS if m['name'] == 'CF Value'][0]
+assert '20, [Cash from Operations]' in _cfv['expr']
+_cfv['expr'] = _cfv['expr'].replace('20, [Cash from Operations] + [Cash from Investing] + [Cash from Financing] + [CF Unreconciled Equity] - [Cash Change YTD] )',
+                                    '20, ROUND ( [Cash from Operations] + [Cash from Investing] + [Cash from Financing] + [CF Unreconciled Equity] - [Cash Change YTD], 0 ) )')
+redefine('Sub Cash Flow', '"Signs show the cash effect (positive = cash in). Operating cash " & ' + money('[Cash from Operations]') + ' & " (" & FORMAT ( [Cash Conversion %], "0%" ) & " of EBITDA); the check row ties to the balance-sheet change in cash."')
+redefine('FCF Text', '"Capex " & ' + money('- [Capital Expenditure]') + ' & " · " & FORMAT ( DIVIDE ( [Free Cash Flow], [CF Net Income YTD] ), "0%" ) & " of NI"')
+

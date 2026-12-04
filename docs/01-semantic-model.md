@@ -1344,25 +1344,25 @@ Rows of the cash-flow statement (indirect method) on the Cash Flow page. *Source
 let
     Source = #table(type table [LineKey = Int64.Type, LineName = text, Section = text, LineType = text], {
         {1, "Net income", "Operating", "Detail"},
-        {2, "Depreciation & amortization (non-cash)", "Operating", "Detail"},
-        {3, "(Increase) / decrease in receivables", "Operating", "Detail"},
-        {4, "(Increase) / decrease in inventory", "Operating", "Detail"},
-        {5, "(Increase) / decrease in other current assets", "Operating", "Detail"},
-        {6, "Increase / (decrease) in payables", "Operating", "Detail"},
-        {7, "Increase / (decrease) in accrued and other current liabilities", "Operating", "Detail"},
-        {8, "Increase / (decrease) in pension and other long-term liabilities", "Operating", "Detail"},
+        {2, "Depreciation & amortization", "Operating", "Detail"},
+        {3, "Change in receivables", "Operating", "Detail"},
+        {4, "Change in inventory", "Operating", "Detail"},
+        {5, "Change in other current assets", "Operating", "Detail"},
+        {6, "Change in payables", "Operating", "Detail"},
+        {7, "Change in accrued & other current liabilities", "Operating", "Detail"},
+        {8, "Change in pension & long-term liabilities", "Operating", "Detail"},
         {9, "Cash from operating activities", "Operating", "Subtotal"},
-        {10, "Capital expenditure (change in net PP&E + D&A)", "Investing", "Detail"},
-        {11, "(Increase) / decrease in other long-term assets", "Investing", "Detail"},
+        {10, "Capital expenditure (derived)", "Investing", "Detail"},
+        {11, "Change in other long-term assets", "Investing", "Detail"},
         {12, "Cash from investing activities", "Investing", "Subtotal"},
         {13, "Debt drawn / (repaid)", "Financing", "Detail"},
         {14, "Paid-in capital", "Financing", "Detail"},
         {15, "Cash from financing activities", "Financing", "Subtotal"},
-        {16, "Retained-earnings movement not explained by net income (source data)", "Reconciliation", "Detail"},
+        {16, "Unexplained retained-earnings movement", "Reconciliation", "Detail"},
         {17, "Net change in cash", "Total", "Total"},
-        {18, "Cash at the previous fiscal year end", "Memo", "Memo"},
-        {19, "Cash at the selected month end", "Memo", "Memo"},
-        {20, "Check: net change minus balance-sheet change in cash (must be 0)", "Memo", "Memo"}
+        {18, "Cash at previous fiscal year end", "Memo", "Memo"},
+        {19, "Cash at selected month end", "Memo", "Memo"},
+        {20, "Check (must be 0)", "Memo", "Memo"}
     })
 in
     Source
@@ -3913,7 +3913,7 @@ Insight subtitle: one sentence computed from the data behind the visual; rewrite
 **Sub Cash Flow**  
 Subtitle of the cash-flow statement: operating cash, cash conversion and free cash flow.
 ```dax
-"Operating cash " & ( VAR _x = [Cash from Operations] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " (" & FORMAT ( [Cash Conversion %], "0%" ) & " of EBITDA), free cash flow " & ( VAR _x = [Free Cash Flow] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & ". Ties to the balance-sheet change in cash; the unexplained retained-earnings movement has its own row."
+"Signs show the cash effect (positive = cash in). Operating cash " & ( VAR _x = [Cash from Operations] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " (" & FORMAT ( [Cash Conversion %], "0%" ) & " of EBITDA); the check row ties to the balance-sheet change in cash."
 ```
 
 **Sub WC Bridge**  
@@ -4553,7 +4553,7 @@ Card text: EBITDA year to date, the denominator of cash conversion.
 **FCF Text**  
 Card text: capital expenditure and free cash flow as a share of net income.
 ```dax
-"Capex " & ( VAR _x = - [Capital Expenditure] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " · " & FORMAT ( DIVIDE ( [Free Cash Flow], [CF Net Income YTD] ), "0%" ) & " of net income"
+"Capex " & ( VAR _x = - [Capital Expenditure] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " · " & FORMAT ( DIVIDE ( [Free Cash Flow], [CF Net Income YTD] ), "0%" ) & " of NI"
 ```
 
 **Unreconciled Equity Text**  
@@ -5440,7 +5440,7 @@ RETURN SWITCH ( k,
     17, [Cash from Operations] + [Cash from Investing] + [Cash from Financing] + [CF Unreconciled Equity],
     18, CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 101 ), Account[AccountKey] ) ),
     19, CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 101 ), Account[AccountKey] ) ),
-    20, [Cash from Operations] + [Cash from Investing] + [Cash from Financing] + [CF Unreconciled Equity] - [Cash Change YTD] )
+    20, ROUND ( [Cash from Operations] + [Cash from Investing] + [Cash from Financing] + [CF Unreconciled Equity] - [Cash Change YTD], 0 ) )
 ```
 
 **CF Value Prior Year** · format `#,0;(#,0);-`  

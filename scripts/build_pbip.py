@@ -1081,15 +1081,15 @@ def page_cashflow():
         vals.append({'properties': {'backColor': mcolor('CF Row Background'), 'fontColor': mcolor('CF Change Color' if f == 'CF Value Change' else 'CF Row Font Color')},
                      'selector': wildcard(ref(f))})
     obj['values'] = vals
-    obj['columnWidth'] = [{'properties': {'value': L(300)}, 'selector': {'metadata': 'Cash Flow Line.LineName'}}]
+    obj['columnWidth'] = [{'properties': {'value': L(232)}, 'selector': {'metadata': 'Cash Flow Line.LineName'}}]
     obj['total'] = [{'properties': {'totals': L(False)}}]
     p.add('cf', 'tableEx', 16, 74, 600, 630,
           roles={'Values': [('Cash Flow Line[LineName]', 'Line'), ('CF Value', 'Year to date'), ('CF Value Prior Year', 'Prior year to date'), ('CF Value Change', 'Change')]},
           objects=obj, title='=VT Cash Flow', subtitle='Sub Cash Flow', sort=[('Cash Flow Line[LineName]', 'Ascending')])
     tiles = [('Cash from Operations', 'Cash from operations', 'CFO vs PY Text', 'CFO vs PY Color'),
              ('Free Cash Flow', 'Free cash flow', 'FCF Text', 'Neutral Color'),
-             ('Cash Conversion %', 'Cash conversion (CFO / EBITDA)', 'Cash Conversion Text', 'Neutral Color'),
-             ('CF Unreconciled Equity', 'Unexplained equity movement', 'Unreconciled Equity Text', 'Neutral Color')]
+             ('Cash Conversion %', 'Cash conversion', 'Cash Conversion Text', 'Neutral Color'),
+             ('CF Unreconciled Equity', 'Unexplained equity', 'Unreconciled Equity Text', 'Neutral Color')]
     w = (648 - 3 * 10) / 4
     for i, (m, lab, sub, col) in enumerate(tiles):
         p.kpi(f'k{i}', 626 + i * (w + 10), 74, w, 110, m, lab, sub, col)

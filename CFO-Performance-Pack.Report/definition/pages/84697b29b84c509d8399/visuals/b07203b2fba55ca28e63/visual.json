@@ -58,7 +58,7 @@
               },
               "queryRef": "_Measures.Cash Conversion %",
               "nativeQueryRef": "Cash Conversion %",
-              "displayName": "Cash conversion (CFO / EBITDA)"
+              "displayName": "Cash conversion"
             },
             {
               "field": {
@@ -73,7 +73,7 @@
               },
               "queryRef": "_Measures.CF Unreconciled Equity",
               "nativeQueryRef": "CF Unreconciled Equity",
-              "displayName": "Unexplained equity movement"
+              "displayName": "Unexplained equity"
             }
           ]
         }

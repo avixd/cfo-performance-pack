@@ -3701,7 +3701,7 @@ table _Measures
 			    17, [Cash from Operations] + [Cash from Investing] + [Cash from Financing] + [CF Unreconciled Equity],
 			    18, CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 101 ), Account[AccountKey] ) ),
 			    19, CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 101 ), Account[AccountKey] ) ),
-			    20, [Cash from Operations] + [Cash from Investing] + [Cash from Financing] + [CF Unreconciled Equity] - [Cash Change YTD] )
+			    20, ROUND ( [Cash from Operations] + [Cash from Investing] + [Cash from Financing] + [CF Unreconciled Equity] - [Cash Change YTD], 0 ) )
 		formatString: #,0;(#,0);-
 		displayFolder: 4 Balance Sheet KPIs\Cash flow
 		lineageTag: 46384dfc-b857-5503-9fb2-c31e1f922829
@@ -3755,7 +3755,7 @@ table _Measures
 		lineageTag: a7b7871e-02bd-58a0-bf39-7457cd0510c6
 
 	/// Card text: capital expenditure and free cash flow as a share of net income.
-	measure 'FCF Text' = "Capex " & ( VAR _x = - [Capital Expenditure] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " · " & FORMAT ( DIVIDE ( [Free Cash Flow], [CF Net Income YTD] ), "0%" ) & " of net income"
+	measure 'FCF Text' = "Capex " & ( VAR _x = - [Capital Expenditure] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " · " & FORMAT ( DIVIDE ( [Free Cash Flow], [CF Net Income YTD] ), "0%" ) & " of NI"
 		displayFolder: 11 KPI Cards
 		lineageTag: 7c3bcbd9-5f0e-5e0e-87f1-18930e41c94f
 
@@ -3803,7 +3803,7 @@ table _Measures
 		lineageTag: 35cba846-5fd9-5022-b827-5663d50ae395
 
 	/// Subtitle of the cash-flow statement: operating cash, cash conversion and free cash flow.
-	measure 'Sub Cash Flow' = "Operating cash " & ( VAR _x = [Cash from Operations] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " (" & FORMAT ( [Cash Conversion %], "0%" ) & " of EBITDA), free cash flow " & ( VAR _x = [Free Cash Flow] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & ". Ties to the balance-sheet change in cash; the unexplained retained-earnings movement has its own row."
+	measure 'Sub Cash Flow' = "Signs show the cash effect (positive = cash in). Operating cash " & ( VAR _x = [Cash from Operations] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " (" & FORMAT ( [Cash Conversion %], "0%" ) & " of EBITDA); the check row ties to the balance-sheet change in cash."
 		displayFolder: 6 Narrative\Subtitles
 		lineageTag: 15e1de22-62a1-5f5b-9723-ae86b36f7473
 
