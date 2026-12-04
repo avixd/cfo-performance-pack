@@ -2015,6 +2015,19 @@
             }
           }
         }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Shows: Revenue, Gross Profit Margin %, EBITDA, Net Income, Net Income Outlook FY, Cash'"
+                }
+              }
+            }
+          }
+        }
       ]
     },
     "drillFilterOtherVisuals": true

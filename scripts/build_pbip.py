@@ -438,6 +438,40 @@ class Page:
             vco['visualHeader'] = [{'properties': {'show': L(False)}}]
         if container:
             vco.update(container)
+        # accessibility: alt text for screen readers = what the visual shows (its title, or the measure a text line displays);
+        # decorative shapes (empty text boxes) get none. Measure-driven titles stay dynamic in the alt text too.
+        alt = None
+        if title is not None:
+            alt = {'expr': mfield(title[1:])} if isinstance(title, str) and title.startswith('=') else L(title)
+        elif vtype == 'actionButton' and objects:
+            for t_ in objects.get('text', []):
+                txt = t_.get('properties', {}).get('text')
+                if txt:
+                    alt = txt
+        if alt is None and vtype != 'textbox':      # fallback: name what the visual shows
+            names = []
+            def _walk(o):
+                if isinstance(o, dict):
+                    if 'Property' in o and isinstance(o['Property'], str):
+                        names.append(o['Property'])
+                    for v_ in o.values():
+                        _walk(v_)
+                elif isinstance(o, (list, tuple)):
+                    for v_ in o:
+                        _walk(v_)
+                elif isinstance(o, str) and o:                  # role specs: 'Table[Column]' or a measure name
+                    m_ = re.search(r'\[([^\]]+)\]', o)
+                    names.append(m_.group(1) if m_ else o)
+            _walk(roles or {})
+            if vtype == 'image':
+                _walk(objects or {})
+            known = MEASURE_NAMES | {c for _, c in COLUMN_NAMES}
+            names = [n.replace('SVG ', '') for n in dict.fromkeys(names) if n in known and not n.startswith('Col ')]
+            if names:
+                kind = 'Filter' if 'licer' in vtype else 'Chart' if vtype == 'image' else 'Shows'
+                alt = L(f"{kind}: {', '.join(names[:6])}")
+        if alt is not None:
+            vco.setdefault('general', [{'properties': {}}])[0]['properties']['altText'] = alt
         visual = {'visualType': vtype}
         if roles:
             qs = {}

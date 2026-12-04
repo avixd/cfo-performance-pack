@@ -1729,6 +1729,19 @@
             }
           }
         }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Shows: DQ Files Loaded, DQ Duplicates Removed, DQ Blank Departments Fixed, Equity Roll-forward Gap, DQ Balance Sheet Difference, DQ Rows Missing FX Rate'"
+                }
+              }
+            }
+          }
+        }
       ]
     },
     "drillFilterOtherVisuals": true
