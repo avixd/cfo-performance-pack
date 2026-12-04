@@ -1910,7 +1910,7 @@ for _t in TABLES:
                 _t['cols'][i] = (c[0], c[1], dict(c[2], expr=c[2]['expr'].replace('"Pacific Operations", "Pacific",', '"Pacific Operations", "Pacific", "Group Eliminations", "Eliminations",'),
                                                   desc='Operating region (level 2 of the entity hierarchy); "Eliminations" holds the intercompany eliminations.'))
     if _t['name'] == 'Account':
-        _t['m'] = _t['m'].replace('in\n    Typed', '    // Consolidation: suspense account for intercompany receivables and payables that do not agree.\n'
+        _t['m'] = _t['m'].replace('"en-US")\nin\n    Typed', '"en-US"),\n    // Consolidation: suspense account for intercompany receivables and payables that do not agree.\n'
                                   f'    WithSuspense = Table.InsertRows(Typed, Table.RowCount(Typed), {{[AccountKey = {SUSPENSE_ACCT}, ParentAccountKey = 27, AccountCode = "2399", '
                                   'AccountName = "Intercompany Difference (suspense)", AccountType = "Liabilities", UnaryOperator = "+", Statement = "Balance Sheet"]})\nin\n    WithSuspense')
         assert 'WithSuspense' in _t['m'], 'Account query changed'
