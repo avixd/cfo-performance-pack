@@ -10,12 +10,13 @@ The whole Power BI project (semantic model **and** report pages) is generated fr
 
 > **All company data in this repository is fictitious.** It is Microsoft's AdventureWorksDW sample (a fictional bicycle company, MIT licence), re-dated, with seeded synthetic budgets and seeded data-quality issues. Anyone can rebuild `data/` byte for byte from the public sample (`scripts/build_data.py`, seed 20261111) and check it against `data/MANIFEST.sha256` (`scripts/verify_data.py`); CI does this on every push. Exchange rates are real public Bank of Canada rates. Details and the AI-safe workflow (anonymise, fake data, swap source, schema only): [docs/06-ai-safe-workflow.md](docs/06-ai-safe-workflow.md).
 
-> **Report preview:** walkthrough above · [PDF of all 13 pages](docs/CFO-Performance-Pack.pdf) (4 Dec 2026) · page images below · page-by-page guide: [docs/03-page-guide.md](docs/03-page-guide.md). There is deliberately no public Publish-to-web link: anyone with such a link can see the report, and it needs a licence the project does not pay for ([docs/07-review-and-share.md](docs/07-review-and-share.md)).
+> **Report preview:** walkthrough GIF above · [narrated video, 2:48](docs/video/cfo-performance-pack-walkthrough.mp4) · [PDF of all 13 pages](docs/CFO-Performance-Pack.pdf) (4 Dec 2026) · page images below · page-by-page guide: [docs/03-page-guide.md](docs/03-page-guide.md). There is deliberately no public Publish-to-web link: anyone with such a link can see the report, and it needs a licence the project does not pay for ([docs/07-review-and-share.md](docs/07-review-and-share.md)).
 
 ## Start here
 
 | I want to… | Read | Needs |
 |---|---|---|
+| Watch a 3-minute narrated walkthrough | [docs/video/cfo-performance-pack-walkthrough.mp4](docs/video/cfo-performance-pack-walkthrough.mp4) (synthetic voice, captions burnt in; [.srt](docs/video/cfo-performance-pack-walkthrough.srt)) | A video player |
 | Read the findings on one page | [Executive brief](docs/executive-brief.md) ([one-page PDF](docs/CFO-Executive-Brief.pdf)) | |
 | See the report without installing anything | [PDF](docs/CFO-Performance-Pack.pdf) and the images below | A PDF reader |
 | Open and explore it in Power BI | [docs/05-download-zip-guide.md](docs/05-download-zip-guide.md) (about 10 minutes) | Windows, free Power BI Desktop |
@@ -92,6 +93,7 @@ docs/06-ai-safe-workflow.md             fictitious-data proof; anonymise, fake d
 docs/07-review-and-share.md             how to review and share securely (GitHub, ZIP, PDF; no Python needed)
 docs/CFO-Performance-Pack.pdf           all 13 report pages as a PDF (captured 4 Dec 2026)
 docs/images/                            page images used in this README
+docs/video/                             narrated walkthrough (MP4, synthetic voice) and its captions (.srt)
 docs/eda/                               data-quality and exploratory analysis report + charts
 scripts/build_data.py                   builds data/ from AdventureWorksDW (seeded, deterministic)
 scripts/verify_data.py                  proves data/ (or a rebuild) matches the seeded build: data/MANIFEST.sha256
@@ -101,6 +103,7 @@ scripts/model_def.py                    the semantic model: Power Query, tables,
 scripts/build_pbip.py                   writes the TMDL model and PBIR report from model_def.py
 scripts/document_model.py               writes docs/01-semantic-model.md
 scripts/build_brief.py                  rebuilds the executive brief charts and PDF
+scripts/build_video.py                  builds the narrated walkthrough from docs/images (open-source Kokoro voice)
 scripts/privacy_check.sh                blocks commits containing local paths, tenant domains or personal e-mail addresses
 tests/test_model.py                     model, report, privacy and data checks (also run by CI)
 tests/live_checks.dax                   reconciliation checks to paste into Desktop's DAX query view
