@@ -531,7 +531,7 @@ class Page:
                            verticalAlignment=L('middle'), leftMargin=14, rightMargin=4, topMargin=0, bottomMargin=0),
                         st('hover', fontColor=solid(SB['Sidebar Text'])),
                         st('selected', fontColor=solid(SB['Sidebar Text']), bold=True)],
-               'outline': [st('default', show=False)],
+               'outline': [{'properties': {'show': L(False)}}] + [st(x, show=False, transparency=100) for x in ('default', 'hover', 'selected')],
                'accentBar': [st('default', show=False), st('selected', show=True, color=solid('#7FB0E6'), position='Left', width=3)]}
         vid = self.add(key, 'pageNavigator', x, y, w, h, objects=obj, content=False, background=False, header=False, container={'padding': NO_PAD})
         self.visuals[-1]['visual']['visualContainerObjects'].setdefault('general', [{'properties': {}}])[0]['properties']['altText'] = L('Page navigation')
