@@ -1,9 +1,9 @@
 # Page guide (one section per tab)
 
-Tab numbers match the report. Tabs 1 to 8 are visible; H1 to H3 are hidden analysis pages (visible in Power BI Desktop, hidden from report readers).
+Tab numbers match the report. Tabs 1 to 9 are visible; H1 to H3 are hidden analysis pages (visible in Power BI Desktop, hidden from report readers).
 Each section is written so it can be read out as a walkthrough: what the page is for, what is on it, and what to click.
 
-Every page shares one frame: sidebar (numbered page navigation, filters, Reset all filters), header (dynamic title, one-line summary, current-filter chips, greeting, Report an issue / Request support, Light/Dark toggle, refresh stamp) and a footer with numbered notes. Filters in the sidebar apply to every page.
+Every page shares one frame: sidebar (page navigator, filters, Reset all filters), header (dynamic title, one-line summary, current-filter chips, greeting, Report an issue / Request support, Light/Dark toggle, refresh stamp) and a footer with numbered notes. Filters in the sidebar apply to every page.
 
 | Tab | Name | Question it answers |
 |---|---|---|
@@ -12,9 +12,10 @@ Every page shares one frame: sidebar (numbered page navigation, filters, Reset a
 | 3 | Budget vs Actual | Where are the variances and where will the year land? |
 | 4 | P&L | How did each line perform? |
 | 5 | Balance Sheet | Is growth turning into cash? |
-| 6 | Data Quality | Can the numbers be trusted? |
-| 7 | Data Dictionary | What is in the model and how is it calculated? |
-| 8 | Notes | What do the numbers assume? |
+| 6 | Cash Flow | How much cash did we generate, and what is working capital doing? |
+| 7 | Data Quality | Can the numbers be trusted? |
+| 8 | Data Dictionary | What is in the model and how is it calculated? |
+| 9 | Notes | What do the numbers assume? |
 | H1 | Revenue Flow (Sankey) | Where does each dollar of revenue go? |
 | H2 | Income Statement Explorer | How does this year compare with last year, line by line? |
 | H3 | Rolling Forecast | Will we reach the target? |
@@ -29,14 +30,14 @@ A sidebar slicer appears only where it changes the answer correctly. Synced slic
 |---|---|---|---|---|---|---|---|---|
 | 1 Overview, 2 Executive, 4 P&L, H1, H2 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | | H2: focus line, Thousand / Absolute |
 | 3 Budget vs Actual | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | Metric |
-| 5 Balance Sheet | ✓ | ✓ | | ✓ | ✓ | ✓ | | |
+| 5 Balance Sheet, 6 Cash Flow | ✓ | ✓ | | ✓ | ✓ | ✓ | | |
 | H3 Rolling Forecast | ✓ | | | ✓ | ✓ | ✓ | | Actuals until, Metric |
-| 6 Data Quality, 8 Notes | | | | | | | | |
-| 7 Data Dictionary | | | | | | | | Object type, table, folder, name (type to search) |
+| 7 Data Quality, 9 Notes | | | | | | | | |
+| 8 Data Dictionary | | | | | | | | Object type, table, folder, name (type to search) |
 
 Why:
 - **Department** only on Budget vs Actual: the ledger books all revenue in one department and cash in another, so a department filter blanks revenue, margins and the balance sheet on every other page. It is valid for operating expenses and headcount, which page 3 shows by department.
-- **Period** (YTD / QTD / MTD) is not offered where it cannot change anything: a balance sheet is a point in time, and the rolling forecast is always full year.
+- **Period** (YTD / QTD / MTD) is not offered where it cannot change anything: a balance sheet is a point in time, a cash-flow statement is always fiscal year to date, and the rolling forecast is always full year.
 - **Month** is not offered on the rolling forecast: its own *Actuals until* slicer sets the cut-off month.
 - **Data Quality, Data Dictionary, Notes** describe the load and the model, not the business.
 
@@ -98,20 +99,28 @@ All company data is fictitious (Microsoft's AdventureWorksDW sample, seeded synt
 **Walkthrough.** 1) Cash is down while profit is up. 2) The bridge shows receivables as the largest use. 3) Receivable days confirm it.
 **Key measures.** `Cash Bridge Value`, `DSO (days)`, `Current Ratio`, `Balance Check Text`.
 
-## 6 · Data Quality
+## 6 · Cash Flow
+**Purpose.** How much cash the business generated, where it went, and whether working capital is getting better or worse.
+**On the page.** Cash-flow statement (indirect method), fiscal year to date to the selected month, next to the prior year to date. Four tiles: cash from operations, free cash flow, cash conversion (operating cash / EBITDA) and the retained-earnings movement the source data does not explain. A working-capital bridge, and a drivers table with days at the year end, days now and the cash effect.
+**How to read it.** The statement starts from net income, adds back D&A, then adds each balance-sheet movement by its cash effect. The last row checks the result against the balance-sheet change in cash and must show 0 (green). The bridge splits each trade balance's change into **activity** (sales or cost growth at the year-end days) and **days** (collection, stock and payment speed). Green releases cash and red ties it up. The steps add up exactly to the balance changes.
+**Walkthrough.** 1) Operating cash is about 80% of EBITDA, which is healthy. 2) Inventory days fell sharply and released cash. Receivable days rose and tied some up again. 3) A large retained-earnings movement is not explained by profit. It is shown on its own row, not hidden in financing, and the Data Quality page flags the same figure.
+**Limits.** This is not a statutory statement. Balances use month-end FX rates, so the movements include translation. Capex is derived (change in net PP&E + D&A) because the source has no fixed-asset register.
+**Key measures.** `CF Value`, `Cash from Operations`, `Free Cash Flow`, `Cash Conversion %`, `WC Bridge Value`.
+
+## 7 · Data Quality
 **Purpose.** Evidence that the numbers can be trusted.
 **On the page.** Eight tiles (files, duplicates removed, blank departments fixed, schema drift, and three integrity checks with pass/fail); injected vs detected issues; per-file profile; findings from the independent analysis.
 **Walkthrough.** 1) Every injected issue is detected: 30/30, 30/30, 1/1. 2) The three checks pass. 3) 76% of budget rows are synthetic, stated openly.
 **Key measures.** `DQ Duplicates Removed`, `DQ Balance Sheet Difference`, `DQ Synthetic Budget Share`.
 
-## 7 · Data Dictionary
+## 8 · Data Dictionary
 **Purpose.** Explore the model without downloading it.
 **On the page.** Counts of tables, columns, measures and relationships; four slicers (object type tiles and searchable Table, Folder and Name dropdowns; type in a dropdown to search); one table with type, table, name, description, expression and folder.
 **How it works.** The calculated table `Data Dictionary` unions `INFO.VIEW.TABLES`, `COLUMNS`, `MEASURES` and `RELATIONSHIPS` (one variable per object type, as in the INFO.VIEW documentation technique), so it is rebuilt from the model on every refresh and cannot drift. Hidden objects are left out, and the table leaves itself out.
 **Walkthrough.** 1) Click *Measure*. 2) Open *Name (type to search)* and type "cash". 3) Read the description and the DAX of `Cash Bridge Value`. 4) Click *Relationship* to see the star schema as rows.
 **Key measures.** `DD Objects`, `DD Documented %`.
 
-## 8 · Notes
+## 9 · Notes
 **Purpose.** Assumptions, policies and definitions in one place.
 **On the page.** Nineteen assumptions and policies (calendar, sign convention, colour, number format, currency, budget, outlook, ownership, known gaps, collections target, departments, access (RLS), *data is fictitious*, *privacy mode*) and the metric definitions.
 **Walkthrough.** Use it as the reference when a viewer asks "how is that calculated?".
