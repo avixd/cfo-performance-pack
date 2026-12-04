@@ -2364,3 +2364,8 @@ _cfv['expr'] = _cfv['expr'].replace('20, [Cash from Operations] + [Cash from Inv
 redefine('Sub Cash Flow', '"Signs show the cash effect (positive = cash in). Operating cash " & ' + money('[Cash from Operations]') + ' & " (" & FORMAT ( [Cash Conversion %], "0%" ) & " of EBITDA); the check row ties to the balance-sheet change in cash."')
 redefine('FCF Text', '"Capex " & ' + money('- [Capital Expenditure]') + ' & " · " & FORMAT ( DIVIDE ( [Free Cash Flow], [CF Net Income YTD] ), "0%" ) & " of NI"')
 
+# v19d: money measures added after v7 get the same dynamic money format ($8.4M / $506K); ledger-detail amounts stay exact
+for _m in MEAS:
+    if _m.get('fmt') == F and not _m.get('dyn') and not _m['name'].startswith('Drill'):
+        _m['dyn'] = DYN_MONEY
+redefine('FCF Text', '"Capex " & ' + money('- [Capital Expenditure]') + ' & " · " & FORMAT ( DIVIDE ( [Free Cash Flow], [CF Net Income YTD] ), "0%" ) & " of NI"')

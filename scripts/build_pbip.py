@@ -1331,7 +1331,9 @@ def page_rf():
     mf = ['Forecast Method[Method]', 'FC Forecast', 'FC Gap to Target', 'FC Backtest MAPE', 'FC Backtest Bias']
     mobj = p.table_objects(mf, size=8, colours={'Forecast Method.Method': 'FC Row Font Color', '_Measures.FC Backtest MAPE': 'FC Row Font Color'})
     mobj['grid'][0]['properties']['rowPadding'] = L(2)
-    mobj['columnWidth'] = [{'properties': {'value': L(132)}, 'selector': {'metadata': 'Forecast Method.Method'}}]
+    mobj['columnWidth'] = [{'properties': {'value': L(wd)}, 'selector': {'metadata': md}} for md, wd in
+                           [('Forecast Method.Method', 112), ('_Measures.FC Forecast', 58), ('_Measures.FC Gap to Target', 56),
+                            ('_Measures.FC Backtest MAPE', 50), ('_Measures.FC Backtest Bias', 46)]]
     p.add('methods', 'tableEx', 872, 476, 392, 228,
           roles={'Values': [('Forecast Method[Method]', 'Method'), ('FC Forecast', 'FY forecast'), ('FC Gap to Target', 'vs target'),
                             ('FC Backtest MAPE', 'Backtest error'), ('FC Backtest Bias', 'Bias')]},

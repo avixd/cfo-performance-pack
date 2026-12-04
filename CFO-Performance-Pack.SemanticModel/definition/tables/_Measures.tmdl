@@ -773,17 +773,19 @@ table _Measures
 	measure 'Cash Balance (month)' =
 			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
 			CALCULATE ( [Actual], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 101 ), Account[AccountKey] ) )
-		formatString: #,0;(#,0);-
 		displayFolder: 4 Balance Sheet KPIs
 		lineageTag: 43755276-93c2-56dc-ac29-dc8756a840b5
+
+		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// Trade working capital at each month end: receivables + inventory - payables.
 	measure 'Working Capital (month)' =
 			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
 			CALCULATE ( [Actual], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 102 ), Account[AccountKey] ) ) + CALCULATE ( [Actual], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 103 ), Account[AccountKey] ) ) - CALCULATE ( [Actual], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 109 ), Account[AccountKey] ) )
-		formatString: #,0;(#,0);-
 		displayFolder: 4 Balance Sheet KPIs
 		lineageTag: 48348524-80a0-5003-94c7-0c08f9e920ce
+
+		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// Row shading for statement tables: subtotal and total rows are tinted, detail rows use the panel colour.
 	measure 'Line Row Background' =
@@ -880,9 +882,10 @@ table _Measures
 			VAR lk = SELECTEDVALUE ( Metric[LineKey], 3 )
 			VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = lk )
 			RETURN CALCULATE ( [Monthly Actual (Selected FY)], TREATAS ( accts, Account[AccountKey] ) )
-		formatString: #,0;(#,0);-
 		displayFolder: 5 Metric Selector
 		lineageTag: 01265a22-5445-5735-b2ed-3082c5ddd0ad
+
+		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// "Monthly Budget" for the P&L measure picked in the Metric slicer on the Budget vs Actual page (Revenue by default).
 	measure 'Metric Monthly Budget' =
@@ -890,9 +893,10 @@ table _Measures
 			VAR lk = SELECTEDVALUE ( Metric[LineKey], 3 )
 			VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = lk )
 			RETURN CALCULATE ( [Monthly Budget (Selected FY)], TREATAS ( accts, Account[AccountKey] ) )
-		formatString: #,0;(#,0);-
 		displayFolder: 5 Metric Selector
 		lineageTag: 55c3efbc-6d04-56a2-859a-62f591648aca
+
+		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// "Monthly Outlook" for the P&L measure picked in the Metric slicer on the Budget vs Actual page (Revenue by default).
 	measure 'Metric Monthly Outlook' =
@@ -900,9 +904,10 @@ table _Measures
 			VAR lk = SELECTEDVALUE ( Metric[LineKey], 3 )
 			VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = lk )
 			RETURN CALCULATE ( [Monthly Outlook (Selected FY)], TREATAS ( accts, Account[AccountKey] ) )
-		formatString: #,0;(#,0);-
 		displayFolder: 5 Metric Selector
 		lineageTag: 7659de5a-f85b-581a-b731-89574db84062
+
+		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// "Monthly Prior Year" for the P&L measure picked in the Metric slicer on the Budget vs Actual page (Revenue by default).
 	measure 'Metric Monthly Prior Year' =
@@ -910,9 +915,10 @@ table _Measures
 			VAR lk = SELECTEDVALUE ( Metric[LineKey], 3 )
 			VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = lk )
 			RETURN CALCULATE ( [Monthly Prior Year (Selected FY)], TREATAS ( accts, Account[AccountKey] ) )
-		formatString: #,0;(#,0);-
 		displayFolder: 5 Metric Selector
 		lineageTag: 72af7ad3-420b-514a-ac5f-a64694e6208d
+
+		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// "Cumulative Actual" for the P&L measure picked in the Metric slicer on the Budget vs Actual page (Revenue by default).
 	measure 'Metric Cumulative Actual' =
@@ -920,9 +926,10 @@ table _Measures
 			VAR lk = SELECTEDVALUE ( Metric[LineKey], 3 )
 			VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = lk )
 			RETURN CALCULATE ( [Cumulative Actual (Selected FY)], TREATAS ( accts, Account[AccountKey] ) )
-		formatString: #,0;(#,0);-
 		displayFolder: 5 Metric Selector
 		lineageTag: f35fa356-a3a4-522b-8e67-664504b92e00
+
+		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// "Cumulative Outlook" for the P&L measure picked in the Metric slicer on the Budget vs Actual page (Revenue by default).
 	measure 'Metric Cumulative Outlook' =
@@ -930,9 +937,10 @@ table _Measures
 			VAR lk = SELECTEDVALUE ( Metric[LineKey], 3 )
 			VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = lk )
 			RETURN CALCULATE ( [Cumulative Outlook (Selected FY)], TREATAS ( accts, Account[AccountKey] ) )
-		formatString: #,0;(#,0);-
 		displayFolder: 5 Metric Selector
 		lineageTag: 5285cd21-2598-5e1c-9334-4a6713ca3de8
+
+		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// "Cumulative Budget" for the P&L measure picked in the Metric slicer on the Budget vs Actual page (Revenue by default).
 	measure 'Metric Cumulative Budget' =
@@ -940,9 +948,10 @@ table _Measures
 			VAR lk = SELECTEDVALUE ( Metric[LineKey], 3 )
 			VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = lk )
 			RETURN CALCULATE ( [Cumulative Budget (Selected FY)], TREATAS ( accts, Account[AccountKey] ) )
-		formatString: #,0;(#,0);-
 		displayFolder: 5 Metric Selector
 		lineageTag: 395f0724-92c4-54bd-aba9-bbc93f6d6b46
+
+		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// Green when the selected metric is favourable to budget, red when unfavourable.
 	measure 'Metric Var Color' = IF ( [Metric Var vs Budget] < 0, [Col Bad], [Col Good] )
@@ -3244,9 +3253,10 @@ table _Measures
 
 	/// Receivables above the target: (receivable days - target days) / 365 x trailing-twelve-month revenue. Blank when at or below target.
 	measure 'Cash to Release at DSO Target' = VAR d = [DSO (days)] - [DSO Target (days)] RETURN IF ( d > 0, d / 365 * [Revenue TTM] )
-		formatString: #,0;(#,0);-
 		displayFolder: 4 Balance Sheet KPIs\Year-end comparatives
 		lineageTag: 251bd78e-c5d1-5019-8707-6e08426a4fa6
+
+		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// Card text: receivable-days target and the cash that reaching it would release.
 	measure 'DSO Target Text' =
@@ -3519,25 +3529,28 @@ table _Measures
 	measure 'Actual FY' =
 			VAR m = [Selected Month] VAR fy = ( YEAR ( m ) + IF ( MONTH ( m ) >= 4, 1, 0 ) )
 			RETURN CALCULATE ( [Actual], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy )
-		formatString: #,0;(#,0);-
 		displayFolder: 1 Period (fiscal)
 		lineageTag: 36a7340e-42e9-5061-85cc-acc568e220fa
+
+		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// Budget for the months after the selected month in its fiscal year (the outlook assumption).
 	measure 'Budget Rest of Year' =
 			VAR m = [Selected Month] VAR fy = ( YEAR ( m ) + IF ( MONTH ( m ) >= 4, 1, 0 ) )
 			RETURN CALCULATE ( [Budget], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy && 'Date'[Month] > m )
-		formatString: #,0;(#,0);-
 		displayFolder: 1 Period (fiscal)
 		lineageTag: 7d48db86-43f4-570c-bed3-32774b7dfa4c
+
+		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// Intercompany payables minus receivables that did not agree on elimination (suspense balance at the selected month). Zero when the group reconciles.
 	measure 'Intercompany Difference' =
 			VAR m = [Selected Month]
 			RETURN CALCULATE ( [Actual], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = m, Account[AccountKey] = 1999 )
-		formatString: #,0;(#,0);-
 		displayFolder: 9 Data Quality
 		lineageTag: 4775310b-48a3-5ff3-9adb-c39837d1b69f
+
+		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// Status line under the intercompany-difference tile.
 	measure 'IC Check Text' = IF ( ROUND ( [Intercompany Difference], 0 ) = 0, "Reconciled", "To investigate: receivables and payables differ" )
@@ -3558,9 +3571,10 @@ table _Measures
 			VAR opening = CALCULATE ( [Actual], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = ye, TREATAS ( re, Account[AccountKey] ) )
 			VAR ni = CALCULATE ( CALCULATE ( [Actual YTD], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 20 ), Account[AccountKey] ) ), REMOVEFILTERS ( 'Period View' ) )
 			RETURN closing - ( opening + ni )
-		formatString: #,0;(#,0);-
 		displayFolder: 9 Data Quality
 		lineageTag: 1af043bf-404a-5aa1-a689-041d8911d975
+
+		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// Status line under the equity roll-forward tile.
 	measure 'Equity Check Text' = IF ( ROUND ( [Equity Roll-forward Gap], -3 ) = 0, "Reconciled", "Source does not close the year: see Notes" )
@@ -3620,63 +3634,73 @@ table _Measures
 
 	/// Net income, fiscal year to date to the selected month.
 	measure 'CF Net Income YTD' = CALCULATE ( [Actual YTD], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 20 ), Account[AccountKey] ) )
-		formatString: #,0;(#,0);-
 		displayFolder: 4 Balance Sheet KPIs\Cash flow
 		lineageTag: 5e6b90a1-a81f-5839-a6ba-a32bc994f373
 
+		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
+
 	/// Depreciation and amortization added back (an expense with no cash outflow), fiscal year to date.
 	measure 'CF D&A YTD' = - CALCULATE ( [Actual YTD], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 14 ), Account[AccountKey] ) )
-		formatString: #,0;(#,0);-
 		displayFolder: 4 Balance Sheet KPIs\Cash flow
 		lineageTag: 5c905f99-2549-587f-9e67-6ddf9a6c148b
 
+		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
+
 	/// Cash effect of operating balance-sheet movements since the year end: an increase in an asset uses cash, an increase in a liability provides it.
 	measure 'CF Operating Working Capital' = - ( ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 102 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 102 ), Account[AccountKey] ) ) ) + ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 103 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 103 ), Account[AccountKey] ) ) ) + ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 104 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 104 ), Account[AccountKey] ) ) ) ) + ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 109 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 109 ), Account[AccountKey] ) ) ) + ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 110 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 110 ), Account[AccountKey] ) ) ) + ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 112 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 112 ), Account[AccountKey] ) ) ) + ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 115 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 115 ), Account[AccountKey] ) ) )
-		formatString: #,0;(#,0);-
 		displayFolder: 4 Balance Sheet KPIs\Cash flow
 		lineageTag: ee8a9779-364f-5aa4-bb14-dbcbeca1c964
 
+		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
+
 	/// Cash from operating activities (indirect method), fiscal year to date: net income + D&A + operating balance-sheet movements.
 	measure 'Cash from Operations' = [CF Net Income YTD] + [CF D&A YTD] + [CF Operating Working Capital]
-		formatString: #,0;(#,0);-
 		displayFolder: 4 Balance Sheet KPIs\Cash flow
 		lineageTag: 9c6ab065-786a-5315-9e38-f8af74a29c1f
 
+		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
+
 	/// Capital expenditure derived from the balance sheet: change in net PP&E plus D&A (negative = cash spent). The source has no fixed-asset register, so disposals are included.
 	measure 'Capital Expenditure' = - ( ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 106 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 106 ), Account[AccountKey] ) ) ) ) - [CF D&A YTD]
-		formatString: #,0;(#,0);-
 		displayFolder: 4 Balance Sheet KPIs\Cash flow
 		lineageTag: 80f51665-1fc9-532a-bfd3-9946cbd19e33
 
+		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
+
 	/// Cash from investing activities: capital expenditure and other long-term assets, fiscal year to date.
 	measure 'Cash from Investing' = [Capital Expenditure] - ( ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 107 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 107 ), Account[AccountKey] ) ) ) )
-		formatString: #,0;(#,0);-
 		displayFolder: 4 Balance Sheet KPIs\Cash flow
 		lineageTag: 1ef0dc7f-2486-5dcf-92d8-9613fad5ceae
 
+		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
+
 	/// Cash from financing activities: debt drawn or repaid and paid-in capital, fiscal year to date.
 	measure 'Cash from Financing' = ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 111 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 111 ), Account[AccountKey] ) ) ) + ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 114 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 114 ), Account[AccountKey] ) ) ) + ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 117 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 117 ), Account[AccountKey] ) ) )
-		formatString: #,0;(#,0);-
 		displayFolder: 4 Balance Sheet KPIs\Cash flow
 		lineageTag: 6ce91d8b-e524-531c-b2fc-d49094515dea
 
+		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
+
 	/// Free cash flow: cash from operations less capital expenditure, fiscal year to date.
 	measure 'Free Cash Flow' = [Cash from Operations] + [Capital Expenditure]
-		formatString: #,0;(#,0);-
 		displayFolder: 4 Balance Sheet KPIs\Cash flow
 		lineageTag: 16692610-3aaa-5132-9b54-d8c95901972f
 
+		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
+
 	/// Retained-earnings movement since the year end minus net income: distributions, FX translation and the movement the source data does not explain (same figure as the Data Quality check).
 	measure 'CF Unreconciled Equity' = ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 118 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 118 ), Account[AccountKey] ) ) ) - [CF Net Income YTD]
-		formatString: #,0;(#,0);-
 		displayFolder: 4 Balance Sheet KPIs\Cash flow
 		lineageTag: 5118470f-a288-57c4-87de-5374c321842e
 
+		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
+
 	/// Change in cash since the previous fiscal year end (balance sheet).
 	measure 'Cash Change YTD' = ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 101 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 101 ), Account[AccountKey] ) ) )
-		formatString: #,0;(#,0);-
 		displayFolder: 4 Balance Sheet KPIs\Cash flow
 		lineageTag: f46e4692-49b8-52ba-81d2-7258e83fc576
+
+		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// Cash-flow statement value for the row in context (indirect method, fiscal year to date). Rows 18-20 are memo lines; row 20 must be 0.
 	measure 'CF Value' =
@@ -3702,21 +3726,24 @@ table _Measures
 			    18, CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 101 ), Account[AccountKey] ) ),
 			    19, CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 101 ), Account[AccountKey] ) ),
 			    20, ROUND ( [Cash from Operations] + [Cash from Investing] + [Cash from Financing] + [CF Unreconciled Equity] - [Cash Change YTD], 0 ) )
-		formatString: #,0;(#,0);-
 		displayFolder: 4 Balance Sheet KPIs\Cash flow
 		lineageTag: 46384dfc-b857-5503-9fb2-c31e1f922829
 
+		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
+
 	/// The same cash-flow row for the prior fiscal year to the same month.
 	measure 'CF Value Prior Year' = CALCULATE ( [CF Value], Comparison[Comparison] = "Prior Year" )
-		formatString: #,0;(#,0);-
 		displayFolder: 4 Balance Sheet KPIs\Cash flow
 		lineageTag: 195c1f7c-13d6-56b6-9141-1e6184412dc7
 
+		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
+
 	/// Year-to-date cash-flow row minus the prior year to date (not shown for memo rows).
 	measure 'CF Value Change' = IF ( SELECTEDVALUE ( 'Cash Flow Line'[Section] ) <> "Memo", [CF Value] - [CF Value Prior Year] )
-		formatString: #,0;(#,0);-
 		displayFolder: 4 Balance Sheet KPIs\Cash flow
 		lineageTag: d5a56294-e512-5401-b86c-47bcf182005c
+
+		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// Row shading of the cash-flow statement: subtotals and the total are tinted.
 	measure 'CF Row Background' = SWITCH ( SELECTEDVALUE ( 'Cash Flow Line'[LineType] ), "Subtotal", [Col Subtotal], "Total", [Col Total], [Col Panel] )
@@ -3793,9 +3820,10 @@ table _Measures
 			    VAR balanceChange = IF ( wcEffect = "Activity", ( actNow - actYe ) * dYe / 365, ( dNow - dYe ) * actNow / 365 )
 			    -- cash effect: more receivables or inventory uses cash; more payables provides it
 			    RETURN IF ( wcItem = "Payables", balanceChange, - balanceChange ) )
-		formatString: #,0;(#,0);-
 		displayFolder: 4 Balance Sheet KPIs\Cash flow
 		lineageTag: e5cec636-451c-5d50-8049-76a96d626454
+
+		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// Title of the cash-flow statement: fiscal year, month and currency.
 	measure 'VT Cash Flow' = "Cash-flow statement (indirect) · " & [Selected Fiscal Year] & " to " & FORMAT ( [Selected Month], "mmm yyyy" ) & " · " & [Currency Label]
@@ -3844,15 +3872,17 @@ table _Measures
 
 	/// Activity part of the working-capital cash effect (growth in TTM revenue or cost of sales at year-end days).
 	measure 'WC Activity Effect' = CALCULATE ( [WC Bridge Value], 'WC Bridge'[Effect] = "Activity" )
-		formatString: #,0;(#,0);-
 		displayFolder: 4 Balance Sheet KPIs\Cash flow
 		lineageTag: f96f2c23-098f-5839-9819-aa743a0f9964
 
+		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
+
 	/// Days part of the working-capital cash effect (collection, stock and payment speed at current activity).
 	measure 'WC Days Effect' = CALCULATE ( [WC Bridge Value], 'WC Bridge'[Effect] = "Days" )
-		formatString: #,0;(#,0);-
 		displayFolder: 4 Balance Sheet KPIs\Cash flow
 		lineageTag: 40b58bb9-8d5d-5468-9dd5-c7ea135f59ae
+
+		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// Full-year forecast of the method in context (default: actual + remaining budget) at the Rolling Forecast cut-off, for the selected metric.
 	measure 'FC Forecast' =
@@ -3871,15 +3901,17 @@ table _Measures
 			            3, IF ( ak * bk > 0, ak + br * DIVIDE ( ak, bk ), ak + avgRest ),
 			            4, IF ( ak * pk > 0 && pr <> 0, ak + pr * DIVIDE ( ak, pk ), ak + avgRest ),
 			            5, ak + avgRest ) )
-		formatString: #,0;(#,0);-
 		displayFolder: 14 Rolling Forecast
 		lineageTag: 203f8802-0ef5-5114-ad9b-ff454a6566d2
 
+		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
+
 	/// Method forecast minus the full-year budget (positive = above target, also for costs stored negative).
 	measure 'FC Gap to Target' = [FC Forecast] - [RF Target]
-		formatString: #,0;(#,0);-
 		displayFolder: 14 Rolling Forecast
 		lineageTag: df5ae3b5-04d8-5e00-a884-9b4dbd90c742
+
+		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// Backtest: mean absolute % error of the method's full-year forecast over the 11 month-end cut-offs of the previous fiscal year, against that year's actual. Lower is better.
 	measure 'FC Backtest MAPE' =
@@ -3939,9 +3971,10 @@ table _Measures
 
 	/// Reforecast: the full-year forecast of the method with the lowest backtest error.
 	measure 'FC Recommended Forecast' = VAR k = [FC Best Method Key] RETURN CALCULATE ( [FC Forecast], 'Forecast Method'[MethodKey] = k )
-		formatString: #,0;(#,0);-
 		displayFolder: 14 Rolling Forecast
 		lineageTag: 1a6f01c8-86b5-52c3-a3db-12c174bc4847
+
+		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// Card text: which method the reforecast uses, its backtest error and the gap to target.
 	measure 'FC Recommended Text' =

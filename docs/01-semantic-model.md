@@ -1593,14 +1593,14 @@ Share of the fiscal year closed at the selected month.
 DIVIDE ( [Fiscal Month Of Selection], 12 )
 ```
 
-**Actual FY** · format `#,0;(#,0);-`  
+**Actual FY** · format: dynamic (DAX format-string expression)  
 Full fiscal year of the selected month (used by the Budget FY comparison).
 ```dax
 VAR m = [Selected Month] VAR fy = ( YEAR ( m ) + IF ( MONTH ( m ) >= 4, 1, 0 ) )
 RETURN CALCULATE ( [Actual], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy )
 ```
 
-**Budget Rest of Year** · format `#,0;(#,0);-`  
+**Budget Rest of Year** · format: dynamic (DAX format-string expression)  
 Budget for the months after the selected month in its fiscal year (the outlook assumption).
 ```dax
 VAR m = [Selected Month] VAR fy = ( YEAR ( m ) + IF ( MONTH ( m ) >= 4, 1, 0 ) )
@@ -2544,14 +2544,14 @@ Net income belonging to non-controlling interests, as an amount and a share of t
 
 ### 4 Balance Sheet KPIs
 
-**Cash Balance (month)** · format `#,0;(#,0);-`  
+**Cash Balance (month)** · format: dynamic (DAX format-string expression)  
 Month-end cash for each month on the axis.
 ```dax
 // Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
 CALCULATE ( [Actual], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 101 ), Account[AccountKey] ) )
 ```
 
-**Working Capital (month)** · format `#,0;(#,0);-`  
+**Working Capital (month)** · format: dynamic (DAX format-string expression)  
 Trade working capital at each month end: receivables + inventory - payables.
 ```dax
 // Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
@@ -2696,7 +2696,7 @@ Full-year outlook minus full-year budget for the selected metric.
 [Metric Outlook FY] - [Metric Budget FY]
 ```
 
-**Metric Monthly Actual** · format `#,0;(#,0);-`  
+**Metric Monthly Actual** · format: dynamic (DAX format-string expression)  
 "Monthly Actual" for the P&L measure picked in the Metric slicer on the Budget vs Actual page (Revenue by default).
 ```dax
 // Template pattern: the report line (or metric) in context decides which accounts are summed, via TREATAS.
@@ -2705,7 +2705,7 @@ VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report L
 RETURN CALCULATE ( [Monthly Actual (Selected FY)], TREATAS ( accts, Account[AccountKey] ) )
 ```
 
-**Metric Monthly Budget** · format `#,0;(#,0);-`  
+**Metric Monthly Budget** · format: dynamic (DAX format-string expression)  
 "Monthly Budget" for the P&L measure picked in the Metric slicer on the Budget vs Actual page (Revenue by default).
 ```dax
 // Template pattern: the report line (or metric) in context decides which accounts are summed, via TREATAS.
@@ -2714,7 +2714,7 @@ VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report L
 RETURN CALCULATE ( [Monthly Budget (Selected FY)], TREATAS ( accts, Account[AccountKey] ) )
 ```
 
-**Metric Monthly Outlook** · format `#,0;(#,0);-`  
+**Metric Monthly Outlook** · format: dynamic (DAX format-string expression)  
 "Monthly Outlook" for the P&L measure picked in the Metric slicer on the Budget vs Actual page (Revenue by default).
 ```dax
 // Template pattern: the report line (or metric) in context decides which accounts are summed, via TREATAS.
@@ -2723,7 +2723,7 @@ VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report L
 RETURN CALCULATE ( [Monthly Outlook (Selected FY)], TREATAS ( accts, Account[AccountKey] ) )
 ```
 
-**Metric Monthly Prior Year** · format `#,0;(#,0);-`  
+**Metric Monthly Prior Year** · format: dynamic (DAX format-string expression)  
 "Monthly Prior Year" for the P&L measure picked in the Metric slicer on the Budget vs Actual page (Revenue by default).
 ```dax
 // Template pattern: the report line (or metric) in context decides which accounts are summed, via TREATAS.
@@ -2732,7 +2732,7 @@ VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report L
 RETURN CALCULATE ( [Monthly Prior Year (Selected FY)], TREATAS ( accts, Account[AccountKey] ) )
 ```
 
-**Metric Cumulative Actual** · format `#,0;(#,0);-`  
+**Metric Cumulative Actual** · format: dynamic (DAX format-string expression)  
 "Cumulative Actual" for the P&L measure picked in the Metric slicer on the Budget vs Actual page (Revenue by default).
 ```dax
 // Template pattern: the report line (or metric) in context decides which accounts are summed, via TREATAS.
@@ -2741,7 +2741,7 @@ VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report L
 RETURN CALCULATE ( [Cumulative Actual (Selected FY)], TREATAS ( accts, Account[AccountKey] ) )
 ```
 
-**Metric Cumulative Outlook** · format `#,0;(#,0);-`  
+**Metric Cumulative Outlook** · format: dynamic (DAX format-string expression)  
 "Cumulative Outlook" for the P&L measure picked in the Metric slicer on the Budget vs Actual page (Revenue by default).
 ```dax
 // Template pattern: the report line (or metric) in context decides which accounts are summed, via TREATAS.
@@ -2750,7 +2750,7 @@ VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report L
 RETURN CALCULATE ( [Cumulative Outlook (Selected FY)], TREATAS ( accts, Account[AccountKey] ) )
 ```
 
-**Metric Cumulative Budget** · format `#,0;(#,0);-`  
+**Metric Cumulative Budget** · format: dynamic (DAX format-string expression)  
 "Cumulative Budget" for the P&L measure picked in the Metric slicer on the Budget vs Actual page (Revenue by default).
 ```dax
 // Template pattern: the report line (or metric) in context decides which accounts are summed, via TREATAS.
@@ -3030,7 +3030,7 @@ Pass/fail label for [DQ Accounts Missing From Chart]: it must be 0.
 IF ( [DQ Accounts Missing From Chart] = 0, "✓ all accounts known", "✗ unknown accounts" )
 ```
 
-**Intercompany Difference** · format `#,0;(#,0);-`  
+**Intercompany Difference** · format: dynamic (DAX format-string expression)  
 Intercompany payables minus receivables that did not agree on elimination (suspense balance at the selected month). Zero when the group reconciles.
 ```dax
 VAR m = [Selected Month]
@@ -3043,7 +3043,7 @@ Status line under the intercompany-difference tile.
 IF ( ROUND ( [Intercompany Difference], 0 ) = 0, "Reconciled", "To investigate: receivables and payables differ" )
 ```
 
-**Equity Roll-forward Gap** · format `#,0;(#,0);-`  
+**Equity Roll-forward Gap** · format: dynamic (DAX format-string expression)  
 Retained earnings at the selected month minus (prior year-end retained earnings + net income to date). Non-zero: earnings were not closed into retained earnings at year end in the source (includes translation differences).
 ```dax
 VAR m = [Selected Month]
@@ -4674,7 +4674,7 @@ Receivable-days target (assumption agreed 17 Nov 2026: B2B net-30 terms plus col
 45
 ```
 
-**Cash to Release at DSO Target** · format `#,0;(#,0);-`  
+**Cash to Release at DSO Target** · format: dynamic (DAX format-string expression)  
 Receivables above the target: (receivable days - target days) / 365 x trailing-twelve-month revenue. Blank when at or below target.
 ```dax
 VAR d = [DSO (days)] - [DSO Target (days)] RETURN IF ( d > 0, d / 365 * [Revenue TTM] )
@@ -5213,7 +5213,7 @@ Card text: required monthly amount next to the average achieved so far.
 "needed in each of " & [RF Months Left] & " months · average so far " & ( VAR _x = [RF Average per Month] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) )
 ```
 
-**FC Forecast** · format `#,0;(#,0);-`  
+**FC Forecast** · format: dynamic (DAX format-string expression)  
 Full-year forecast of the method in context (default: actual + remaining budget) at the Rolling Forecast cut-off, for the selected metric.
 ```dax
 VAR cut = [RF Cutoff] VAR fy = ( YEAR ( cut ) + IF ( MONTH ( cut ) >= 4, 1, 0 ) )
@@ -5233,7 +5233,7 @@ RETURN SUMX ( DISTINCT ( SELECTCOLUMNS ( t, "@ent", Entity[EntityKey] ) ), VAR e
             5, ak + avgRest ) )
 ```
 
-**FC Gap to Target** · format `#,0;(#,0);-`  
+**FC Gap to Target** · format: dynamic (DAX format-string expression)  
 Method forecast minus the full-year budget (positive = above target, also for costs stored negative).
 ```dax
 [FC Forecast] - [RF Target]
@@ -5292,7 +5292,7 @@ VAR t = ADDCOLUMNS ( ALL ( 'Forecast Method'[MethodKey], 'Forecast Method'[Metho
 RETURN MAXX ( TOPN ( 1, FILTER ( t, NOT ISBLANK ( [@e] ) ), [@e], ASC, 'Forecast Method'[MethodKey], ASC ), 'Forecast Method'[MethodKey] )
 ```
 
-**FC Recommended Forecast** · format `#,0;(#,0);-`  
+**FC Recommended Forecast** · format: dynamic (DAX format-string expression)  
 Reforecast: the full-year forecast of the method with the lowest backtest error.
 ```dax
 VAR k = [FC Best Method Key] RETURN CALCULATE ( [FC Forecast], 'Forecast Method'[MethodKey] = k )
@@ -5356,67 +5356,67 @@ RETURN "data:image/svg+xml;utf8," & SUBSTITUTE ( SUBSTITUTE ( IF ( ok, svg, msg 
 
 ### 4 Balance Sheet KPIs\Cash flow
 
-**CF Net Income YTD** · format `#,0;(#,0);-`  
+**CF Net Income YTD** · format: dynamic (DAX format-string expression)  
 Net income, fiscal year to date to the selected month.
 ```dax
 CALCULATE ( [Actual YTD], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 20 ), Account[AccountKey] ) )
 ```
 
-**CF D&A YTD** · format `#,0;(#,0);-`  
+**CF D&A YTD** · format: dynamic (DAX format-string expression)  
 Depreciation and amortization added back (an expense with no cash outflow), fiscal year to date.
 ```dax
 - CALCULATE ( [Actual YTD], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 14 ), Account[AccountKey] ) )
 ```
 
-**CF Operating Working Capital** · format `#,0;(#,0);-`  
+**CF Operating Working Capital** · format: dynamic (DAX format-string expression)  
 Cash effect of operating balance-sheet movements since the year end: an increase in an asset uses cash, an increase in a liability provides it.
 ```dax
 - ( ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 102 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 102 ), Account[AccountKey] ) ) ) + ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 103 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 103 ), Account[AccountKey] ) ) ) + ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 104 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 104 ), Account[AccountKey] ) ) ) ) + ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 109 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 109 ), Account[AccountKey] ) ) ) + ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 110 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 110 ), Account[AccountKey] ) ) ) + ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 112 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 112 ), Account[AccountKey] ) ) ) + ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 115 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 115 ), Account[AccountKey] ) ) )
 ```
 
-**Cash from Operations** · format `#,0;(#,0);-`  
+**Cash from Operations** · format: dynamic (DAX format-string expression)  
 Cash from operating activities (indirect method), fiscal year to date: net income + D&A + operating balance-sheet movements.
 ```dax
 [CF Net Income YTD] + [CF D&A YTD] + [CF Operating Working Capital]
 ```
 
-**Capital Expenditure** · format `#,0;(#,0);-`  
+**Capital Expenditure** · format: dynamic (DAX format-string expression)  
 Capital expenditure derived from the balance sheet: change in net PP&E plus D&A (negative = cash spent). The source has no fixed-asset register, so disposals are included.
 ```dax
 - ( ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 106 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 106 ), Account[AccountKey] ) ) ) ) - [CF D&A YTD]
 ```
 
-**Cash from Investing** · format `#,0;(#,0);-`  
+**Cash from Investing** · format: dynamic (DAX format-string expression)  
 Cash from investing activities: capital expenditure and other long-term assets, fiscal year to date.
 ```dax
 [Capital Expenditure] - ( ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 107 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 107 ), Account[AccountKey] ) ) ) )
 ```
 
-**Cash from Financing** · format `#,0;(#,0);-`  
+**Cash from Financing** · format: dynamic (DAX format-string expression)  
 Cash from financing activities: debt drawn or repaid and paid-in capital, fiscal year to date.
 ```dax
 ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 111 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 111 ), Account[AccountKey] ) ) ) + ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 114 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 114 ), Account[AccountKey] ) ) ) + ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 117 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 117 ), Account[AccountKey] ) ) )
 ```
 
-**Free Cash Flow** · format `#,0;(#,0);-`  
+**Free Cash Flow** · format: dynamic (DAX format-string expression)  
 Free cash flow: cash from operations less capital expenditure, fiscal year to date.
 ```dax
 [Cash from Operations] + [Capital Expenditure]
 ```
 
-**CF Unreconciled Equity** · format `#,0;(#,0);-`  
+**CF Unreconciled Equity** · format: dynamic (DAX format-string expression)  
 Retained-earnings movement since the year end minus net income: distributions, FX translation and the movement the source data does not explain (same figure as the Data Quality check).
 ```dax
 ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 118 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 118 ), Account[AccountKey] ) ) ) - [CF Net Income YTD]
 ```
 
-**Cash Change YTD** · format `#,0;(#,0);-`  
+**Cash Change YTD** · format: dynamic (DAX format-string expression)  
 Change in cash since the previous fiscal year end (balance sheet).
 ```dax
 ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 101 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 101 ), Account[AccountKey] ) ) )
 ```
 
-**CF Value** · format `#,0;(#,0);-`  
+**CF Value** · format: dynamic (DAX format-string expression)  
 Cash-flow statement value for the row in context (indirect method, fiscal year to date). Rows 18-20 are memo lines; row 20 must be 0.
 ```dax
 VAR k = SELECTEDVALUE ( 'Cash Flow Line'[LineKey] )
@@ -5443,13 +5443,13 @@ RETURN SWITCH ( k,
     20, ROUND ( [Cash from Operations] + [Cash from Investing] + [Cash from Financing] + [CF Unreconciled Equity] - [Cash Change YTD], 0 ) )
 ```
 
-**CF Value Prior Year** · format `#,0;(#,0);-`  
+**CF Value Prior Year** · format: dynamic (DAX format-string expression)  
 The same cash-flow row for the prior fiscal year to the same month.
 ```dax
 CALCULATE ( [CF Value], Comparison[Comparison] = "Prior Year" )
 ```
 
-**CF Value Change** · format `#,0;(#,0);-`  
+**CF Value Change** · format: dynamic (DAX format-string expression)  
 Year-to-date cash-flow row minus the prior year to date (not shown for memo rows).
 ```dax
 IF ( SELECTEDVALUE ( 'Cash Flow Line'[Section] ) <> "Memo", [CF Value] - [CF Value Prior Year] )
@@ -5473,7 +5473,7 @@ The same days at the previous fiscal year end.
 SWITCH ( SELECTEDVALUE ( 'WC Bridge'[Item] ), "Receivables", [DSO (year end)], "Inventory", [DIO (year end)], "Payables", [DPO (year end)] )
 ```
 
-**WC Bridge Value** · format `#,0;(#,0);-`  
+**WC Bridge Value** · format: dynamic (DAX format-string expression)  
 Cash effect of trade working capital since the year end, split per balance into an activity effect (TTM revenue or cost of sales changed at the year-end days) and a days effect (days changed at current activity). The steps add up exactly to the balance changes.
 ```dax
 SUMX ( VALUES ( 'WC Bridge'[Step] ),
@@ -5488,13 +5488,13 @@ SUMX ( VALUES ( 'WC Bridge'[Step] ),
     RETURN IF ( wcItem = "Payables", balanceChange, - balanceChange ) )
 ```
 
-**WC Activity Effect** · format `#,0;(#,0);-`  
+**WC Activity Effect** · format: dynamic (DAX format-string expression)  
 Activity part of the working-capital cash effect (growth in TTM revenue or cost of sales at year-end days).
 ```dax
 CALCULATE ( [WC Bridge Value], 'WC Bridge'[Effect] = "Activity" )
 ```
 
-**WC Days Effect** · format `#,0;(#,0);-`  
+**WC Days Effect** · format: dynamic (DAX format-string expression)  
 Days part of the working-capital cash effect (collection, stock and payment speed at current activity).
 ```dax
 CALCULATE ( [WC Bridge Value], 'WC Bridge'[Effect] = "Days" )
