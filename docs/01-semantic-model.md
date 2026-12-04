@@ -5477,15 +5477,15 @@ SWITCH ( SELECTEDVALUE ( 'WC Bridge'[Item] ), "Receivables", [DSO (year end)], "
 Cash effect of trade working capital since the year end, split per balance into an activity effect (TTM revenue or cost of sales changed at the year-end days) and a days effect (days changed at current activity). The steps add up exactly to the balance changes.
 ```dax
 SUMX ( VALUES ( 'WC Bridge'[Step] ),
-    VAR item = CALCULATE ( SELECTEDVALUE ( 'WC Bridge'[Item] ) )
-    VAR eff = CALCULATE ( SELECTEDVALUE ( 'WC Bridge'[Effect] ) )
-    VAR actNow = IF ( item = "Receivables", [Revenue TTM], - [Cost of Sales TTM] )
-    VAR actYe = IF ( item = "Receivables", [Revenue TTM (year end)], - [Cost of Sales TTM (year end)] )
-    VAR dNow = SWITCH ( item, "Receivables", [DSO (days)], "Inventory", [DIO (days)], [DPO (days)] )
-    VAR dYe = SWITCH ( item, "Receivables", [DSO (year end)], "Inventory", [DIO (year end)], [DPO (year end)] )
-    VAR balanceChange = IF ( eff = "Activity", ( actNow - actYe ) * dYe / 365, ( dNow - dYe ) * actNow / 365 )
+    VAR wcItem = CALCULATE ( SELECTEDVALUE ( 'WC Bridge'[Item] ) )
+    VAR wcEffect = CALCULATE ( SELECTEDVALUE ( 'WC Bridge'[Effect] ) )
+    VAR actNow = IF ( wcItem = "Receivables", [Revenue TTM], - [Cost of Sales TTM] )
+    VAR actYe = IF ( wcItem = "Receivables", [Revenue TTM (year end)], - [Cost of Sales TTM (year end)] )
+    VAR dNow = SWITCH ( wcItem, "Receivables", [DSO (days)], "Inventory", [DIO (days)], [DPO (days)] )
+    VAR dYe = SWITCH ( wcItem, "Receivables", [DSO (year end)], "Inventory", [DIO (year end)], [DPO (year end)] )
+    VAR balanceChange = IF ( wcEffect = "Activity", ( actNow - actYe ) * dYe / 365, ( dNow - dYe ) * actNow / 365 )
     -- cash effect: more receivables or inventory uses cash; more payables provides it
-    RETURN IF ( item = "Payables", balanceChange, - balanceChange ) )
+    RETURN IF ( wcItem = "Payables", balanceChange, - balanceChange ) )
 ```
 
 **WC Activity Effect** · format `#,0;(#,0);-`  
