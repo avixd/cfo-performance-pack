@@ -1197,6 +1197,10 @@ def build_report():
     rep['resourcePackages'] = [r for r in rep['resourcePackages'] if r['type'] != 'RegisteredResources']
     rep['resourcePackages'].append({'name': 'RegisteredResources', 'type': 'RegisteredResources',
                                     'items': [{'name': THEME_NAME, 'path': THEME_NAME, 'type': 'CustomTheme'}]})
+    # clicking a data point filters the other visuals on the page (cross-filter) instead of highlighting a share of them:
+    # finance readers expect every card, chart and table to show the selected entity / month only (File > Options >
+    # Report settings > "Change default visual interaction from cross highlighting to cross filtering")
+    rep.setdefault('settings', {})['defaultFilterActionIsDataFilter'] = True
     write(os.path.join(rdir, 'report.json'), json.dumps(rep, indent=2))
     write(os.path.join(RP, 'StaticResources', 'RegisteredResources', THEME_NAME), json.dumps(theme(), indent=2))
     pages = [page_overview(), page_executive(), page_bva(), page_income(), page_balance(), page_dq(), page_dictionary(), page_notes(),
