@@ -5398,40 +5398,43 @@ Change in cash since the previous fiscal year end (balance sheet).
 ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 101 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 101 ), Account[AccountKey] ) ) )
 ```
 
-**CF Value** · format: dynamic (DAX format-string expression)  
+**CF Value** · format `#,0;(#,0);-`  
 Cash-flow statement value for the row in context (indirect method, fiscal year to date). Rows 18-20 are memo lines; row 20 must be 0.
 ```dax
 VAR k = SELECTEDVALUE ( 'Cash Flow Line'[LineKey] )
+VAR m = [Selected Month]
+VAR ye = DATE ( ( YEAR ( m ) + IF ( MONTH ( m ) >= 4, 1, 0 ) ) - 1, 3, 1 )
+-- every account's month-end balance and previous fiscal year-end balance, computed once
+VAR acc = CALCULATETABLE ( ADDCOLUMNS ( VALUES ( Account[AccountKey] ), "@c", CALCULATE ( [Actual], 'Date'[Month] = m ), "@o", CALCULATE ( [Actual], 'Date'[Month] = ye ) ), REMOVEFILTERS ( 'Date' ) )
+VAR map = SELECTCOLUMNS ( 'Report Line Map', "@l", 'Report Line Map'[LineKey], "@a", 'Report Line Map'[AccountKey] )
+VAR ni = [CF Net Income YTD]
+VAR da = [CF D&A YTD]
+VAR opWC = - ( SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 102, 103, 104 } ), "@a", [@a] ) ), [@c] - [@o] ) ) + SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 109, 110, 112, 115 } ), "@a", [@a] ) ), [@c] - [@o] )
+VAR cfo = ni + da + opWC
+VAR capex = - ( SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 106 } ), "@a", [@a] ) ), [@c] - [@o] ) ) - da
+VAR cfi = capex - ( SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 107 } ), "@a", [@a] ) ), [@c] - [@o] ) )
+VAR cff = SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 111, 114, 117 } ), "@a", [@a] ) ), [@c] - [@o] )
+VAR unrec = SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 118 } ), "@a", [@a] ) ), [@c] - [@o] ) - ni
+VAR dCash = SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 101 } ), "@a", [@a] ) ), [@c] - [@o] )
 RETURN SWITCH ( k,
-    1, [CF Net Income YTD],
-    2, [CF D&A YTD],
-    3, - ( ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 102 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 102 ), Account[AccountKey] ) ) ) ),
-    4, - ( ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 103 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 103 ), Account[AccountKey] ) ) ) ),
-    5, - ( ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 104 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 104 ), Account[AccountKey] ) ) ) ),
-    6, ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 109 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 109 ), Account[AccountKey] ) ) ),
-    7, ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 110 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 110 ), Account[AccountKey] ) ) ) + ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 112 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 112 ), Account[AccountKey] ) ) ),
-    8, ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 115 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 115 ), Account[AccountKey] ) ) ),
-    9, [Cash from Operations],
-    10, [Capital Expenditure],
-    11, - ( ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 107 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 107 ), Account[AccountKey] ) ) ) ),
-    12, [Cash from Investing],
-    13, ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 111 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 111 ), Account[AccountKey] ) ) ) + ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 114 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 114 ), Account[AccountKey] ) ) ),
-    14, ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 117 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 117 ), Account[AccountKey] ) ) ),
-    15, [Cash from Financing],
-    16, [CF Unreconciled Equity],
-    17, [Cash from Operations] + [Cash from Investing] + [Cash from Financing] + [CF Unreconciled Equity],
-    18, CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 101 ), Account[AccountKey] ) ),
-    19, CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 101 ), Account[AccountKey] ) ),
-    20, ROUND ( [Cash from Operations] + [Cash from Investing] + [Cash from Financing] + [CF Unreconciled Equity] - [Cash Change YTD], 0 ) )
+    1, ni, 2, da,
+    3, - ( SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 102 } ), "@a", [@a] ) ), [@c] - [@o] ) ), 4, - ( SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 103 } ), "@a", [@a] ) ), [@c] - [@o] ) ), 5, - ( SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 104 } ), "@a", [@a] ) ), [@c] - [@o] ) ),
+    6, SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 109 } ), "@a", [@a] ) ), [@c] - [@o] ), 7, SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 110, 112 } ), "@a", [@a] ) ), [@c] - [@o] ), 8, SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 115 } ), "@a", [@a] ) ), [@c] - [@o] ),
+    9, cfo, 10, capex,
+    11, - ( SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 107 } ), "@a", [@a] ) ), [@c] - [@o] ) ), 12, cfi,
+    13, SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 111, 114 } ), "@a", [@a] ) ), [@c] - [@o] ), 14, SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 117 } ), "@a", [@a] ) ), [@c] - [@o] ), 15, cff, 16, unrec,
+    17, cfo + cfi + cff + unrec,
+    18, SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 101 } ), "@a", [@a] ) ), [@o] ), 19, SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 101 } ), "@a", [@a] ) ), [@c] ),
+    20, ROUND ( cfo + cfi + cff + unrec - dCash, 0 ) )
 ```
 
-**CF Value Prior Year** · format: dynamic (DAX format-string expression)  
+**CF Value Prior Year** · format `#,0;(#,0);-`  
 The same cash-flow row for the prior fiscal year to the same month.
 ```dax
 CALCULATE ( [CF Value], Comparison[Comparison] = "Prior Year" )
 ```
 
-**CF Value Change** · format: dynamic (DAX format-string expression)  
+**CF Value Change** · format `#,0;(#,0);-`  
 Year-to-date cash-flow row minus the prior year to date (not shown for memo rows).
 ```dax
 IF ( SELECTEDVALUE ( 'Cash Flow Line'[Section] ) <> "Memo", [CF Value] - [CF Value Prior Year] )

@@ -33,3 +33,10 @@ drawing and queueing, not DAX. For example, the story table spends 0.34 s on its
 1. Measure in the Power BI service, which renders faster than Desktop with Performance Analyzer open.
 2. Shorten or paginate the text-heavy tables (story and "What the numbers say").
 3. Merge the remaining measure-driven text lines (greeting, refreshed stamp, footer notes) into fewer visuals.
+
+## Cash Flow statement: 57 s to 0.7 s (4 Dec 2026)
+
+The first version of `CF Value` looked up each balance-sheet line with its own `CALCULATE`. Every lookup re-evaluated `[Selected Month]`, about 40 times per row. The statement visual (20 rows: current year, prior year and change) needed 57 s and 3,499 storage-engine queries.
+
+The measure now computes every account's month-end and previous year-end balance once, in one table variable. It then sums that table by statement line. The same query takes 0.73 s with 83 storage-engine queries, and all 40 cells match the old version to the cent. The lesson for any statement built from balance movements: evaluate the expensive context (the selected month) once, then aggregate in memory.
+
