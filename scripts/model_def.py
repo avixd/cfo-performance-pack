@@ -2039,7 +2039,7 @@ def chip_set(page_key, keep):
     out = []
     for k, slicer, wdt in CHIP_ORDER:
         if slicer in keep:
-            out.append(('As At' if (k == 'Period' and page_key == 'BS') else k, wdt))
+            out.append(('As At' if (k == 'Period' and page_key in ('BS', 'CF')) else k, wdt))
     return tuple(out)
 
 
@@ -2079,3 +2079,148 @@ _add_chips('Filter Chips', ('Period', 'Currency', 'Region', 'Entity'), 'Header f
 _add_chips('Filter Chips BvA', ('Period', 'Currency', 'Region', 'Entity', 'Department'), 'Header filter chips of the Budget vs Actual page (adds department), as one SVG.')
 _add_chips('Filter Chips BS', ('As At', 'Currency', 'Region', 'Entity'), 'Header filter chips of the balance-sheet page (as-at month), as one SVG.')
 _add_chips('Filter Chips RF', ('Currency', 'Region', 'Entity'), 'Header filter chips of the rolling-forecast page (no month filter), as one SVG.')
+
+
+# v17 (4 Dec 2026) improvement #4: cash-flow statement (indirect method) and working-capital bridge.
+# Fiscal year to date to [Selected Month] (whatever the Period slicer says: a cash-flow statement is cumulative).
+# Built from the income statement (net income, D&A) and balance-sheet movements since the previous fiscal year end, so it
+# ties to the change in cash by the balance-sheet identity; the 'Check' row proves it. The retained-earnings movement the
+# source data does not explain ([Equity Roll-forward Gap]) is shown on its own row, not buried in financing.
+CF_LINES = [  # key, line, section, type
+    (1, 'Net income', 'Operating', 'Detail'),
+    (2, 'Depreciation & amortization (non-cash)', 'Operating', 'Detail'),
+    (3, '(Increase) / decrease in receivables', 'Operating', 'Detail'),
+    (4, '(Increase) / decrease in inventory', 'Operating', 'Detail'),
+    (5, '(Increase) / decrease in other current assets', 'Operating', 'Detail'),
+    (6, 'Increase / (decrease) in payables', 'Operating', 'Detail'),
+    (7, 'Increase / (decrease) in accrued and other current liabilities', 'Operating', 'Detail'),
+    (8, 'Increase / (decrease) in pension and other long-term liabilities', 'Operating', 'Detail'),
+    (9, 'Cash from operating activities', 'Operating', 'Subtotal'),
+    (10, 'Capital expenditure (change in net PP&E + D&A)', 'Investing', 'Detail'),
+    (11, '(Increase) / decrease in other long-term assets', 'Investing', 'Detail'),
+    (12, 'Cash from investing activities', 'Investing', 'Subtotal'),
+    (13, 'Debt drawn / (repaid)', 'Financing', 'Detail'),
+    (14, 'Paid-in capital', 'Financing', 'Detail'),
+    (15, 'Cash from financing activities', 'Financing', 'Subtotal'),
+    (16, 'Retained-earnings movement not explained by net income (source data)', 'Reconciliation', 'Detail'),
+    (17, 'Net change in cash', 'Total', 'Total'),
+    (18, 'Cash at the previous fiscal year end', 'Memo', 'Memo'),
+    (19, 'Cash at the selected month end', 'Memo', 'Memo'),
+    (20, 'Check: net change minus balance-sheet change in cash (must be 0)', 'Memo', 'Memo'),
+]
+TABLES.insert(len(TABLES) - 1, dict(name='Cash Flow Line', desc='Rows of the cash-flow statement (indirect method) on the Cash Flow page.',
+                                    m=m_table([('LineKey', 'Int64.Type'), ('LineName', 'text'), ('Section', 'text'), ('LineType', 'text')], CF_LINES),
+                                    cols=[('LineKey', 'int64', {'hidden': 1}), ('LineName', 'string', {'sortBy': 'LineKey'}), ('Section', 'string', {}), ('LineType', 'string', {})]))
+CFF = '4 Balance Sheet KPIs\\Cash flow'
+_mv = lambda keys: ' + '.join(f'( {LINE(k, "[Closing Balance]")} - {LINE(k, "[Prior Year-End Balance]")} )' for k in keys)
+add('CF Net Income YTD', LINE(20, '[Actual YTD]'), CFF, F, 'Net income, fiscal year to date to the selected month.')
+add('CF D&A YTD', '- ' + LINE(14, '[Actual YTD]'), CFF, F, 'Depreciation and amortization added back (an expense with no cash outflow), fiscal year to date.')
+add('CF Operating Working Capital', f'- ( {_mv([102, 103, 104])} ) + {_mv([109, 110, 112, 115])}', CFF, F,
+    'Cash effect of operating balance-sheet movements since the year end: an increase in an asset uses cash, an increase in a liability provides it.')
+add('Cash from Operations', '[CF Net Income YTD] + [CF D&A YTD] + [CF Operating Working Capital]', CFF, F,
+    'Cash from operating activities (indirect method), fiscal year to date: net income + D&A + operating balance-sheet movements.')
+add('Capital Expenditure', f'- ( {_mv([106])} ) - [CF D&A YTD]', CFF, F,
+    'Capital expenditure derived from the balance sheet: change in net PP&E plus D&A (negative = cash spent). The source has no fixed-asset register, so disposals are included.')
+add('Cash from Investing', f'[Capital Expenditure] - ( {_mv([107])} )', CFF, F, 'Cash from investing activities: capital expenditure and other long-term assets, fiscal year to date.')
+add('Cash from Financing', f'{_mv([111, 114, 117])}', CFF, F, 'Cash from financing activities: debt drawn or repaid and paid-in capital, fiscal year to date.')
+add('Free Cash Flow', '[Cash from Operations] + [Capital Expenditure]', CFF, F, 'Free cash flow: cash from operations less capital expenditure, fiscal year to date.')
+add('CF Unreconciled Equity', f'{_mv([118])} - [CF Net Income YTD]', CFF, F,
+    'Retained-earnings movement since the year end minus net income: distributions, FX translation and the movement the source data does not explain (same figure as the Data Quality check).')
+add('Cash Change YTD', f'{_mv([101])}', CFF, F, 'Change in cash since the previous fiscal year end (balance sheet).')
+add('CF Value', f'''VAR k = SELECTEDVALUE ( 'Cash Flow Line'[LineKey] )
+RETURN SWITCH ( k,
+    1, [CF Net Income YTD],
+    2, [CF D&A YTD],
+    3, - ( {_mv([102])} ),
+    4, - ( {_mv([103])} ),
+    5, - ( {_mv([104])} ),
+    6, {_mv([109])},
+    7, {_mv([110, 112])},
+    8, {_mv([115])},
+    9, [Cash from Operations],
+    10, [Capital Expenditure],
+    11, - ( {_mv([107])} ),
+    12, [Cash from Investing],
+    13, {_mv([111, 114])},
+    14, {_mv([117])},
+    15, [Cash from Financing],
+    16, [CF Unreconciled Equity],
+    17, [Cash from Operations] + [Cash from Investing] + [Cash from Financing] + [CF Unreconciled Equity],
+    18, {LINE(101, "[Prior Year-End Balance]")},
+    19, {LINE(101, "[Closing Balance]")},
+    20, [Cash from Operations] + [Cash from Investing] + [Cash from Financing] + [CF Unreconciled Equity] - [Cash Change YTD] )''', CFF, F,
+    'Cash-flow statement value for the row in context (indirect method, fiscal year to date). Rows 18-20 are memo lines; row 20 must be 0.')
+add('CF Value Prior Year', 'CALCULATE ( [CF Value], Comparison[Comparison] = "Prior Year" )', CFF, F, 'The same cash-flow row for the prior fiscal year to the same month.')
+add('CF Value Change', "IF ( SELECTEDVALUE ( 'Cash Flow Line'[Section] ) <> \"Memo\", [CF Value] - [CF Value Prior Year] )", CFF, F, 'Year-to-date cash-flow row minus the prior year to date (not shown for memo rows).')
+add('CF Row Background', "SWITCH ( SELECTEDVALUE ( 'Cash Flow Line'[LineType] ), \"Subtotal\", [Col Subtotal], \"Total\", [Col Total], [Col Panel] )", '8 Formatting',
+    None, 'Row shading of the cash-flow statement: subtotals and the total are tinted.')
+add('CF Row Font Color', "IF ( SELECTEDVALUE ( 'Cash Flow Line'[LineKey] ) = 20, IF ( ROUND ( [CF Value], 0 ) = 0, [Col Good], [Col Bad] ), IF ( SELECTEDVALUE ( 'Cash Flow Line'[Section] ) = \"Memo\", [Col Muted], [Col Text] ) )",
+    '8 Formatting', None, 'Font colour of the cash-flow statement: memo rows muted; the check row green when it is 0, red otherwise.')
+add('CF Change Color', "VAR d = [CF Value Change] RETURN IF ( ISBLANK ( d ), [Col Muted], IF ( d >= 0, [Col Good], [Col Bad] ) )", '8 Formatting', None,
+    'Green when the cash-flow row improved on the prior year to date, red when it worsened.')
+
+# KPIs and their second lines
+_ytd = '" vs prior YTD"'
+add('CFO vs PY Text', 'VAR p = CALCULATE ( [Cash from Operations], Comparison[Comparison] = "Prior Year" ) RETURN IF ( NOT ISBLANK ( p ), ' + money('[Cash from Operations] - p', 'arrow') + f' & {_ytd} )', '11 KPI Cards')
+add('CFO vs PY Color', 'VAR p = CALCULATE ( [Cash from Operations], Comparison[Comparison] = "Prior Year" ) RETURN IF ( ISBLANK ( p ), [Col Muted], IF ( [Cash from Operations] >= p, [Col Good], [Col Bad] ) )', '8 Formatting')
+add('Cash Conversion %', f'DIVIDE ( [Cash from Operations], {LINE(13, "[Actual YTD]")} )', CFF, P, 'Cash conversion: cash from operations / EBITDA, fiscal year to date. Above about 80% is healthy for a distributor.')
+add('Cash Conversion Text', '"EBITDA " & ' + money(LINE(13, '[Actual YTD]')) + ' & " YTD"', '11 KPI Cards')
+add('FCF Text', '"Capex " & ' + money('- [Capital Expenditure]') + ' & " · " & FORMAT ( DIVIDE ( [Free Cash Flow], [CF Net Income YTD] ), "0%" ) & " of net income"', '11 KPI Cards')
+add('Neutral Color', '[Col Muted]', '8 Formatting', None, 'Muted text colour for neutral KPI second lines.')
+add('Unreconciled Equity Text', '"Shown on its own row · see Data Quality"', '11 KPI Cards')
+
+# working-capital bridge: each trade balance = days x TTM activity / 365, so its change splits exactly into an activity effect
+# (TTM revenue or cost of sales moved at the year-end days) and a days effect (days moved at today's activity)
+WC_STEPS = [('Receivables: sales growth', 'Receivables', 'Activity', 1, 1), ('Receivables: collection days', 'Receivables', 'Days', 2, 1),
+            ('Inventory: activity', 'Inventory', 'Activity', 3, 2), ('Inventory: stock days', 'Inventory', 'Days', 4, 2),
+            ('Payables: activity', 'Payables', 'Activity', 5, 3), ('Payables: payment days', 'Payables', 'Days', 6, 3)]
+TABLES.insert(len(TABLES) - 1, dict(name='WC Bridge', desc='Axis for the working-capital bridge on the Cash Flow page: activity and days effect per trade balance.',
+                                    m=m_table([('Step', 'text'), ('Item', 'text'), ('Effect', 'text'), ('Sort', 'Int64.Type'), ('ItemSort', 'Int64.Type')], WC_STEPS),
+                                    cols=[('Step', 'string', {'sortBy': 'Sort'}), ('Item', 'string', {'sortBy': 'ItemSort'}), ('Effect', 'string', {}),
+                                          ('Sort', 'int64', {'hidden': 1}), ('ItemSort', 'int64', {'hidden': 1})]))
+add('WC Days Now', "SWITCH ( SELECTEDVALUE ( 'WC Bridge'[Item] ), \"Receivables\", [DSO (days)], \"Inventory\", [DIO (days)], \"Payables\", [DPO (days)] )", CFF, '0.0',
+    'Receivable, inventory or payable days at the selected month end, for the working-capital item in context.')
+add('WC Days Year End', "SWITCH ( SELECTEDVALUE ( 'WC Bridge'[Item] ), \"Receivables\", [DSO (year end)], \"Inventory\", [DIO (year end)], \"Payables\", [DPO (year end)] )", CFF, '0.0',
+    'The same days at the previous fiscal year end.')
+add('WC Bridge Value', '''SUMX ( VALUES ( 'WC Bridge'[Step] ),
+    VAR item = CALCULATE ( SELECTEDVALUE ( 'WC Bridge'[Item] ) )
+    VAR eff = CALCULATE ( SELECTEDVALUE ( 'WC Bridge'[Effect] ) )
+    VAR actNow = IF ( item = "Receivables", [Revenue TTM], - [Cost of Sales TTM] )
+    VAR actYe = IF ( item = "Receivables", [Revenue TTM (year end)], - [Cost of Sales TTM (year end)] )
+    VAR dNow = SWITCH ( item, "Receivables", [DSO (days)], "Inventory", [DIO (days)], [DPO (days)] )
+    VAR dYe = SWITCH ( item, "Receivables", [DSO (year end)], "Inventory", [DIO (year end)], [DPO (year end)] )
+    VAR balanceChange = IF ( eff = "Activity", ( actNow - actYe ) * dYe / 365, ( dNow - dYe ) * actNow / 365 )
+    -- cash effect: more receivables or inventory uses cash; more payables provides it
+    RETURN IF ( item = "Payables", balanceChange, - balanceChange ) )''', CFF, F,
+    'Cash effect of trade working capital since the year end, split per balance into an activity effect (TTM revenue or cost of sales changed at the year-end days) and a days effect (days changed at current activity). The steps add up exactly to the balance changes.')
+add('VT Cash Flow', '"Cash-flow statement (indirect) · " & [Selected Fiscal Year] & " to " & FORMAT ( [Selected Month], "mmm yyyy" ) & " · " & [Currency Label]', VT)
+add('Sub Cash Flow', '"Operating cash " & ' + money('[Cash from Operations]') + ' & " (" & FORMAT ( [Cash Conversion %], "0%" ) & " of EBITDA), free cash flow " & ' + money('[Free Cash Flow]')
+    + ' & ". Ties to the balance-sheet change in cash; the unexplained retained-earnings movement has its own row."', SB)
+add('VT WC Bridge', '"Trade working capital since " & [Year-End Label] & ": " & ' + money("CALCULATE ( [WC Bridge Value], REMOVEFILTERS ( 'WC Bridge' ) )", 'signed') + ' & " cash effect"', VT)
+add('Sub WC Bridge', '"Activity = sales or cost growth at year-end days; days = collection, stock and payment speed. Green releases cash, red ties it up."', SB)
+add('VT WC Drivers', '"Working-capital drivers: days and cash effect"', VT)
+add('Sub WC Drivers', '"Days = balance / trailing-12-month revenue (receivables) or cost of sales (inventory, payables) x 365."', SB)
+add('PT CF', '"Cash Flow · " & [Selected Fiscal Year] & " to " & FORMAT ( [Selected Month], "mmm yyyy" ) & " · " & [Currency Label]', '6 Narrative\\Page headers')
+add('PS CF', '"Cash from operations " & ' + money('[Cash from Operations]') + ' & " · free cash flow " & ' + money('[Free Cash Flow]') + ' & " · cash " & ' + money('[Cash Change YTD]', 'signed') + ' & " since " & [Year-End Label]',
+    '6 Narrative\\Page headers')
+add('Footer CF', '"Indirect method from the income statement and balance-sheet movements since the fiscal year end · balances at month-end FX rates, so movements include translation · Closed " & FORMAT ( [As Of Month], "mmm yyyy" )', '10 Layout')
+STORY_ROWS.append(('Notes', 20, 'Cash-flow statement', 'Indirect method, fiscal year to date: net income + D&A + balance-sheet movements since the year end, grouped into operating, investing and financing. It ties to the change in cash (check row = 0). Capex is derived (change in net PP&E + D&A). The retained-earnings movement the source does not explain has its own row. Not a statutory statement: FX translation is inside the movements.'))
+STORY_ROWS[:] = [(a, b, c, d.replace('It is not a statutory cash-flow statement.', 'The full cash-flow statement (indirect method) is on the Cash Flow page.')) for a, b, c, d in STORY_ROWS]
+add('WC Activity Effect', "CALCULATE ( [WC Bridge Value], 'WC Bridge'[Effect] = \"Activity\" )", CFF, F, 'Activity part of the working-capital cash effect (growth in TTM revenue or cost of sales at year-end days).')
+add('WC Days Effect', "CALCULATE ( [WC Bridge Value], 'WC Bridge'[Effect] = \"Days\" )", CFF, F, 'Days part of the working-capital cash effect (collection, stock and payment speed at current activity).')
+for _n, _d in {
+        'CFO vs PY Text': 'Card text: cash from operations minus the prior year to date.',
+        'CFO vs PY Color': 'Green when cash from operations is at or above the prior year to date, red when below.',
+        'Cash Conversion Text': 'Card text: EBITDA year to date, the denominator of cash conversion.',
+        'FCF Text': 'Card text: capital expenditure and free cash flow as a share of net income.',
+        'Unreconciled Equity Text': 'Card text: where the unexplained retained-earnings movement is shown.',
+        'VT Cash Flow': 'Title of the cash-flow statement: fiscal year, month and currency.',
+        'Sub Cash Flow': 'Subtitle of the cash-flow statement: operating cash, cash conversion and free cash flow.',
+        'VT WC Bridge': 'Title of the working-capital bridge: total cash effect since the year end.',
+        'Sub WC Bridge': 'Subtitle of the working-capital bridge: how to read activity and days effects.',
+        'VT WC Drivers': 'Title of the working-capital drivers table.',
+        'Sub WC Drivers': 'Subtitle of the working-capital drivers table: how days are calculated.',
+        'PT CF': 'Page title of the Cash Flow page.',
+        'PS CF': 'Page subtitle of the Cash Flow page: operating cash, free cash flow and the change in cash.',
+        'Footer CF': 'Source note of the Cash Flow page: method, FX caveat and close month.'}.items():
+    redefine(_n, desc=_d)

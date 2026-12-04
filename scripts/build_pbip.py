@@ -410,7 +410,7 @@ def dropdown_title(doc, sidebar):
 #   Month:      on the rolling forecast the page's own "Actuals until" does that job.
 #   Data Quality, Data Dictionary, Notes describe the load and the model: no business filters.
 _BASE = ('s_fy', 's_m', 's_p', 's_c', 's_r', 's_e')
-SIDEBAR = {'BvA': _BASE + ('s_d',), 'BS': ('s_fy', 's_m', 's_c', 's_r', 's_e'), 'RF': ('s_fy', 's_c', 's_r', 's_e'), 'DQ': (), 'DD': (), 'Notes': ()}
+SIDEBAR = {'BvA': _BASE + ('s_d',), 'BS': ('s_fy', 's_m', 's_c', 's_r', 's_e'), 'CF': ('s_fy', 's_m', 's_c', 's_r', 's_e'), 'RF': ('s_fy', 's_c', 's_r', 's_e'), 'DQ': (), 'DD': (), 'Notes': ()}
 CHIP_OF = {'Period': 's_m', 'Currency': 's_c', 'Region': 's_r', 'Entity': 's_e', 'Department': 's_d'}
 
 
@@ -891,8 +891,8 @@ class Page:
 # Visible tabs are numbered in reading order; hidden analysis pages carry an H prefix. docs/03-page-guide.md uses the same numbers.
 PAGES_NAV = [('99445311384ca177b853', '1  Overview', '\u2302'), (hexid('page', 'exec'), '2  Executive', '\u25c6'),
              (hexid('page', 'bva'), '3  Budget vs Actual', '\u25a4'), (hexid('page', 'is'), '4  P&L', '\u2261'),
-             (hexid('page', 'bs'), '5  Balance Sheet', '\u25a5'), (hexid('page', 'dq'), '6  Data Quality', '\u2713'),
-             (hexid('page', 'dd'), '7  Data Dictionary', '\u2637'), (hexid('page', 'notes'), '8  Notes', '\u2139')]
+             (hexid('page', 'bs'), '5  Balance Sheet', '\u25a5'), (hexid('page', 'cf'), '6  Cash Flow', '\u21c4'),
+             (hexid('page', 'dq'), '7  Data Quality', '\u2713'), (hexid('page', 'dd'), '8  Data Dictionary', '\u2637'), (hexid('page', 'notes'), '9  Notes', '\u2139')]
 TAB = {pid: name.replace('  ', ' · ', 1) for pid, name, _ in PAGES_NAV}     # tab captions: "1 · Overview"
 DESC = {m['name']: m.get('desc') for m in M.MEAS}
 ANCHOR = lambda folder: '#' + re.sub(r'[^a-z0-9 -]', '', folder.lower()).replace(' ', '-')
@@ -1051,6 +1051,41 @@ def page_balance():
           roles={'Category': ['Date[Month]'], 'Y': [('Cash Balance (month)', 'Cash'), ('Working Capital (month)', 'Trade working capital')]},
           objects=obj, title='=VT Cash', subtitle='Sub Cash Trend', sort=[('Date[Month]', 'Ascending')],
           filters=[cat_filter(hexid(p.pid, 'cash', 'f'), 'Date', 'IsClosed', ['true'])])
+    return p
+
+
+def page_cashflow():
+    """Cash-flow statement (indirect method) with a working-capital bridge (improvement #4, 4 Dec 2026)."""
+    p = Page(hexid('page', 'cf'), TAB[hexid('page', 'cf')], 'CF')
+    p.chrome('PT CF', 'PS CF')
+    fields = ['Cash Flow Line[LineName]', 'CF Value', 'CF Value Prior Year', 'CF Value Change']
+    obj = p.table_objects(fields, size=9)
+    vals = obj['values'][:1]
+    for f in fields:
+        vals.append({'properties': {'backColor': mcolor('CF Row Background'), 'fontColor': mcolor('CF Change Color' if f == 'CF Value Change' else 'CF Row Font Color')},
+                     'selector': wildcard(ref(f))})
+    obj['values'] = vals
+    obj['columnWidth'] = [{'properties': {'value': L(300)}, 'selector': {'metadata': 'Cash Flow Line.LineName'}}]
+    obj['total'] = [{'properties': {'totals': L(False)}}]
+    p.add('cf', 'tableEx', 16, 74, 600, 630,
+          roles={'Values': [('Cash Flow Line[LineName]', 'Line'), ('CF Value', 'Year to date'), ('CF Value Prior Year', 'Prior year to date'), ('CF Value Change', 'Change')]},
+          objects=obj, title='=VT Cash Flow', subtitle='Sub Cash Flow', sort=[('Cash Flow Line[LineName]', 'Ascending')])
+    tiles = [('Cash from Operations', 'Cash from operations', 'CFO vs PY Text', 'CFO vs PY Color'),
+             ('Free Cash Flow', 'Free cash flow', 'FCF Text', 'Neutral Color'),
+             ('Cash Conversion %', 'Cash conversion (CFO / EBITDA)', 'Cash Conversion Text', 'Neutral Color'),
+             ('CF Unreconciled Equity', 'Unexplained equity movement', 'Unreconciled Equity Text', 'Neutral Color')]
+    w = (648 - 3 * 10) / 4
+    for i, (m, lab, sub, col) in enumerate(tiles):
+        p.kpi(f'k{i}', 626 + i * (w + 10), 74, w, 110, m, lab, sub, col)
+    wf = p.axes({'sentimentColors': [{'properties': {'increaseFill': T('Good'), 'decreaseFill': T('Bad'), 'totalFill': solid(SERIES['total'])}}],
+                 'labels': [{'properties': {'show': L(True), 'labelDisplayUnits': L(1), 'fontSize': L(8.5), 'color': T('Text')}}]}, value_axis=False, legend=False)
+    p.add('wc_bridge', 'waterfallChart', 626, 194, 638, 250, roles={'Category': ['WC Bridge[Step]'], 'Y': [('WC Bridge Value', 'Cash effect')]},
+          objects=wf, title='=VT WC Bridge', subtitle='Sub WC Bridge', sort=[('WC Bridge[Step]', 'Ascending')])
+    dfields = ['WC Bridge[Item]', 'WC Days Year End', 'WC Days Now', 'WC Activity Effect', 'WC Days Effect', 'WC Bridge Value']
+    p.add('wc_drivers', 'tableEx', 626, 452, 638, 252,
+          roles={'Values': [('WC Bridge[Item]', 'Balance'), ('WC Days Year End', 'Days at year end'), ('WC Days Now', 'Days now'),
+                            ('WC Activity Effect', 'Activity effect'), ('WC Days Effect', 'Days effect'), ('WC Bridge Value', 'Cash effect')]},
+          objects=p.table_objects(dfields, size=9), title='=VT WC Drivers', subtitle='Sub WC Drivers', sort=[('WC Bridge[Item]', 'Ascending')])
     return p
 
 
@@ -1310,7 +1345,7 @@ def build_report():
     rep.setdefault('settings', {})['defaultFilterActionIsDataFilter'] = True
     write(os.path.join(rdir, 'report.json'), json.dumps(rep, indent=2))
     write(os.path.join(RP, 'StaticResources', 'RegisteredResources', THEME_NAME), json.dumps(theme(), indent=2))
-    pages = [page_overview(), page_executive(), page_bva(), page_income(), page_balance(), page_dq(), page_dictionary(), page_notes(),
+    pages = [page_overview(), page_executive(), page_bva(), page_income(), page_balance(), page_cashflow(), page_dq(), page_dictionary(), page_notes(),
              page_sankey(), page_isx(), page_rf()]
     for i, pg in enumerate(pages):
         pg.write(i)

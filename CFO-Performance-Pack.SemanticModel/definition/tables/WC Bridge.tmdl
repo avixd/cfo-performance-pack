@@ -1,0 +1,52 @@
+/// Axis for the working-capital bridge on the Cash Flow page: activity and days effect per trade balance.
+table 'WC Bridge'
+	lineageTag: 1a201a1f-4179-5935-aa2e-1f830bf99369
+
+	column Step
+		dataType: string
+		lineageTag: 18792e33-5d26-512e-a107-86532fe459e8
+		sourceColumn: Step
+		sortByColumn: Sort
+
+	column Item
+		dataType: string
+		lineageTag: 87a1dc0b-0460-590f-b165-845f619a64a2
+		sourceColumn: Item
+		sortByColumn: ItemSort
+
+	column Effect
+		dataType: string
+		lineageTag: 6ddccc30-54ee-55c6-890b-811f0b9c0b6e
+		sourceColumn: Effect
+
+	column Sort
+		dataType: int64
+		isHidden
+		lineageTag: ead9032d-f0f7-536a-89c1-1df1961995e4
+		summarizeBy: none
+		sourceColumn: Sort
+
+	column ItemSort
+		dataType: int64
+		isHidden
+		lineageTag: 94d1daaf-ffaa-565c-8beb-16bda37d1259
+		summarizeBy: none
+		sourceColumn: ItemSort
+
+	partition 'WC Bridge' = m
+		mode: import
+		source =
+				let
+				    Source = #table(type table [Step = text, Item = text, Effect = text, Sort = Int64.Type, ItemSort = Int64.Type], {
+				        {"Receivables: sales growth", "Receivables", "Activity", 1, 1},
+				        {"Receivables: collection days", "Receivables", "Days", 2, 1},
+				        {"Inventory: activity", "Inventory", "Activity", 3, 2},
+				        {"Inventory: stock days", "Inventory", "Days", 4, 2},
+				        {"Payables: activity", "Payables", "Activity", 5, 3},
+				        {"Payables: payment days", "Payables", "Days", 6, 3}
+				    })
+				in
+				    Source
+
+	annotation PBI_ResultType = Table
+

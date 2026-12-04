@@ -3642,6 +3642,242 @@ table _Measures
 		displayFolder: 10 Layout
 		lineageTag: 1cc793ec-fe3e-51c6-9558-e0d595c7052b
 
+	/// Net income, fiscal year to date to the selected month.
+	measure 'CF Net Income YTD' = CALCULATE ( [Actual YTD], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 20 ), Account[AccountKey] ) )
+		formatString: #,0;(#,0);-
+		displayFolder: 4 Balance Sheet KPIs\Cash flow
+		lineageTag: 5e6b90a1-a81f-5839-a6ba-a32bc994f373
+
+	/// Depreciation and amortization added back (an expense with no cash outflow), fiscal year to date.
+	measure 'CF D&A YTD' = - CALCULATE ( [Actual YTD], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 14 ), Account[AccountKey] ) )
+		formatString: #,0;(#,0);-
+		displayFolder: 4 Balance Sheet KPIs\Cash flow
+		lineageTag: 5c905f99-2549-587f-9e67-6ddf9a6c148b
+
+	/// Cash effect of operating balance-sheet movements since the year end: an increase in an asset uses cash, an increase in a liability provides it.
+	measure 'CF Operating Working Capital' = - ( ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 102 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 102 ), Account[AccountKey] ) ) ) + ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 103 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 103 ), Account[AccountKey] ) ) ) + ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 104 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 104 ), Account[AccountKey] ) ) ) ) + ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 109 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 109 ), Account[AccountKey] ) ) ) + ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 110 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 110 ), Account[AccountKey] ) ) ) + ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 112 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 112 ), Account[AccountKey] ) ) ) + ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 115 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 115 ), Account[AccountKey] ) ) )
+		formatString: #,0;(#,0);-
+		displayFolder: 4 Balance Sheet KPIs\Cash flow
+		lineageTag: ee8a9779-364f-5aa4-bb14-dbcbeca1c964
+
+	/// Cash from operating activities (indirect method), fiscal year to date: net income + D&A + operating balance-sheet movements.
+	measure 'Cash from Operations' = [CF Net Income YTD] + [CF D&A YTD] + [CF Operating Working Capital]
+		formatString: #,0;(#,0);-
+		displayFolder: 4 Balance Sheet KPIs\Cash flow
+		lineageTag: 9c6ab065-786a-5315-9e38-f8af74a29c1f
+
+	/// Capital expenditure derived from the balance sheet: change in net PP&E plus D&A (negative = cash spent). The source has no fixed-asset register, so disposals are included.
+	measure 'Capital Expenditure' = - ( ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 106 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 106 ), Account[AccountKey] ) ) ) ) - [CF D&A YTD]
+		formatString: #,0;(#,0);-
+		displayFolder: 4 Balance Sheet KPIs\Cash flow
+		lineageTag: 80f51665-1fc9-532a-bfd3-9946cbd19e33
+
+	/// Cash from investing activities: capital expenditure and other long-term assets, fiscal year to date.
+	measure 'Cash from Investing' = [Capital Expenditure] - ( ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 107 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 107 ), Account[AccountKey] ) ) ) )
+		formatString: #,0;(#,0);-
+		displayFolder: 4 Balance Sheet KPIs\Cash flow
+		lineageTag: 1ef0dc7f-2486-5dcf-92d8-9613fad5ceae
+
+	/// Cash from financing activities: debt drawn or repaid and paid-in capital, fiscal year to date.
+	measure 'Cash from Financing' = ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 111 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 111 ), Account[AccountKey] ) ) ) + ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 114 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 114 ), Account[AccountKey] ) ) ) + ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 117 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 117 ), Account[AccountKey] ) ) )
+		formatString: #,0;(#,0);-
+		displayFolder: 4 Balance Sheet KPIs\Cash flow
+		lineageTag: 6ce91d8b-e524-531c-b2fc-d49094515dea
+
+	/// Free cash flow: cash from operations less capital expenditure, fiscal year to date.
+	measure 'Free Cash Flow' = [Cash from Operations] + [Capital Expenditure]
+		formatString: #,0;(#,0);-
+		displayFolder: 4 Balance Sheet KPIs\Cash flow
+		lineageTag: 16692610-3aaa-5132-9b54-d8c95901972f
+
+	/// Retained-earnings movement since the year end minus net income: distributions, FX translation and the movement the source data does not explain (same figure as the Data Quality check).
+	measure 'CF Unreconciled Equity' = ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 118 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 118 ), Account[AccountKey] ) ) ) - [CF Net Income YTD]
+		formatString: #,0;(#,0);-
+		displayFolder: 4 Balance Sheet KPIs\Cash flow
+		lineageTag: 5118470f-a288-57c4-87de-5374c321842e
+
+	/// Change in cash since the previous fiscal year end (balance sheet).
+	measure 'Cash Change YTD' = ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 101 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 101 ), Account[AccountKey] ) ) )
+		formatString: #,0;(#,0);-
+		displayFolder: 4 Balance Sheet KPIs\Cash flow
+		lineageTag: f46e4692-49b8-52ba-81d2-7258e83fc576
+
+	/// Cash-flow statement value for the row in context (indirect method, fiscal year to date). Rows 18-20 are memo lines; row 20 must be 0.
+	measure 'CF Value' =
+			VAR k = SELECTEDVALUE ( 'Cash Flow Line'[LineKey] )
+			RETURN SWITCH ( k,
+			    1, [CF Net Income YTD],
+			    2, [CF D&A YTD],
+			    3, - ( ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 102 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 102 ), Account[AccountKey] ) ) ) ),
+			    4, - ( ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 103 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 103 ), Account[AccountKey] ) ) ) ),
+			    5, - ( ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 104 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 104 ), Account[AccountKey] ) ) ) ),
+			    6, ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 109 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 109 ), Account[AccountKey] ) ) ),
+			    7, ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 110 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 110 ), Account[AccountKey] ) ) ) + ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 112 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 112 ), Account[AccountKey] ) ) ),
+			    8, ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 115 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 115 ), Account[AccountKey] ) ) ),
+			    9, [Cash from Operations],
+			    10, [Capital Expenditure],
+			    11, - ( ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 107 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 107 ), Account[AccountKey] ) ) ) ),
+			    12, [Cash from Investing],
+			    13, ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 111 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 111 ), Account[AccountKey] ) ) ) + ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 114 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 114 ), Account[AccountKey] ) ) ),
+			    14, ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 117 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 117 ), Account[AccountKey] ) ) ),
+			    15, [Cash from Financing],
+			    16, [CF Unreconciled Equity],
+			    17, [Cash from Operations] + [Cash from Investing] + [Cash from Financing] + [CF Unreconciled Equity],
+			    18, CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 101 ), Account[AccountKey] ) ),
+			    19, CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 101 ), Account[AccountKey] ) ),
+			    20, [Cash from Operations] + [Cash from Investing] + [Cash from Financing] + [CF Unreconciled Equity] - [Cash Change YTD] )
+		formatString: #,0;(#,0);-
+		displayFolder: 4 Balance Sheet KPIs\Cash flow
+		lineageTag: 46384dfc-b857-5503-9fb2-c31e1f922829
+
+	/// The same cash-flow row for the prior fiscal year to the same month.
+	measure 'CF Value Prior Year' = CALCULATE ( [CF Value], Comparison[Comparison] = "Prior Year" )
+		formatString: #,0;(#,0);-
+		displayFolder: 4 Balance Sheet KPIs\Cash flow
+		lineageTag: 195c1f7c-13d6-56b6-9141-1e6184412dc7
+
+	/// Year-to-date cash-flow row minus the prior year to date (not shown for memo rows).
+	measure 'CF Value Change' = IF ( SELECTEDVALUE ( 'Cash Flow Line'[Section] ) <> "Memo", [CF Value] - [CF Value Prior Year] )
+		formatString: #,0;(#,0);-
+		displayFolder: 4 Balance Sheet KPIs\Cash flow
+		lineageTag: d5a56294-e512-5401-b86c-47bcf182005c
+
+	/// Row shading of the cash-flow statement: subtotals and the total are tinted.
+	measure 'CF Row Background' = SWITCH ( SELECTEDVALUE ( 'Cash Flow Line'[LineType] ), "Subtotal", [Col Subtotal], "Total", [Col Total], [Col Panel] )
+		displayFolder: 8 Formatting
+		lineageTag: 5fd9a71b-2fc9-5355-b7c7-f6a0fbffe531
+
+	/// Font colour of the cash-flow statement: memo rows muted; the check row green when it is 0, red otherwise.
+	measure 'CF Row Font Color' = IF ( SELECTEDVALUE ( 'Cash Flow Line'[LineKey] ) = 20, IF ( ROUND ( [CF Value], 0 ) = 0, [Col Good], [Col Bad] ), IF ( SELECTEDVALUE ( 'Cash Flow Line'[Section] ) = "Memo", [Col Muted], [Col Text] ) )
+		displayFolder: 8 Formatting
+		lineageTag: 8c406fe9-aff9-5615-b96a-eb681886c2f7
+
+	/// Green when the cash-flow row improved on the prior year to date, red when it worsened.
+	measure 'CF Change Color' = VAR d = [CF Value Change] RETURN IF ( ISBLANK ( d ), [Col Muted], IF ( d >= 0, [Col Good], [Col Bad] ) )
+		displayFolder: 8 Formatting
+		lineageTag: 9477fe22-8e38-576a-a95c-af4467f74993
+
+	/// Card text: cash from operations minus the prior year to date.
+	measure 'CFO vs PY Text' = VAR p = CALCULATE ( [Cash from Operations], Comparison[Comparison] = "Prior Year" ) RETURN IF ( NOT ISBLANK ( p ), ( VAR _x = [Cash from Operations] - p RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "▲ $#,0.0\M;▼ $#,0.0\M;$0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "▲ $#,0\K;▼ $#,0\K;$0\K" ), FORMAT ( _x, "▲ $#,0;▼ $#,0;$0" ) ) ) ) & " vs prior YTD" )
+		displayFolder: 11 KPI Cards
+		lineageTag: f39c61d2-466a-5f22-a851-80f7f6f340d6
+
+	/// Green when cash from operations is at or above the prior year to date, red when below.
+	measure 'CFO vs PY Color' = VAR p = CALCULATE ( [Cash from Operations], Comparison[Comparison] = "Prior Year" ) RETURN IF ( ISBLANK ( p ), [Col Muted], IF ( [Cash from Operations] >= p, [Col Good], [Col Bad] ) )
+		displayFolder: 8 Formatting
+		lineageTag: 53857f2e-65ba-5698-b925-f136675ae392
+
+	/// Cash conversion: cash from operations / EBITDA, fiscal year to date. Above about 80% is healthy for a distributor.
+	measure 'Cash Conversion %' = DIVIDE ( [Cash from Operations], CALCULATE ( [Actual YTD], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 13 ), Account[AccountKey] ) ) )
+		formatString: 0.0%;-0.0%;-
+		displayFolder: 4 Balance Sheet KPIs\Cash flow
+		lineageTag: cd4dfbbe-8731-5a64-a6f6-cc9135ab06f1
+
+	/// Card text: EBITDA year to date, the denominator of cash conversion.
+	measure 'Cash Conversion Text' = "EBITDA " & ( VAR _x = CALCULATE ( [Actual YTD], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 13 ), Account[AccountKey] ) ) RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " YTD"
+		displayFolder: 11 KPI Cards
+		lineageTag: a7b7871e-02bd-58a0-bf39-7457cd0510c6
+
+	/// Card text: capital expenditure and free cash flow as a share of net income.
+	measure 'FCF Text' = "Capex " & ( VAR _x = - [Capital Expenditure] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " · " & FORMAT ( DIVIDE ( [Free Cash Flow], [CF Net Income YTD] ), "0%" ) & " of net income"
+		displayFolder: 11 KPI Cards
+		lineageTag: 7c3bcbd9-5f0e-5e0e-87f1-18930e41c94f
+
+	/// Muted text colour for neutral KPI second lines.
+	measure 'Neutral Color' = [Col Muted]
+		displayFolder: 8 Formatting
+		lineageTag: ab19ff40-93f1-5c0e-aeda-95761e9e5f5a
+
+	/// Card text: where the unexplained retained-earnings movement is shown.
+	measure 'Unreconciled Equity Text' = "Shown on its own row · see Data Quality"
+		displayFolder: 11 KPI Cards
+		lineageTag: b1826519-6fb5-5059-8a92-7dd9d7d10f82
+
+	/// Receivable, inventory or payable days at the selected month end, for the working-capital item in context.
+	measure 'WC Days Now' = SWITCH ( SELECTEDVALUE ( 'WC Bridge'[Item] ), "Receivables", [DSO (days)], "Inventory", [DIO (days)], "Payables", [DPO (days)] )
+		formatString: 0.0
+		displayFolder: 4 Balance Sheet KPIs\Cash flow
+		lineageTag: e1cff7c7-bee6-5a68-acec-ca5125f7c0fe
+
+	/// The same days at the previous fiscal year end.
+	measure 'WC Days Year End' = SWITCH ( SELECTEDVALUE ( 'WC Bridge'[Item] ), "Receivables", [DSO (year end)], "Inventory", [DIO (year end)], "Payables", [DPO (year end)] )
+		formatString: 0.0
+		displayFolder: 4 Balance Sheet KPIs\Cash flow
+		lineageTag: 5f2cef64-cd7d-5d41-b555-57517e1321f8
+
+	/// Cash effect of trade working capital since the year end, split per balance into an activity effect (TTM revenue or cost of sales changed at the year-end days) and a days effect (days changed at current activity). The steps add up exactly to the balance changes.
+	measure 'WC Bridge Value' =
+			SUMX ( VALUES ( 'WC Bridge'[Step] ),
+			    VAR item = CALCULATE ( SELECTEDVALUE ( 'WC Bridge'[Item] ) )
+			    VAR eff = CALCULATE ( SELECTEDVALUE ( 'WC Bridge'[Effect] ) )
+			    VAR actNow = IF ( item = "Receivables", [Revenue TTM], - [Cost of Sales TTM] )
+			    VAR actYe = IF ( item = "Receivables", [Revenue TTM (year end)], - [Cost of Sales TTM (year end)] )
+			    VAR dNow = SWITCH ( item, "Receivables", [DSO (days)], "Inventory", [DIO (days)], [DPO (days)] )
+			    VAR dYe = SWITCH ( item, "Receivables", [DSO (year end)], "Inventory", [DIO (year end)], [DPO (year end)] )
+			    VAR balanceChange = IF ( eff = "Activity", ( actNow - actYe ) * dYe / 365, ( dNow - dYe ) * actNow / 365 )
+			    -- cash effect: more receivables or inventory uses cash; more payables provides it
+			    RETURN IF ( item = "Payables", balanceChange, - balanceChange ) )
+		formatString: #,0;(#,0);-
+		displayFolder: 4 Balance Sheet KPIs\Cash flow
+		lineageTag: e5cec636-451c-5d50-8049-76a96d626454
+
+	/// Title of the cash-flow statement: fiscal year, month and currency.
+	measure 'VT Cash Flow' = "Cash-flow statement (indirect) · " & [Selected Fiscal Year] & " to " & FORMAT ( [Selected Month], "mmm yyyy" ) & " · " & [Currency Label]
+		displayFolder: 6 Narrative\Visual titles
+		lineageTag: 35cba846-5fd9-5022-b827-5663d50ae395
+
+	/// Subtitle of the cash-flow statement: operating cash, cash conversion and free cash flow.
+	measure 'Sub Cash Flow' = "Operating cash " & ( VAR _x = [Cash from Operations] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " (" & FORMAT ( [Cash Conversion %], "0%" ) & " of EBITDA), free cash flow " & ( VAR _x = [Free Cash Flow] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & ". Ties to the balance-sheet change in cash; the unexplained retained-earnings movement has its own row."
+		displayFolder: 6 Narrative\Subtitles
+		lineageTag: 15e1de22-62a1-5f5b-9723-ae86b36f7473
+
+	/// Title of the working-capital bridge: total cash effect since the year end.
+	measure 'VT WC Bridge' = "Trade working capital since " & [Year-End Label] & ": " & ( VAR _x = CALCULATE ( [WC Bridge Value], REMOVEFILTERS ( 'WC Bridge' ) ) RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M;$0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K;$0\K" ), FORMAT ( _x, "+$#,0;-$#,0;$0" ) ) ) ) & " cash effect"
+		displayFolder: 6 Narrative\Visual titles
+		lineageTag: ea6e2750-14d5-5414-a308-22ac575c5fae
+
+	/// Subtitle of the working-capital bridge: how to read activity and days effects.
+	measure 'Sub WC Bridge' = "Activity = sales or cost growth at year-end days; days = collection, stock and payment speed. Green releases cash, red ties it up."
+		displayFolder: 6 Narrative\Subtitles
+		lineageTag: 45c7ec7d-f050-5e1d-bce6-ee28a58f3533
+
+	/// Title of the working-capital drivers table.
+	measure 'VT WC Drivers' = "Working-capital drivers: days and cash effect"
+		displayFolder: 6 Narrative\Visual titles
+		lineageTag: 0542b88b-8426-5b2b-ad7c-bbe89f2f9845
+
+	/// Subtitle of the working-capital drivers table: how days are calculated.
+	measure 'Sub WC Drivers' = "Days = balance / trailing-12-month revenue (receivables) or cost of sales (inventory, payables) x 365."
+		displayFolder: 6 Narrative\Subtitles
+		lineageTag: 5fcdd8c0-e1ea-5203-9d90-5b748d24c9ec
+
+	/// Page title of the Cash Flow page.
+	measure 'PT CF' = "Cash Flow · " & [Selected Fiscal Year] & " to " & FORMAT ( [Selected Month], "mmm yyyy" ) & " · " & [Currency Label]
+		displayFolder: 6 Narrative\Page headers
+		lineageTag: 930c716a-a237-59eb-a924-1998fad595d7
+
+	/// Page subtitle of the Cash Flow page: operating cash, free cash flow and the change in cash.
+	measure 'PS CF' = "Cash from operations " & ( VAR _x = [Cash from Operations] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " · free cash flow " & ( VAR _x = [Free Cash Flow] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " · cash " & ( VAR _x = [Cash Change YTD] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M;$0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K;$0\K" ), FORMAT ( _x, "+$#,0;-$#,0;$0" ) ) ) ) & " since " & [Year-End Label]
+		displayFolder: 6 Narrative\Page headers
+		lineageTag: 0266f38d-3690-5edc-9e4e-0dd43dc2bc47
+
+	/// Source note of the Cash Flow page: method, FX caveat and close month.
+	measure 'Footer CF' = "Indirect method from the income statement and balance-sheet movements since the fiscal year end · balances at month-end FX rates, so movements include translation · Closed " & FORMAT ( [As Of Month], "mmm yyyy" )
+		displayFolder: 10 Layout
+		lineageTag: 3770f33e-00b6-5fde-aed0-0ca5a72fdd4c
+
+	/// Activity part of the working-capital cash effect (growth in TTM revenue or cost of sales at year-end days).
+	measure 'WC Activity Effect' = CALCULATE ( [WC Bridge Value], 'WC Bridge'[Effect] = "Activity" )
+		formatString: #,0;(#,0);-
+		displayFolder: 4 Balance Sheet KPIs\Cash flow
+		lineageTag: f96f2c23-098f-5839-9819-aa743a0f9964
+
+	/// Days part of the working-capital cash effect (collection, stock and payment speed at current activity).
+	measure 'WC Days Effect' = CALCULATE ( [WC Bridge Value], 'WC Bridge'[Effect] = "Days" )
+		formatString: #,0;(#,0);-
+		displayFolder: 4 Balance Sheet KPIs\Cash flow
+		lineageTag: 40b58bb9-8d5d-5468-9dd5-c7ea135f59ae
+
 	/// Empty column: a table needs one column to exist.
 	column Placeholder
 		dataType: string
