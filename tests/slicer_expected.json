@@ -104,17 +104,17 @@
   "Selected Month": "2026-06"
  },
  "Nov only (after close in FY2027)": {
-  "Revenue": 34366249.615776,
-  "Revenue Budget": 28203256.091323752,
-  "Revenue PY": 26533611.831866995,
-  "Gross Profit": 25083391.232887004,
-  "Operating Expenses": -14596035.993917001,
-  "EBITDA": 10487355.23897,
-  "Net Income": 7794374.549295,
-  "Revenue Budget FY": 45832703.740962915,
-  "Revenue Outlook FY": 51995697.26541516,
-  "Cash": 3702215.4330319995,
-  "Selected Month": "2026-10"
+  "Revenue": 30227100.577199,
+  "Revenue Budget": 18766900.673082836,
+  "Revenue PY": 17441316.3489,
+  "Gross Profit": 22297247.797403,
+  "Operating Expenses": -12383044.697166,
+  "EBITDA": 9914203.100236999,
+  "Net Income": 7034340.382789997,
+  "Revenue Budget FY": 28608860.538836498,
+  "Revenue Outlook FY": 40069060.44295267,
+  "Cash": 5642487.278445,
+  "Selected Month": "2025-11"
  },
  "QTD": {
   "Revenue": 2666840.05156,

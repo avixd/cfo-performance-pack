@@ -105,14 +105,14 @@ MONTH_ABBR = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oc
 
 # ---------------------------------------------------------------- slicer semantics
 def selected_month(s):
-    """Reporting month: the latest month the date slicers allow, capped at the close (as the report defines it)."""
+    """Reporting month: the latest closed month the date slicers allow; the close month if they allow none."""
     cal = pd.date_range(pd.Timestamp(fy(gl['Month'].min()) - 1, 4, 1), pd.Timestamp(fy(gl['Month'].max()), 3, 1), freq='MS')
     if s.get('fy'):
         cal = [m for m in cal if f'FY{fy(m)}' in s['fy']]
     if s.get('month'):
         cal = [m for m in cal if MONTH_ABBR[m.month - 1] in s['month']]
-    picked = max(cal) if len(cal) else None
-    return AS_OF if picked is None or picked > AS_OF else picked
+    closed = [m for m in cal if m <= AS_OF]          # a month after the close means its latest closed occurrence
+    return max(closed) if closed else AS_OF
 
 
 def window(m, view):

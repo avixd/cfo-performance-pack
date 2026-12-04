@@ -56,6 +56,11 @@ table Entity
 			RETURN SWITCH ( r, "North America Operations", "North America", "European Operations", "Europe", "Pacific Operations", "Pacific", "Group Eliminations", "Eliminations", r )
 		lineageTag: f90394a3-5ec0-5b19-8ecf-198ff655ea13
 
+	/// True for entities with ledger rows; slicers hide the others (holding levels).
+	column 'Has Postings' = NOT ISEMPTY ( RELATEDTABLE ( GL ) )
+		isHidden
+		lineageTag: 2d96024a-b441-5855-aa5c-b3b9091f3e9b
+
 	partition Entity = m
 		mode: import
 		queryGroup: Dimensions

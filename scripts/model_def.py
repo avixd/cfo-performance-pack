@@ -1961,3 +1961,27 @@ RETURN closing - ( opening + ni )""", '9 Data Quality', F,
 add('Equity Check Text', 'IF ( ROUND ( [Equity Roll-forward Gap], -3 ) = 0, "Reconciled", "Source does not close the year: see Notes" )', '9 Data Quality', None, 'Status line under the equity roll-forward tile.')
 add('Equity Check Color', 'IF ( ROUND ( [Equity Roll-forward Gap], -3 ) = 0, [Col Good], [Col Warn] )', '8 Formatting', None, 'Green when retained earnings roll forward, amber otherwise.')
 redefine('Entities Reporting', 'VAR m = [Selected Month] RETURN CALCULATE ( DISTINCTCOUNT ( GL[EntityKey] ), GL[Scenario] = "Actual", GL[Layer] = "Entity", REMOVEFILTERS ( \'Date\' ), \'Date\'[Month] = m )')
+
+
+# ==============================================================================================================================
+# v14 (4 Dec 2026): slicer behaviour.
+# 1. Entity and Region dropdowns list only entities with ledger postings (holding entities and the group root have none, so
+#    picking them used to blank the page). "Group Eliminations" stays: it is a real consolidation line.
+# 2. A month after the close (e.g. Nov while the books are closed at Oct 2026, with no fiscal year picked) now means the latest
+#    CLOSED November (Nov 2025), not silently the close month. If the selection holds no closed month at all (FY2027 + Nov),
+#    the close month is used, and [Selection Note] says so in the header.
+# ==============================================================================================================================
+for _t in TABLES:
+    if _t['name'] == 'Entity':
+        _t['cols'].append(('Has Postings', 'boolean', {'hidden': 1, 'expr': 'NOT ISEMPTY ( RELATEDTABLE ( GL ) )',
+                                                        'desc': 'True for entities with ledger rows; slicers hide the others (holding levels).'}))
+redefine('Selected Month', 'VAR asOf = [As Of Month]\n'
+         "VAR closedPick = CALCULATE ( MAX ( 'Date'[Month] ), ALLSELECTED ( 'Date' ), 'Date'[Month] <= asOf )\n"
+         'VAR m = IF ( ISBLANK ( closedPick ), asOf, closedPick )\n'
+         'RETURN IF ( SELECTEDVALUE ( Comparison[Comparison] ) = "Prior Year", EDATE ( m, -12 ), m )',
+         desc='Reporting month: the latest CLOSED month allowed by the date slicers (a month after the close means its latest closed '
+              'occurrence); the close month when the selection holds none. Moved back 12 months under the Prior Year comparison.')
+add('Selection Note', "VAR picked = CALCULATE ( MAX ( 'Date'[Month] ), ALLSELECTED ( 'Date' ) )\nVAR asOf = [As Of Month]\n"
+    "VAR anyClosed = NOT ISBLANK ( CALCULATE ( MAX ( 'Date'[Month] ), ALLSELECTED ( 'Date' ), 'Date'[Month] <= asOf ) )\n"
+    'RETURN IF ( NOT anyClosed && picked > asOf, "Selected months are not closed yet: showing " & FORMAT ( asOf, "mmm yyyy" ), "" )',
+    '10 Layout', None, 'Header note when the date slicers select only months after the close.')

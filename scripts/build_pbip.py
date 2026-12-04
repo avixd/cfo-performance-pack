@@ -527,9 +527,9 @@ class Page:
             container['visualLink'] = [{'properties': link}]
         return self.add(key, 'actionButton', x, y, w, h, objects=obj, content=content, background=False, header=False, container=container)
 
-    def slicer(self, key, x, y, w, h, spec, title, mode='Dropdown', single=False, horizontal=False, sync=None, content=False):
+    def slicer(self, key, x, y, w, h, spec, title, mode='Dropdown', single=False, horizontal=False, sync=None, content=False, filters=None):
         if mode == 'Dropdown':   # every dropdown is the standard list-slicer dropdown (see dropdown_objects)
-            vid = self.add(key, 'listSlicer', x, y, w, h, roles={'Values': [spec]}, objects=dropdown_objects(sidebar=not content, single=single),
+            vid = self.add(key, 'listSlicer', x, y, w, h, roles={'Values': [spec]}, objects=dropdown_objects(sidebar=not content, single=single), filters=filters,
                            background=False, content=content, title=title, header=False, title_colour='Sidebar Text' if not content else 'Title',
                            container={'padding': [{'properties': {'top': L(0), 'bottom': L(0), 'left': L(4), 'right': L(4)}}]})
             dropdown_title(self.visuals[-1], sidebar=not content)
@@ -582,7 +582,8 @@ class Page:
             if k not in keep:
                 continue
             hh = 54 if mode == 'Basic' else 59   # title row + one control row (dropdown boxes are taller than tiles)
-            self.slicer(k, 6, y, PANEL_W - 12, hh, spec, ttl, mode=mode, single=single, horizontal=(mode == 'Basic'), sync=sync)
+            flt = [cat_filter(hexid(self.pid, k, 'f'), 'Entity', 'Has Postings', ['true'])] if k in ('s_r', 's_e') else None
+            self.slicer(k, 6, y, PANEL_W - 12, hh, spec, ttl, mode=mode, single=single, horizontal=(mode == 'Basic'), sync=sync, filters=flt)
             y += hh + 1
         if keep or self.key == 'DD':     # the dictionary has its own slicers inside the page
             self.button('reset', 10, y + 1, PANEL_W - 20, 22, '\u21ba  Reset all filters', 'ClearAllSlicers', tooltip='Clear the slicers on this page',
@@ -608,6 +609,9 @@ class Page:
         self.rect('theme_track', tx, 5, 76, 30, 'Panel', radius=15, border='Line', transparency=20)
         self.glass_toggle('s_theme', tx + 3, 7, 70, 26, 'Theme Mode[Mode]', 'Theme Toggle Icons', 'Theme')
         self.textline('refreshed', ux + 40, 36, CX + CW - ux - 40, 22, 'Last Refreshed', 7.5, 'Muted', align='right')
+        if keep:   # note when the date slicers select only months after the close (blank otherwise)
+            nx = max(x + 6, ux + 40)
+            self.textline('selnote', nx, 58, CX + CW - nx, 24, 'Selection Note', 7.5, 'Warn', align='right')
         self.rect('hdr_line', CX, 86, CW, 1, 'Line')
         # footer: numbered notes + page-specific source note
         self.rect('foot_line', CX, FOOT_Y, CW, 1, 'Line')
