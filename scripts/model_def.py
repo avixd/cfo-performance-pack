@@ -1975,14 +1975,17 @@ for _t in TABLES:
     if _t['name'] == 'Entity':
         _t['cols'].append(('Has Postings', 'boolean', {'hidden': 1, 'expr': 'NOT ISEMPTY ( RELATEDTABLE ( GL ) )',
                                                         'desc': 'True for entities with ledger rows; slicers hide the others (holding levels).'}))
-redefine('Selected Month', 'VAR asOf = [As Of Month]\n'
-         "VAR closedPick = CALCULATE ( MAX ( 'Date'[Month] ), ALLSELECTED ( 'Date' ), 'Date'[Month] <= asOf )\n"
+# NB: never filter 'Date'[Month] inside CALCULATE here: on a table marked as a date table that silently removes every other
+# date filter (fiscal year, month name). Filter the list of selected months instead.
+_SEL = "VAR selected = CALCULATETABLE ( VALUES ( 'Date'[Month] ), ALLSELECTED ( 'Date' ) )\n"
+redefine('Selected Month', 'VAR asOf = [As Of Month]\n' + _SEL +
+         "VAR closedPick = MAXX ( FILTER ( selected, 'Date'[Month] <= asOf ), 'Date'[Month] )\n"
          'VAR m = IF ( ISBLANK ( closedPick ), asOf, closedPick )\n'
          'RETURN IF ( SELECTEDVALUE ( Comparison[Comparison] ) = "Prior Year", EDATE ( m, -12 ), m )',
          desc='Reporting month: the latest CLOSED month allowed by the date slicers (a month after the close means its latest closed '
               'occurrence); the close month when the selection holds none. Moved back 12 months under the Prior Year comparison.')
-add('Selection Note', "VAR picked = CALCULATE ( MAX ( 'Date'[Month] ), ALLSELECTED ( 'Date' ) )\nVAR asOf = [As Of Month]\n"
-    "VAR anyClosed = NOT ISBLANK ( CALCULATE ( MAX ( 'Date'[Month] ), ALLSELECTED ( 'Date' ), 'Date'[Month] <= asOf ) )\n"
+add('Selection Note', 'VAR asOf = [As Of Month]\n' + _SEL + "VAR picked = MAXX ( selected, 'Date'[Month] )\n"
+    "VAR anyClosed = NOT ISEMPTY ( FILTER ( selected, 'Date'[Month] <= asOf ) )\n"
     'RETURN IF ( NOT anyClosed && picked > asOf, "Selected months are not closed yet: showing " & FORMAT ( asOf, "mmm yyyy" ), "" )',
     '10 Layout', None, 'Header note when the date slicers select only months after the close.')
 

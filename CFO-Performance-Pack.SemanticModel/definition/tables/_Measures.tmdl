@@ -23,7 +23,8 @@ table _Measures
 	/// Reporting month: the latest CLOSED month allowed by the date slicers (a month after the close means its latest closed occurrence); the close month when the selection holds none. Moved back 12 months under the Prior Year comparison.
 	measure 'Selected Month' =
 			VAR asOf = [As Of Month]
-			VAR closedPick = CALCULATE ( MAX ( 'Date'[Month] ), ALLSELECTED ( 'Date' ), 'Date'[Month] <= asOf )
+			VAR selected = CALCULATETABLE ( VALUES ( 'Date'[Month] ), ALLSELECTED ( 'Date' ) )
+			VAR closedPick = MAXX ( FILTER ( selected, 'Date'[Month] <= asOf ), 'Date'[Month] )
 			VAR m = IF ( ISBLANK ( closedPick ), asOf, closedPick )
 			RETURN IF ( SELECTEDVALUE ( Comparison[Comparison] ) = "Prior Year", EDATE ( m, -12 ), m )
 		formatString: mmm yyyy
@@ -3617,9 +3618,10 @@ table _Measures
 
 	/// Header note when the date slicers select only months after the close.
 	measure 'Selection Note' =
-			VAR picked = CALCULATE ( MAX ( 'Date'[Month] ), ALLSELECTED ( 'Date' ) )
 			VAR asOf = [As Of Month]
-			VAR anyClosed = NOT ISBLANK ( CALCULATE ( MAX ( 'Date'[Month] ), ALLSELECTED ( 'Date' ), 'Date'[Month] <= asOf ) )
+			VAR selected = CALCULATETABLE ( VALUES ( 'Date'[Month] ), ALLSELECTED ( 'Date' ) )
+			VAR picked = MAXX ( selected, 'Date'[Month] )
+			VAR anyClosed = NOT ISEMPTY ( FILTER ( selected, 'Date'[Month] <= asOf ) )
 			RETURN IF ( NOT anyClosed && picked > asOf, "Selected months are not closed yet: showing " & FORMAT ( asOf, "mmm yyyy" ), "" )
 		displayFolder: 10 Layout
 		lineageTag: e60de794-5b4b-57e7-bad8-d8c210376a20

@@ -104,7 +104,7 @@ Chart of accounts (parent-child) with statement type. *Source: Power Query.*
 // Chart of accounts (parent-child) with statement type.
 let
     Src = fnReadCsv("reference", "Account.csv"),
-    Typed = Table.TransformColumnTypes(Src, {{"AccountKey", Int64.Type}, {"ParentAccountKey", Int64.Type}, {"AccountCode", type text}, {"AccountName", type text}, {"AccountType", type text}, {"UnaryOperator", type text}, {"Statement", type text}}, "en-US")
+    Typed = Table.TransformColumnTypes(Src, {{"AccountKey", Int64.Type}, {"ParentAccountKey", Int64.Type}, {"AccountCode", type text}, {"AccountName", type text}, {"AccountType", type text}, {"UnaryOperator", type text}, {"Statement", type text}}, "en-US"),
     // Consolidation: suspense account for intercompany receivables and payables that do not agree.
     WithSuspense = Table.InsertRows(Typed, Table.RowCount(Typed), {[AccountKey = 1999, ParentAccountKey = 27, AccountCode = "2399", AccountName = "Intercompany Difference (suspense)", AccountType = "Liabilities", UnaryOperator = "+", Statement = "Balance Sheet"]})
 in
@@ -1376,7 +1376,8 @@ CALCULATE ( MAX ( GL[Month] ), REMOVEFILTERS (), GL[Scenario] = "Actual" )
 Reporting month: the latest CLOSED month allowed by the date slicers (a month after the close means its latest closed occurrence); the close month when the selection holds none. Moved back 12 months under the Prior Year comparison.
 ```dax
 VAR asOf = [As Of Month]
-VAR closedPick = CALCULATE ( MAX ( 'Date'[Month] ), ALLSELECTED ( 'Date' ), 'Date'[Month] <= asOf )
+VAR selected = CALCULATETABLE ( VALUES ( 'Date'[Month] ), ALLSELECTED ( 'Date' ) )
+VAR closedPick = MAXX ( FILTER ( selected, 'Date'[Month] <= asOf ), 'Date'[Month] )
 VAR m = IF ( ISBLANK ( closedPick ), asOf, closedPick )
 RETURN IF ( SELECTEDVALUE ( Comparison[Comparison] ) = "Prior Year", EDATE ( m, -12 ), m )
 ```
@@ -3256,9 +3257,10 @@ IF ( [Data Masked], "MASKED DATA: entity and department names are pseudonyms; am
 **Selection Note**  
 Header note when the date slicers select only months after the close.
 ```dax
-VAR picked = CALCULATE ( MAX ( 'Date'[Month] ), ALLSELECTED ( 'Date' ) )
 VAR asOf = [As Of Month]
-VAR anyClosed = NOT ISBLANK ( CALCULATE ( MAX ( 'Date'[Month] ), ALLSELECTED ( 'Date' ), 'Date'[Month] <= asOf ) )
+VAR selected = CALCULATETABLE ( VALUES ( 'Date'[Month] ), ALLSELECTED ( 'Date' ) )
+VAR picked = MAXX ( selected, 'Date'[Month] )
+VAR anyClosed = NOT ISEMPTY ( FILTER ( selected, 'Date'[Month] <= asOf ) )
 RETURN IF ( NOT anyClosed && picked > asOf, "Selected months are not closed yet: showing " & FORMAT ( asOf, "mmm yyyy" ), "" )
 ```
 
