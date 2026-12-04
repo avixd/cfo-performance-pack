@@ -6,7 +6,7 @@ How to hand this project to a reviewer or collaborator so that they see **exactl
 
 | What decides the output | Where it lives | Same for every reviewer? |
 |---|---|---|
-| Model: tables, relationships, 539 measures, row-level security roles | `CFO-Performance-Pack.SemanticModel/` (TMDL text) | Yes, versioned in Git |
+| Model: tables, relationships, 493 measures and a calculation group, row-level security roles | `CFO-Performance-Pack.SemanticModel/` (TMDL text) | Yes, versioned in Git |
 | Report: pages, visuals, layout, theme, light/dark | `CFO-Performance-Pack.Report/` (PBIR JSON + theme) | Yes |
 | Data | `data/` CSV files, closed at October 2026 | Yes: fixed, fictitious, checked against `data/MANIFEST.sha256` |
 | Font | DIN, which ships with Power BI | Yes, nothing to install |

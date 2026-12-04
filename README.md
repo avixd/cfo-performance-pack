@@ -75,6 +75,7 @@ docs/01-semantic-model.md               model reference (generated: tables, rela
 docs/02-startup-guide.md                optional: free-to-start tenant and its security (reference only; not used to share)
 docs/03-page-guide.md                   what each page shows and what to click
 docs/04-methodology.md                  method, assumptions and limits of the three deep-dive pages
+docs/08-performance.md                  performance baseline, what changed and what is still slow
 docs/05-download-zip-guide.md           open and refresh the report from a GitHub ZIP download (no Git or Python)
 docs/06-ai-safe-workflow.md             fictitious-data proof; anonymise, fake data, swap source, schema-only sharing
 docs/07-review-and-share.md             how to review and share securely (GitHub, ZIP, PDF; no Python needed)
