@@ -309,6 +309,62 @@ def T(name):          # theme colour (measure-driven)
 
 NO_PAD = [{'properties': {'top': L(0), 'bottom': L(0), 'left': L(0), 'right': L(0)}}]
 
+
+# ---------------------------------------------------------------- standard dropdown slicer (added 4 Dec 2026)
+# Every dropdown in the report is a list slicer in dropdown mode (Power BI Desktop 2.160, November 2026), built here so all
+# pages share one look: a rounded selection box that shows each selection as a removable pill (a count pill when they do not
+# fit), and a drawer with search and "Show selected first". Colours come from the report palette: sidebar dropdowns sit on the
+# dark sidebar in both modes; the drawer and in-page dropdowns follow the Light / Dark toggle. Property names: Microsoft's
+# report theme schema 2.160 (listSlicer: data, selectionBox, pills, dropdownButton, dropdownMenu, search, selectedOnly).
+DD_FONT, DD_RADIUS = 9, 6
+
+
+def _props(**kv):
+    return {'properties': {k: (v if isinstance(v, dict) else L(v)) for k, v in kv.items()}}
+
+
+def _state(state, **kv):
+    d = _props(**kv)
+    d['selector'] = {'id': state}
+    return d
+
+
+def dropdown_objects(sidebar, single=False, drawer_w=236, drawer_h=300):
+    """Formatting objects for the standard dropdown slicer. sidebar=True: selection box styled for the dark sidebar."""
+    box_bg, box_text, box_line = (T('Sidebar Active'), T('Sidebar Text'), T('Sidebar Muted')) if sidebar else (T('Button'), T('Text'), T('Line'))
+    return {
+        'data': [_props(dropdownMode=True)],
+        'general': [_props(selfFilterEnabled=True)],                       # search box at the top of the drawer
+        'selection': [_props(singleSelect=single, strictSingleSelect=single, selectAllCheckboxEnabled=not single)],
+        'selectionBox': [_props(backgroundShow=True, backgroundColor=box_bg, backgroundTransparency=0,
+                                borderShow=True, borderColor=box_line, borderWidth=1, borderTransparency=0 if not sidebar else 40,
+                                cornerRadius=DD_RADIUS, fontSize=DD_FONT, fontColor=box_text, placeholderText='All',
+                                singleLine=True, accentBarShow=False, paddingUniform=4)],
+        'pills': [_props(backgroundShow=True, backgroundColor=T('Accent'), backgroundTransparency=0, borderShow=False,
+                         cornerRadius=10, fontSize=8, fontColor=solid('#FFFFFF'), dismissColor=solid('#FFFFFF'), dismissSize=8,
+                         paddingUniform=3)],
+        'dropdownButton': [_props(iconShow=True, iconColor=box_text, iconSize=10)],
+        'dropdownMenu': [_props(width=round(drawer_w), maxHeight=drawer_h, backgroundShow=True, backgroundColor=T('Panel'), backgroundTransparency=0,
+                                borderShow=True, borderColor=T('Line'), borderWidth=1, cornerRadius=8,
+                                shadowShow=True, shadowColor=solid('#000000'), shadowTransparency=78, shadowBlur=12, paddingUniform=6)],
+        'search': [_props(backgroundShow=True, backgroundColor=T('Page'), backgroundTransparency=0, borderShow=True, borderColor=T('Line'),
+                          cornerRadius=DD_RADIUS, fontSize=DD_FONT, fontColor=T('Text'), iconShow=True, iconColor=T('Muted'), verticalGap=6)],
+        'selectedOnly': [_props(show=not single, fontSize=8, fontColor=T('Accent'), buttonColor=T('Accent'), backgroundShow=False, cornerRadius=DD_RADIUS)],
+        # items inside the drawer: palette text, accent tick, soft accent row when selected
+        'value': [_state('default', fontSize=DD_FONT, fontColor=T('Text'), horizontalAlignment='left')],
+        'fillCustom': [_state('default', show=True, fillColor=T('Panel'), transparency=0),
+                       _state('interaction:hover', show=True, fillColor=T('Subtotal'), transparency=0),
+                       _state('selection:selected', show=True, fillColor=T('Accent Soft'), transparency=0)],
+        'outline': [_state('default', show=False)],
+        'selectionIcon': [_state('default', color=T('Accent'))],
+    }
+
+
+def dropdown_title(doc, sidebar):
+    """Small caps-style label above the box, so every dropdown reads the same."""
+    doc['visual']['visualContainerObjects']['title'][0]['properties'].update(
+        {'fontSize': L(8), 'bold': L(True), 'fontColor': T('Sidebar Muted' if sidebar else 'Muted')})
+
 # Sidebar slicers per page (reviewed 16 Nov 2026). A synced slicer only filters the pages it is placed on, so leaving one out
 # also keeps its selection from reaching that page.
 #   Department: only where cost-centre analysis is valid (page 3). The ledger books all revenue in one department and cash in
@@ -447,6 +503,14 @@ class Page:
         return self.add(key, 'actionButton', x, y, w, h, objects=obj, content=content, background=False, header=False, container=container)
 
     def slicer(self, key, x, y, w, h, spec, title, mode='Dropdown', single=False, horizontal=False, sync=None, content=False):
+        if mode == 'Dropdown':   # every dropdown is the standard list-slicer dropdown (see dropdown_objects)
+            vid = self.add(key, 'listSlicer', x, y, w, h, roles={'Values': [spec]}, objects=dropdown_objects(sidebar=not content, single=single),
+                           background=False, content=content, title=title, header=False, title_colour='Sidebar Text' if not content else 'Title',
+                           container={'padding': [{'properties': {'top': L(0), 'bottom': L(0), 'left': L(4), 'right': L(4)}}]})
+            dropdown_title(self.visuals[-1], sidebar=not content)
+            if sync:
+                self.visuals[-1]['visual']['syncGroup'] = {'groupName': sync, 'fieldChanges': True, 'filterChanges': True}
+            return vid
         obj = {'data': [{'properties': {'mode': L(mode)}}],
                'header': [{'properties': {'show': L(False)}}],
                # sidebar slicers stay light on the dark sidebar in both modes; slicers inside the page follow the theme measures
@@ -928,7 +992,14 @@ def page_notes():
 
 
 def cslicer(p, key, x, y, w, h, spec, title, mode='Dropdown', single=False, horizontal=False, search=False, sort=None):
-    """Slicer inside the content area (page-specific filters), styled as a panel. search=True adds the slicer's own search box."""
+    """Slicer inside the content area (page-specific filters), styled as a panel. Dropdowns use the standard list-slicer
+    dropdown (search is always on there); search=True only matters for other modes."""
+    if mode == 'Dropdown':
+        vid = p.add(key, 'listSlicer', x, y, w, h, roles={'Values': [spec]}, objects=dropdown_objects(sidebar=False, single=single, drawer_w=w * SX + 40),
+                    title=title, header=False, sort=sort,
+                    container={'padding': [{'properties': {'top': L(2), 'bottom': L(2), 'left': L(6), 'right': L(6)}}]})
+        dropdown_title(p.visuals[-1], sidebar=False)
+        return vid
     obj = {'data': [{'properties': {'mode': L(mode)}}], 'header': [{'properties': {'show': L(False)}}],
            'items': [{'properties': {'textSize': L(9), 'fontColor': T('Text'), 'background': T('Panel')}}],     # follow Light / Dark
            'selection': [{'properties': {'singleSelect': L(False), 'strictSingleSelect': L(single), 'selectAllCheckboxEnabled': L(not single and mode != 'Basic')}}],
@@ -1085,7 +1156,17 @@ def theme():
             '*': {'*': {'border': [{'show': False}], 'dropShadow': [{'show': False}],
                         'title': [{'fontSize': 10.5}],
                         'padding': [{'top': 6, 'bottom': 6, 'left': 8, 'right': 8}]}},
-            'page': {'*': {'outspace': [{'color': {'solid': {'color': '#5B6676'}}, 'transparency': 0}]}}}}
+            'page': {'*': {'outspace': [{'color': {'solid': {'color': '#5B6676'}}, 'transparency': 0}]}},
+            # a list slicer added by hand starts as the standard dropdown (light palette; generated ones also follow Light / Dark)
+            'listSlicer': {'*': {'data': [{'dropdownMode': True}], 'general': [{'selfFilterEnabled': True}],
+                                 'selectionBox': [{'cornerRadius': DD_RADIUS, 'fontSize': DD_FONT, 'placeholderText': 'All', 'singleLine': True,
+                                                   'borderShow': True, 'borderColor': {'solid': {'color': '#D5DBE3'}}, 'borderWidth': 1}],
+                                 'pills': [{'backgroundShow': True, 'backgroundColor': {'solid': {'color': '#2F5D9F'}}, 'cornerRadius': 10,
+                                            'fontSize': 8, 'fontColor': {'solid': {'color': '#FFFFFF'}}, 'dismissColor': {'solid': {'color': '#FFFFFF'}}}],
+                                 'dropdownMenu': [{'width': 236, 'maxHeight': 300, 'cornerRadius': 8, 'shadowShow': True, 'borderShow': True,
+                                                   'borderColor': {'solid': {'color': '#D5DBE3'}}}],
+                                 'search': [{'cornerRadius': DD_RADIUS, 'fontSize': DD_FONT}],
+                                 'selectedOnly': [{'show': True, 'fontSize': 8}]}}}}
 
 
 def prune(pages):
