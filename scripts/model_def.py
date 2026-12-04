@@ -1515,8 +1515,8 @@ redefine('Footer Note 1', '"1  Definitions: Notes page and docs/01-semantic-mode
 # ======================================================================== v11c: H2 cards as standard KPI cards (one card visual per row)
 for _n in ('Revenue', 'Cost of Sales', 'Gross Profit', 'EBITDA', 'EBIT', 'Net Income'):
     add(f'IS {_n} Card Chg', f'VAR p = [IS {_n} Pct Text] VAR c = [IS {_n} Chg Text] RETURN IF ( ISBLANK ( [{_n} PY] ), "No prior year", '
-        f'SUBSTITUTE ( p, "% Change   ", "" ) & "  ·  " & SUBSTITUTE ( c, "Change ($)   ", "" ) & " vs PY" )', '11 KPI Cards', None,
-        f'H2 card line 1: % and $ change of {_n} vs the same period last year.')
+        f'SUBSTITUTE ( p, "% Change   ", "" ) & "  ·  " & SUBSTITUTE ( c, "Change ($)   ", "" ) )', '11 KPI Cards', None,
+        f'H2 card line 1: % and $ change of {_n} vs the same period last year (kept short so it fits one line on the narrow card).')
     add(f'IS {_n} Card PY', f'SUBSTITUTE ( [IS {_n} PY Text], "PY   ", "Prior year " )', '11 KPI Cards', None, f'H2 card line 2: {_n} in the same period last year.')
 
 # ======================================================================== v5: documentation pass (TOM descriptions, DAX and M comments, query groups, diagram)
@@ -2110,7 +2110,10 @@ CF_LINES = [  # key, line, section, type
 ]
 TABLES.insert(len(TABLES) - 1, dict(name='Cash Flow Line', desc='Rows of the cash-flow statement (indirect method) on the Cash Flow page.',
                                     m=m_table([('LineKey', 'Int64.Type'), ('LineName', 'text'), ('Section', 'text'), ('LineType', 'text')], CF_LINES),
-                                    cols=[('LineKey', 'int64', {'hidden': 1}), ('LineName', 'string', {'sortBy': 'LineKey'}), ('Section', 'string', {}), ('LineType', 'string', {})]))
+                                    cols=[('LineKey', 'int64', {'hidden': 1, 'desc': 'Row order of the statement; key used by CF Value.'}),
+                                          ('LineName', 'string', {'sortBy': 'LineKey', 'desc': 'Statement row label, e.g. Change in receivables.'}),
+                                          ('Section', 'string', {'desc': 'Operating, Investing, Financing, Total or Memo.'}),
+                                          ('LineType', 'string', {'desc': 'Line, Subtotal or Total; drives the row shading.'})]))
 CFF = '4 Balance Sheet KPIs\\Cash flow'
 _mv = lambda keys: ' + '.join(f'( {LINE(k, "[Closing Balance]")} - {LINE(k, "[Prior Year-End Balance]")} )' for k in keys)
 add('CF Net Income YTD', LINE(20, '[Actual YTD]'), CFF, F, 'Net income, fiscal year to date to the selected month.')
@@ -2176,7 +2179,9 @@ WC_STEPS = [('Receivables: sales growth', 'Receivables', 'Activity', 1, 1), ('Re
             ('Payables: activity', 'Payables', 'Activity', 5, 3), ('Payables: payment days', 'Payables', 'Days', 6, 3)]
 TABLES.insert(len(TABLES) - 1, dict(name='WC Bridge', desc='Axis for the working-capital bridge on the Cash Flow page: activity and days effect per trade balance.',
                                     m=m_table([('Step', 'text'), ('Item', 'text'), ('Effect', 'text'), ('Sort', 'Int64.Type'), ('ItemSort', 'Int64.Type')], WC_STEPS),
-                                    cols=[('Step', 'string', {'sortBy': 'Sort'}), ('Item', 'string', {'sortBy': 'ItemSort'}), ('Effect', 'string', {}),
+                                    cols=[('Step', 'string', {'sortBy': 'Sort', 'desc': 'Bridge step label, e.g. Receivables: collection days.'}),
+                                          ('Item', 'string', {'sortBy': 'ItemSort', 'desc': 'Trade balance: Receivables, Inventory or Payables.'}),
+                                          ('Effect', 'string', {'desc': 'Activity (growth at year-end days) or Days (speed at current activity).'}),
                                           ('Sort', 'int64', {'hidden': 1}), ('ItemSort', 'int64', {'hidden': 1})]))
 add('WC Days Now', "SWITCH ( SELECTEDVALUE ( 'WC Bridge'[Item] ), \"Receivables\", [DSO (days)], \"Inventory\", [DIO (days)], \"Payables\", [DPO (days)] )", CFF, '0.0',
     'Receivable, inventory or payable days at the selected month end, for the working-capital item in context.')
@@ -2237,7 +2242,9 @@ FC_METHODS = [(1, 'Budget only (static plan)', 'The full-year budget, ignoring a
               (5, 'Average month', 'Actual to the cut-off plus the year-to-date average month for each remaining month: no seasonality.')]
 TABLES.insert(len(TABLES) - 1, dict(name='Forecast Method', desc='Rows of the forecast-method comparison on the Rolling Forecast page.',
                                     m=m_table([('MethodKey', 'Int64.Type'), ('Method', 'text'), ('How', 'text')], FC_METHODS),
-                                    cols=[('MethodKey', 'int64', {'hidden': 1}), ('Method', 'string', {'sortBy': 'MethodKey'}), ('How', 'string', {})]))
+                                    cols=[('MethodKey', 'int64', {'hidden': 1, 'desc': 'Method number used by the FC measures.'}),
+                                          ('Method', 'string', {'sortBy': 'MethodKey', 'desc': 'Forecast method name.'}),
+                                          ('How', 'string', {'desc': 'One-line explanation of how the method builds the remaining months.'})]))
 
 
 def _fc_months(fy):

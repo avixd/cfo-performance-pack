@@ -2,6 +2,7 @@
 table 'Cash Flow Line'
 	lineageTag: 332ff6ad-2c6e-5bfa-989b-0f717cea6004
 
+	/// Row order of the statement; key used by CF Value.
 	column LineKey
 		dataType: int64
 		isHidden
@@ -9,17 +10,20 @@ table 'Cash Flow Line'
 		summarizeBy: none
 		sourceColumn: LineKey
 
+	/// Statement row label, e.g. Change in receivables.
 	column LineName
 		dataType: string
 		lineageTag: 8402c1af-fbd8-5587-b22d-28b2ac1fa338
 		sourceColumn: LineName
 		sortByColumn: LineKey
 
+	/// Operating, Investing, Financing, Total or Memo.
 	column Section
 		dataType: string
 		lineageTag: 9d695f28-bc53-524c-849d-c16fa98f00fd
 		sourceColumn: Section
 
+	/// Line, Subtotal or Total; drives the row shading.
 	column LineType
 		dataType: string
 		lineageTag: 639aaf09-9391-54ed-ba95-b72c2ad60cbc

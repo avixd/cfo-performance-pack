@@ -2,18 +2,21 @@
 table 'WC Bridge'
 	lineageTag: 1a201a1f-4179-5935-aa2e-1f830bf99369
 
+	/// Bridge step label, e.g. Receivables: collection days.
 	column Step
 		dataType: string
 		lineageTag: 18792e33-5d26-512e-a107-86532fe459e8
 		sourceColumn: Step
 		sortByColumn: Sort
 
+	/// Trade balance: Receivables, Inventory or Payables.
 	column Item
 		dataType: string
 		lineageTag: 87a1dc0b-0460-590f-b165-845f619a64a2
 		sourceColumn: Item
 		sortByColumn: ItemSort
 
+	/// Activity (growth at year-end days) or Days (speed at current activity).
 	column Effect
 		dataType: string
 		lineageTag: 6ddccc30-54ee-55c6-890b-811f0b9c0b6e

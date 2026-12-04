@@ -1333,10 +1333,10 @@ Rows of the cash-flow statement (indirect method) on the Cash Flow page. *Source
 
 | Column | Type | Notes |
 |---|---|---|
-| LineKey | int64 | hidden |
-| LineName | string | sorted by LineKey |
-| Section | string |  |
-| LineType | string |  |
+| LineKey | int64 | hidden; Row order of the statement; key used by CF Value. |
+| LineName | string | sorted by LineKey; Statement row label, e.g. Change in receivables. |
+| Section | string | Operating, Investing, Financing, Total or Memo. |
+| LineType | string | Line, Subtotal or Total; drives the row shading. |
 
 <details><summary>Power Query (group: )</summary>
 
@@ -1376,9 +1376,9 @@ Axis for the working-capital bridge on the Cash Flow page: activity and days eff
 
 | Column | Type | Notes |
 |---|---|---|
-| Step | string | sorted by Sort |
-| Item | string | sorted by ItemSort |
-| Effect | string |  |
+| Step | string | sorted by Sort; Bridge step label, e.g. Receivables: collection days. |
+| Item | string | sorted by ItemSort; Trade balance: Receivables, Inventory or Payables. |
+| Effect | string | Activity (growth at year-end days) or Days (speed at current activity). |
 | Sort | int64 | hidden |
 | ItemSort | int64 | hidden |
 
@@ -1406,9 +1406,9 @@ Rows of the forecast-method comparison on the Rolling Forecast page. *Source: Po
 
 | Column | Type | Notes |
 |---|---|---|
-| MethodKey | int64 | hidden |
-| Method | string | sorted by MethodKey |
-| How | string |  |
+| MethodKey | int64 | hidden; Method number used by the FC measures. |
+| Method | string | sorted by MethodKey; Forecast method name. |
+| How | string | One-line explanation of how the method builds the remaining months. |
 
 <details><summary>Power Query (group: )</summary>
 
@@ -4449,9 +4449,9 @@ FORMAT ( [Revenue Var % vs Budget], "▲ 0.0%;▼ 0.0%;0.0%" ) & " Bud  ·  " & 
 ```
 
 **IS Revenue Card Chg**  
-H2 card line 1: % and $ change of Revenue vs the same period last year.
+H2 card line 1: % and $ change of Revenue vs the same period last year (kept short so it fits one line on the narrow card).
 ```dax
-VAR p = [IS Revenue Pct Text] VAR c = [IS Revenue Chg Text] RETURN IF ( ISBLANK ( [Revenue PY] ), "No prior year", SUBSTITUTE ( p, "% Change   ", "" ) & "  ·  " & SUBSTITUTE ( c, "Change ($)   ", "" ) & " vs PY" )
+VAR p = [IS Revenue Pct Text] VAR c = [IS Revenue Chg Text] RETURN IF ( ISBLANK ( [Revenue PY] ), "No prior year", SUBSTITUTE ( p, "% Change   ", "" ) & "  ·  " & SUBSTITUTE ( c, "Change ($)   ", "" ) )
 ```
 
 **IS Revenue Card PY**  
@@ -4461,9 +4461,9 @@ SUBSTITUTE ( [IS Revenue PY Text], "PY   ", "Prior year " )
 ```
 
 **IS Cost of Sales Card Chg**  
-H2 card line 1: % and $ change of Cost of Sales vs the same period last year.
+H2 card line 1: % and $ change of Cost of Sales vs the same period last year (kept short so it fits one line on the narrow card).
 ```dax
-VAR p = [IS Cost of Sales Pct Text] VAR c = [IS Cost of Sales Chg Text] RETURN IF ( ISBLANK ( [Cost of Sales PY] ), "No prior year", SUBSTITUTE ( p, "% Change   ", "" ) & "  ·  " & SUBSTITUTE ( c, "Change ($)   ", "" ) & " vs PY" )
+VAR p = [IS Cost of Sales Pct Text] VAR c = [IS Cost of Sales Chg Text] RETURN IF ( ISBLANK ( [Cost of Sales PY] ), "No prior year", SUBSTITUTE ( p, "% Change   ", "" ) & "  ·  " & SUBSTITUTE ( c, "Change ($)   ", "" ) )
 ```
 
 **IS Cost of Sales Card PY**  
@@ -4473,9 +4473,9 @@ SUBSTITUTE ( [IS Cost of Sales PY Text], "PY   ", "Prior year " )
 ```
 
 **IS Gross Profit Card Chg**  
-H2 card line 1: % and $ change of Gross Profit vs the same period last year.
+H2 card line 1: % and $ change of Gross Profit vs the same period last year (kept short so it fits one line on the narrow card).
 ```dax
-VAR p = [IS Gross Profit Pct Text] VAR c = [IS Gross Profit Chg Text] RETURN IF ( ISBLANK ( [Gross Profit PY] ), "No prior year", SUBSTITUTE ( p, "% Change   ", "" ) & "  ·  " & SUBSTITUTE ( c, "Change ($)   ", "" ) & " vs PY" )
+VAR p = [IS Gross Profit Pct Text] VAR c = [IS Gross Profit Chg Text] RETURN IF ( ISBLANK ( [Gross Profit PY] ), "No prior year", SUBSTITUTE ( p, "% Change   ", "" ) & "  ·  " & SUBSTITUTE ( c, "Change ($)   ", "" ) )
 ```
 
 **IS Gross Profit Card PY**  
@@ -4485,9 +4485,9 @@ SUBSTITUTE ( [IS Gross Profit PY Text], "PY   ", "Prior year " )
 ```
 
 **IS EBITDA Card Chg**  
-H2 card line 1: % and $ change of EBITDA vs the same period last year.
+H2 card line 1: % and $ change of EBITDA vs the same period last year (kept short so it fits one line on the narrow card).
 ```dax
-VAR p = [IS EBITDA Pct Text] VAR c = [IS EBITDA Chg Text] RETURN IF ( ISBLANK ( [EBITDA PY] ), "No prior year", SUBSTITUTE ( p, "% Change   ", "" ) & "  ·  " & SUBSTITUTE ( c, "Change ($)   ", "" ) & " vs PY" )
+VAR p = [IS EBITDA Pct Text] VAR c = [IS EBITDA Chg Text] RETURN IF ( ISBLANK ( [EBITDA PY] ), "No prior year", SUBSTITUTE ( p, "% Change   ", "" ) & "  ·  " & SUBSTITUTE ( c, "Change ($)   ", "" ) )
 ```
 
 **IS EBITDA Card PY**  
@@ -4497,9 +4497,9 @@ SUBSTITUTE ( [IS EBITDA PY Text], "PY   ", "Prior year " )
 ```
 
 **IS EBIT Card Chg**  
-H2 card line 1: % and $ change of EBIT vs the same period last year.
+H2 card line 1: % and $ change of EBIT vs the same period last year (kept short so it fits one line on the narrow card).
 ```dax
-VAR p = [IS EBIT Pct Text] VAR c = [IS EBIT Chg Text] RETURN IF ( ISBLANK ( [EBIT PY] ), "No prior year", SUBSTITUTE ( p, "% Change   ", "" ) & "  ·  " & SUBSTITUTE ( c, "Change ($)   ", "" ) & " vs PY" )
+VAR p = [IS EBIT Pct Text] VAR c = [IS EBIT Chg Text] RETURN IF ( ISBLANK ( [EBIT PY] ), "No prior year", SUBSTITUTE ( p, "% Change   ", "" ) & "  ·  " & SUBSTITUTE ( c, "Change ($)   ", "" ) )
 ```
 
 **IS EBIT Card PY**  
@@ -4509,9 +4509,9 @@ SUBSTITUTE ( [IS EBIT PY Text], "PY   ", "Prior year " )
 ```
 
 **IS Net Income Card Chg**  
-H2 card line 1: % and $ change of Net Income vs the same period last year.
+H2 card line 1: % and $ change of Net Income vs the same period last year (kept short so it fits one line on the narrow card).
 ```dax
-VAR p = [IS Net Income Pct Text] VAR c = [IS Net Income Chg Text] RETURN IF ( ISBLANK ( [Net Income PY] ), "No prior year", SUBSTITUTE ( p, "% Change   ", "" ) & "  ·  " & SUBSTITUTE ( c, "Change ($)   ", "" ) & " vs PY" )
+VAR p = [IS Net Income Pct Text] VAR c = [IS Net Income Chg Text] RETURN IF ( ISBLANK ( [Net Income PY] ), "No prior year", SUBSTITUTE ( p, "% Change   ", "" ) & "  ·  " & SUBSTITUTE ( c, "Change ($)   ", "" ) )
 ```
 
 **IS Net Income Card PY**  

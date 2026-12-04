@@ -27,6 +27,11 @@ tables = {t['name'] for t in M.TABLES}
 for n, m in measures.items():
     check(bool(m.get('desc')), f'measure without description: {n}')
 check(len(measures) == len(M.MEAS), 'duplicate measure names')
+# 1b every visible column is documented (the Data Dictionary page shows these descriptions)
+for t in M.TABLES:
+    for c in t.get('cols', []):
+        opts = c[2] if len(c) > 2 and isinstance(c[2], dict) else {}
+        check(opts.get('hidden') or bool(opts.get('desc')), f"column without description: {t['name']}[{c[0]}]")
 
 # 2 DAX variable names must not be DAX function names or keywords (broke measures twice: use, start, cos, top)
 RESERVED = {'use', 'start', 'end', 'cos', 'sin', 'top', 'value', 'values', 'filter', 'all', 'sum', 'min', 'max', 'count', 'rank', 'date', 'time',
