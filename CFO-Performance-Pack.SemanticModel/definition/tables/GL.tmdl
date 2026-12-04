@@ -71,7 +71,7 @@ table GL
 
 	/// CAD per unit of the entity currency for the row's month and rate type.
 	column 'Rate to CAD' =
-			VAR k = RELATED ( Entity[CurrencyCode] ) & "|" & FORMAT ( GL[Month], "yyyy-MM" )
+			VAR k = GL[CurrencyCode] & "|" & FORMAT ( GL[Month], "yyyy-MM" )
 			RETURN
 			    SWITCH (
 			        GL[Rate Type],
@@ -113,7 +113,7 @@ table GL
 
 	/// Local-currency amount translated to CAD at the budget rate (prior fiscal-year average) instead of the actual rate: the constant-currency view of P&L rows.
 	column 'Amount CAD (budget rate)' =
-			VAR k = RELATED ( Entity[CurrencyCode] ) & "|" & FORMAT ( GL[Month], "yyyy-MM" )
+			VAR k = GL[CurrencyCode] & "|" & FORMAT ( GL[Month], "yyyy-MM" )
 			RETURN GL[AmountLC] * LOOKUPVALUE ( FX[BudgetRate], FX[FXKey], k ) * RELATED ( Account[Sign] )
 		isHidden
 		formatString: #,0
@@ -128,6 +128,19 @@ table GL
 		formatString: #,0
 		lineageTag: 396d31e5-abb2-5590-a92c-77455f7c8a4a
 		summarizeBy: none
+
+	/// Currency of the posting: the entity's currency; eliminations keep the seller's currency.
+	column CurrencyCode
+		dataType: string
+		isHidden
+		lineageTag: d2f3b56b-ca97-5a24-99b6-19fa15b3312b
+		sourceColumn: CurrencyCode
+
+	/// Entity = ledger as reported by the entity; Elimination = intercompany elimination generated on consolidation.
+	column Layer
+		dataType: string
+		lineageTag: a60c19b0-b7d4-5ae3-a98e-1908cbc26579
+		sourceColumn: Layer
 
 	partition GL = m
 		mode: import
@@ -145,9 +158,22 @@ table GL
 				    // Types are set with the en-US culture because the files use a point as the decimal separator.
 				    Typed = Table.TransformColumnTypes(Source, {{"Month", type date}, {"EntityKey", Int64.Type}, {"DepartmentKey", Int64.Type}, {"AccountKey", Int64.Type}, {"AmountLC", type number}, {"BudgetSource", type text}, {"SourceFile", type text}}, "en-US"),
 				    // Privacy mode: every amount x MaskScale (ratios, % and trends unchanged).
-				    Scaled = if MaskData then Table.TransformColumns(Typed, {{"AmountLC", each if _ = null then null else _ * MaskScale, type number}}) else Typed
+				    Scaled = if MaskData then Table.TransformColumns(Typed, {{"AmountLC", each if _ = null then null else _ * MaskScale, type number}}) else Typed,
+				    // Consolidation: intercompany eliminations as rows of the Group Eliminations entity, in the seller's currency.
+				    Currencies = Table.SelectColumns(Entity, {"EntityKey", "CurrencyCode"}),
+				    WithCcy = Table.ExpandTableColumn(Table.NestedJoin(Scaled, {"EntityKey"}, Currencies, {"EntityKey"}, "E", JoinKind.LeftOuter), "E", {"CurrencyCode"}),
+				    IC = Table.SelectRows(WithCcy, each List.Contains({52, 15, 34}, [AccountKey])),
+				    Elims = Table.TransformColumns(Table.AddColumn(Table.Combine({
+				            Table.TransformColumns(Table.SelectRows(IC, each [AccountKey] = 52), {{"AmountLC", each -_, type number}}),
+				            Table.TransformColumns(Table.ReplaceValue(Table.SelectRows(IC, each [AccountKey] = 52), 52, 56, Replacer.ReplaceValue, {"AccountKey"}), {{"AmountLC", each -_, type number}}),
+				            Table.TransformColumns(Table.SelectRows(IC, each [AccountKey] = 15), {{"AmountLC", each -_, type number}}),
+				            Table.TransformColumns(Table.ReplaceValue(Table.SelectRows(IC, each [AccountKey] = 15), 15, 1999, Replacer.ReplaceValue, {"AccountKey"}), {{"AmountLC", each -_, type number}}),
+				            Table.TransformColumns(Table.SelectRows(IC, each [AccountKey] = 34), {{"AmountLC", each -_, type number}}),
+				            Table.ReplaceValue(Table.SelectRows(IC, each [AccountKey] = 34), 34, 1999, Replacer.ReplaceValue, {"AccountKey"})}),
+				        "Layer", each "Elimination", type text), {{"EntityKey", each 99, Int64.Type}, {"SourceFile", each "Eliminations (generated)", type text}}),
+				    Consolidated = Table.Combine({Table.AddColumn(WithCcy, "Layer", each "Entity", type text), Elims})
 				in
-				    Scaled
+				    Consolidated
 
 	annotation PBI_ResultType = Table
 

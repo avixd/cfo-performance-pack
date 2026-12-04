@@ -981,11 +981,13 @@ def page_balance():
 def page_dq():
     p = Page(hexid('page', 'dq'), TAB[hexid('page', 'dq')], 'DQ')
     p.chrome('PT DQ', 'PS DQ')
+    # v13: the last two tiles are consolidation reconciliations (schema drift stays in the injection table on the left;
+    # the synthetic-budget share is on the Notes page)
     tiles = [('DQ Files Loaded', 'Ledger files loaded', None, None), ('DQ Duplicates Removed', 'Duplicates removed', None, None),
-             ('DQ Blank Departments Fixed', 'Blank depts fixed', None, None), ('DQ Files With Schema Drift', 'Schema-drift files', None, None),
+             ('DQ Blank Departments Fixed', 'Blank depts fixed', None, None), ('Equity Roll-forward Gap', 'Equity roll-forward', 'Equity Check Text', 'Equity Check Color'),
              ('DQ Balance Sheet Difference', 'Balance-sheet diff', 'Balance Check Text', 'Balance Check Color'),
              ('DQ Rows Missing FX Rate', 'Rows missing FX', 'FX Check Text', 'FX Check Color'),
-             ('DQ Accounts Missing From Chart', 'Unknown accounts', 'Chart Check Text', 'Chart Check Color'), ('DQ Synthetic Budget Share', 'Synthetic budget', None, None)]
+             ('DQ Accounts Missing From Chart', 'Unknown accounts', 'Chart Check Text', 'Chart Check Color'), ('Intercompany Difference', 'Intercompany diff.', 'IC Check Text', 'IC Check Color')]
     w = (1248 - 7 * 10) / 8
     for i, (m, lab, sub, col) in enumerate(tiles):
         p.kpi(f'k{i}', 16 + i * (w + 10), 74, w, 110, m, lab, sub, col)

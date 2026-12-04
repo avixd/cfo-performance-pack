@@ -695,9 +695,7 @@ table _Measures
 		formatStringDefinition = IF ( ABS ( SELECTEDMEASURE () ) > 9.99, """n.m.""", "0.0%;-0.0%;-" )
 
 	/// Number of entities with actuals in the selected month.
-	measure 'Entities Reporting' =
-			// Date pattern: the date slicers are removed and replaced by an explicit month window built from [Selected Month], so every visual agrees on the period.
-			VAR m = [Selected Month] RETURN CALCULATE ( DISTINCTCOUNT ( GL[EntityKey] ), GL[Scenario] = "Actual", REMOVEFILTERS ( 'Date' ), 'Date'[Month] = m )
+	measure 'Entities Reporting' = VAR m = [Selected Month] RETURN CALCULATE ( DISTINCTCOUNT ( GL[EntityKey] ), GL[Scenario] = "Actual", GL[Layer] = "Entity", REMOVEFILTERS ( 'Date' ), 'Date'[Month] = m )
 		formatString: 0
 		displayFolder: 3 KPIs\Perimeter
 		lineageTag: a2100f31-b0dd-51ef-8078-6d56e6bb23ef
@@ -3575,6 +3573,47 @@ table _Measures
 		formatString: #,0;(#,0);-
 		displayFolder: 1 Period (fiscal)
 		lineageTag: 7d48db86-43f4-570c-bed3-32774b7dfa4c
+
+	/// Intercompany payables minus receivables that did not agree on elimination (suspense balance at the selected month). Zero when the group reconciles.
+	measure 'Intercompany Difference' =
+			VAR m = [Selected Month]
+			RETURN CALCULATE ( [Actual], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = m, Account[AccountKey] = 1999 )
+		formatString: #,0;(#,0);-
+		displayFolder: 9 Data Quality
+		lineageTag: 4775310b-48a3-5ff3-9adb-c39837d1b69f
+
+	/// Status line under the intercompany-difference tile.
+	measure 'IC Check Text' = IF ( ROUND ( [Intercompany Difference], 0 ) = 0, "Reconciled", "To investigate: receivables and payables differ" )
+		displayFolder: 9 Data Quality
+		lineageTag: 4fbc8b94-7ec0-530b-a134-de750563b052
+
+	/// Green when intercompany balances reconcile, amber otherwise.
+	measure 'IC Check Color' = IF ( ROUND ( [Intercompany Difference], 0 ) = 0, [Col Good], [Col Warn] )
+		displayFolder: 8 Formatting
+		lineageTag: ed1e237c-74dc-5964-b939-d3118429e39d
+
+	/// Retained earnings at the selected month minus (prior year-end retained earnings + net income to date). Non-zero: earnings were not closed into retained earnings at year end in the source (includes translation differences).
+	measure 'Equity Roll-forward Gap' =
+			VAR m = [Selected Month]
+			VAR ye = DATE ( ( YEAR ( m ) + IF ( MONTH ( m ) >= 4, 1, 0 ) ) - 1, 3, 1 )
+			VAR re = CALCULATETABLE ( VALUES ( Account[AccountKey] ), Account[AccountKey] IN { 45, 46 } )
+			VAR closing = CALCULATE ( [Actual], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = m, TREATAS ( re, Account[AccountKey] ) )
+			VAR opening = CALCULATE ( [Actual], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = ye, TREATAS ( re, Account[AccountKey] ) )
+			VAR ni = CALCULATE ( CALCULATE ( [Actual YTD], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 20 ), Account[AccountKey] ) ), REMOVEFILTERS ( 'Period View' ) )
+			RETURN closing - ( opening + ni )
+		formatString: #,0;(#,0);-
+		displayFolder: 9 Data Quality
+		lineageTag: 1af043bf-404a-5aa1-a689-041d8911d975
+
+	/// Status line under the equity roll-forward tile.
+	measure 'Equity Check Text' = IF ( ROUND ( [Equity Roll-forward Gap], -3 ) = 0, "Reconciled", "Source does not close the year: see Notes" )
+		displayFolder: 9 Data Quality
+		lineageTag: 89126d2c-20c5-52ec-ad4b-e7380bc9e672
+
+	/// Green when retained earnings roll forward, amber otherwise.
+	measure 'Equity Check Color' = IF ( ROUND ( [Equity Roll-forward Gap], -3 ) = 0, [Col Good], [Col Warn] )
+		displayFolder: 8 Formatting
+		lineageTag: 58114e1e-326a-5293-bc0e-5d8eea2bf70f
 
 	/// Empty column: a table needs one column to exist.
 	column Placeholder

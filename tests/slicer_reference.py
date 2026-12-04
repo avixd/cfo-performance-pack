@@ -66,6 +66,21 @@ ent['Region'] = ent['EntityKey'].map(region)
 gl = gl.merge(ent[['EntityKey', 'EntityName', 'CurrencyCode', 'Region']], on='EntityKey', how='left')
 gl = gl.merge(dept[['DepartmentKey', 'DepartmentName']], on='DepartmentKey', how='left')
 
+# consolidation: intercompany eliminations held by a "Group Eliminations" entity, in the seller's currency
+# (sales: intercompany sales and cost of sales both reduced; balances: receivable and payable removed, mismatch to suspense 1999)
+ic = gl[gl['AccountKey'].isin([52, 15, 34])]
+def _mirror(rows, acct, sign):
+    r = rows.copy()
+    r['AccountKey'], r['AmountLC'] = acct, r['AmountLC'] * sign
+    return r
+elims = pd.concat([_mirror(ic[ic.AccountKey == 52], 52, -1), _mirror(ic[ic.AccountKey == 52], 56, -1),
+                   _mirror(ic[ic.AccountKey == 15], 15, -1), _mirror(ic[ic.AccountKey == 15], 1999, -1),
+                   _mirror(ic[ic.AccountKey == 34], 34, -1), _mirror(ic[ic.AccountKey == 34], 1999, 1)], ignore_index=True)
+elims = elims.drop(columns=['Statement', 'Sign']).merge(
+    pd.concat([acct[['AccountKey', 'Statement', 'Sign']], pd.DataFrame([{'AccountKey': 1999, 'Statement': 'Balance Sheet', 'Sign': 1}])]), on='AccountKey')
+elims['EntityKey'], elims['EntityName'], elims['Region'] = 99, 'Group Eliminations', 'Eliminations'
+gl = pd.concat([gl, elims], ignore_index=True)
+
 # ---------------------------------------------------------------- currency (Bank of Canada, CAD per unit)
 fx = pd.read_csv(os.path.join(DATA, 'fx', 'FX_Rates.csv'), parse_dates=['Month'])
 obs = fx.dropna(subset=['AvgRate'])
@@ -84,7 +99,7 @@ gl['CAD'] = [a * rate(c, m, k) * s for a, c, m, k, s in zip(gl['AmountLC'], gl['
 gl['USD'] = [v / rate('USD', m, k) for v, m, k in zip(gl['CAD'], gl['Month'], gl['RateType'])]
 
 AS_OF = gl.loc[gl['Scenario'] == 'Actual', 'Month'].max()
-LINE_ACCTS = {k: set(a) for k, _, _, _, _, a in M.LINES}
+LINE_ACCTS = {k: set(a) for k, _, _, _, _, a in M.LINES}   # includes suspense 1999 under intercompany payables
 MONTH_ABBR = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 

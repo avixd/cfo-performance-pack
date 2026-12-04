@@ -68,12 +68,12 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "DQ Files With Schema Drift"
+                  "Property": "Equity Roll-forward Gap"
                 }
               },
-              "queryRef": "_Measures.DQ Files With Schema Drift",
-              "nativeQueryRef": "DQ Files With Schema Drift",
-              "displayName": "Schema-drift files"
+              "queryRef": "_Measures.Equity Roll-forward Gap",
+              "nativeQueryRef": "Equity Roll-forward Gap",
+              "displayName": "Equity roll-forward"
             },
             {
               "field": {
@@ -128,12 +128,12 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "DQ Synthetic Budget Share"
+                  "Property": "Intercompany Difference"
                 }
               },
-              "queryRef": "_Measures.DQ Synthetic Budget Share",
-              "nativeQueryRef": "DQ Synthetic Budget Share",
-              "displayName": "Synthetic budget"
+              "queryRef": "_Measures.Intercompany Difference",
+              "nativeQueryRef": "Intercompany Difference",
+              "displayName": "Intercompany diff."
             }
           ]
         }
@@ -342,7 +342,7 @@
             }
           },
           "selector": {
-            "metadata": "_Measures.DQ Files With Schema Drift"
+            "metadata": "_Measures.Equity Roll-forward Gap"
           }
         },
         {
@@ -546,7 +546,7 @@
             }
           },
           "selector": {
-            "metadata": "_Measures.DQ Synthetic Budget Share"
+            "metadata": "_Measures.Intercompany Difference"
           }
         }
       ],
@@ -724,7 +724,7 @@
             }
           },
           "selector": {
-            "metadata": "_Measures.DQ Files With Schema Drift"
+            "metadata": "_Measures.Equity Roll-forward Gap"
           }
         },
         {
@@ -900,11 +900,39 @@
             }
           },
           "selector": {
-            "metadata": "_Measures.DQ Synthetic Budget Share"
+            "metadata": "_Measures.Intercompany Difference"
           }
         }
       ],
       "referenceLabel": [
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Equity Check Text"
+                }
+              }
+            }
+          },
+          "selector": {
+            "data": [
+              {
+                "dataViewWildcard": {
+                  "matchingOption": 0
+                }
+              }
+            ],
+            "metadata": "_Measures.Equity Roll-forward Gap",
+            "id": "field-605a43fe-7daf-5499-a038-889b316b87ba",
+            "order": 0
+          }
+        },
         {
           "properties": {
             "value": {
@@ -988,9 +1016,75 @@
             "id": "field-28aa173c-e98b-51d5-b0e9-11caa4313d12",
             "order": 0
           }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "IC Check Text"
+                }
+              }
+            }
+          },
+          "selector": {
+            "data": [
+              {
+                "dataViewWildcard": {
+                  "matchingOption": 0
+                }
+              }
+            ],
+            "metadata": "_Measures.Intercompany Difference",
+            "id": "field-17848a25-ed95-5306-850a-34b4910865da",
+            "order": 0
+          }
         }
       ],
       "referenceLabelValue": [
+        {
+          "properties": {
+            "valueFontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "7D"
+                }
+              }
+            },
+            "valueDisplayUnits": {
+              "expr": {
+                "Literal": {
+                  "Value": "1D"
+                }
+              }
+            },
+            "valueFontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "_Measures"
+                        }
+                      },
+                      "Property": "Equity Check Color"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "_Measures.Equity Roll-forward Gap",
+            "id": "field-605a43fe-7daf-5499-a038-889b316b87ba"
+          }
+        },
         {
           "properties": {
             "valueFontSize": {
@@ -1103,6 +1197,44 @@
           "selector": {
             "metadata": "_Measures.DQ Accounts Missing From Chart",
             "id": "field-28aa173c-e98b-51d5-b0e9-11caa4313d12"
+          }
+        },
+        {
+          "properties": {
+            "valueFontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "7D"
+                }
+              }
+            },
+            "valueDisplayUnits": {
+              "expr": {
+                "Literal": {
+                  "Value": "1D"
+                }
+              }
+            },
+            "valueFontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "_Measures"
+                        }
+                      },
+                      "Property": "IC Check Color"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "_Measures.Intercompany Difference",
+            "id": "field-17848a25-ed95-5306-850a-34b4910865da"
           }
         }
       ],
@@ -1342,6 +1474,50 @@
                           "Entity": "_Measures"
                         }
                       },
+                      "Property": "Equity Check Color"
+                    }
+                  }
+                }
+              }
+            },
+            "position": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Left'"
+                }
+              }
+            },
+            "width": {
+              "expr": {
+                "Literal": {
+                  "Value": "3D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "_Measures.Equity Roll-forward Gap"
+          }
+        },
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "_Measures"
+                        }
+                      },
                       "Property": "Balance Check Color"
                     }
                   }
@@ -1453,6 +1629,50 @@
           },
           "selector": {
             "metadata": "_Measures.DQ Accounts Missing From Chart"
+          }
+        },
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "_Measures"
+                        }
+                      },
+                      "Property": "IC Check Color"
+                    }
+                  }
+                }
+              }
+            },
+            "position": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Left'"
+                }
+              }
+            },
+            "width": {
+              "expr": {
+                "Literal": {
+                  "Value": "3D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "_Measures.Intercompany Difference"
           }
         }
       ]

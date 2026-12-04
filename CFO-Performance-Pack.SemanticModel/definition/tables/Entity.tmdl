@@ -49,11 +49,11 @@ table Entity
 		lineageTag: bf024ae7-c6f8-5de6-9730-6fb347d51515
 		summarizeBy: none
 
-	/// Operating region (level 2 of the entity hierarchy).
+	/// Operating region (level 2 of the entity hierarchy); "Eliminations" holds the intercompany eliminations.
 	column Region =
 			VAR p = PATH ( Entity[EntityKey], Entity[ParentEntityKey] )
 			VAR r = IF ( PATHLENGTH ( p ) >= 2, LOOKUPVALUE ( Entity[EntityName], Entity[EntityKey], PATHITEM ( p, 2, INTEGER ) ), Entity[EntityName] )
-			RETURN SWITCH ( r, "North America Operations", "North America", "European Operations", "Europe", "Pacific Operations", "Pacific", r )
+			RETURN SWITCH ( r, "North America Operations", "North America", "European Operations", "Europe", "Pacific Operations", "Pacific", "Group Eliminations", "Eliminations", r )
 		lineageTag: f90394a3-5ec0-5b19-8ecf-198ff655ea13
 
 	partition Entity = m
@@ -64,10 +64,12 @@ table Entity
 				let
 				    Src = fnReadCsv("reference", "Entity.csv"),
 				    Typed = Table.TransformColumnTypes(Src, {{"EntityKey", Int64.Type}, {"ParentEntityKey", Int64.Type}, {"EntityName", type text}, {"OwnershipPct", type number}, {"CurrencyCode", type text}}, "en-US"),
+				    // Consolidation: a reporting entity that holds the intercompany eliminations (rows generated in the GL query).
+				    WithElim = Table.InsertRows(Typed, Table.RowCount(Typed), {[EntityKey = 99, ParentEntityKey = List.First(Table.SelectRows(Typed, each [ParentEntityKey] = null)[EntityKey]), EntityName = "Group Eliminations", OwnershipPct = 1, CurrencyCode = "CAD"]}),
 				    Root = List.First(Table.SelectRows(Typed, each [ParentEntityKey] = null)[EntityKey]),
-				    Named = Table.AddColumn(Typed, "__n", each if [ParentEntityKey] = null then "Group" else if [ParentEntityKey] = Root then [EntityName] else "Entity " & Text.PadStart(Text.From([EntityKey]), 2, "0"), type text),
+				    Named = Table.AddColumn(WithElim, "__n", each if [ParentEntityKey] = null then "Group" else if [ParentEntityKey] = Root or [EntityKey] = 99 then [EntityName] else "Entity " & Text.PadStart(Text.From([EntityKey]), 2, "0"), type text),
 				    Swapped = Table.ReorderColumns(Table.RenameColumns(Table.RemoveColumns(Named, {"EntityName"}), {{"__n", "EntityName"}}), Table.ColumnNames(Typed)),
-				    Masked = if MaskData then Swapped else Typed
+				    Masked = if MaskData then Swapped else WithElim
 				in
 				    Masked
 

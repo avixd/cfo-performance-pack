@@ -501,7 +501,7 @@ STORY_ROWS = [
     ('DQ', 2, 'Correlation', 'Revenue and cost of sales move almost one-for-one (Spearman 0.94); operating expenses less so (0.66), so margin is decided below gross profit.'),
     ('DQ', 3, 'Integrity', 'Every injected issue was detected and treated; the balance sheet balances in every month; no rows lack an FX rate.'),
     ('DQ', 4, 'Benford', 'First-digit distribution conforms (Nigrini MAD 0.0068, acceptable).'),
-    ('DQ', 5, 'Known gaps', 'Equity roll-forward does not reconcile in the source data (retained earnings vs net income); intercompany balances are not eliminated.'),
+    ('DQ', 5, 'Known gaps', 'Intercompany sales and balances are eliminated on consolidation; receivables and payables do not agree (see Intercompany diff.). The source never closes the year into retained earnings (see Equity roll-forward).'),
 ]
 M_STORY = m_table([('Page', 'text'), ('Sort', 'Int64.Type'), ('Section', 'text'), ('Text', 'text')], STORY_ROWS)
 for t in TABLES:
@@ -967,7 +967,7 @@ NOTES = [
     ('Notes', 11, 'Organic growth', 'Like-for-like revenue counts only entities that also traded in the same period last year. New-entity revenue is the rest.'),
     ('Notes', 12, 'Ownership', 'Entities are consolidated at 100%. Effective ownership (multiplied down the hierarchy) splits net income between the group and non-controlling interests.'),
     ('Notes', 13, 'Cash bridge', 'Balance-sheet method: each step is the change in a balance since the year end, signed by cash effect, so the steps tie to the cash change. It is not a statutory cash-flow statement.'),
-    ('Notes', 14, 'Known gaps', 'Retained earnings do not roll forward from net income in the source data; intercompany balances are not eliminated; revenue and cost of sales post to one department.'),
+    ('Notes', 14, 'Consolidation', 'Group figures eliminate intercompany sales (with an equal cost of sales, so profit is unchanged) and intercompany balances; the mismatch sits in a suspense account. Region and entity views are before eliminations. The source does not close the year into retained earnings: the gap is shown on Data Quality. Revenue and cost of sales post to one department.'),
     ('Notes', 15, 'Data is fictitious', 'Every company figure is fictitious: Microsoft\'s AdventureWorksDW sample (MIT licence), re-dated, plus seeded synthetic budgets and seeded source issues. Anyone can rebuild data/ byte for byte (scripts/build_data.py, seed 20261111; scripts/verify_data.py). FX rates are real public Bank of Canada rates.'),
     ('Defs', 1, 'Net revenue', 'Gross sales less returns and discounts.'),
     ('Defs', 2, 'Gross margin', 'Gross profit (net revenue less cost of sales) / net revenue.'),
@@ -1876,3 +1876,88 @@ DROPPED = ['Budget MTD', 'Budget QTD', 'Prior Year MTD', 'Prior Year QTD', 'Prio
            'Budget FY',
            'Outlook FY', 'Cost of Sales Budget', 'Operating Expenses PY', 'EBIT Budget', 'Net Income Margin %', 'Net Income Margin % Budget', 'Revenue FY Progress', 'EBITDA FY Progress', 'Net Income FY Progress', 'Metric FY Progress']
 MEAS[:] = [m for m in MEAS if m['name'] not in set(DROPPED)]
+
+
+# ==============================================================================================================================
+# v13 (4 Dec 2026): consolidation integrity.
+# 1. Intercompany eliminations. The source posts Intercompany Sales (account 52) inside gross sales and carries intercompany
+#    receivables (15) and payables (34), with no counterparty detail. Power Query adds a "Group Eliminations" entity (key 99)
+#    whose rows mirror every intercompany row in the seller's own currency:
+#      sales:    Intercompany Sales -x and Standard Cost of Sales -x   (no counterparty margin data: revenue and cost of sales
+#                                                                       fall by the same amount, profit is unchanged)
+#      balances: Intercompany Receivables -r, Intercompany Payables -p, and the mismatch (p - r) to account 1999
+#                "Intercompany Difference (suspense)", so the balance sheet still balances and the gap is visible.
+#    Group totals are consolidated; a region or entity selection shows the entities before eliminations, as a consolidation
+#    schedule does (the Eliminations entity is its own region).
+# 2. Reconciliation exceptions on the Data Quality page: the intercompany difference, and the retained-earnings roll-forward gap
+#    (the source never closes current-year earnings into prior-year retained earnings at year end).
+# ==============================================================================================================================
+ELIM_KEY, SUSPENSE_ACCT = 99, 1999
+for _t in TABLES:
+    if _t['name'] == 'Entity':
+        _t['m'] = _t['m'].replace(
+            '    Root = List.First(',
+            '    // Consolidation: a reporting entity that holds the intercompany eliminations (rows generated in the GL query).\n'
+            f'    WithElim = Table.InsertRows(Typed, Table.RowCount(Typed), {{[EntityKey = {ELIM_KEY}, ParentEntityKey = List.First(Table.SelectRows(Typed, each [ParentEntityKey] = null)[EntityKey]), '
+            'EntityName = "Group Eliminations", OwnershipPct = 1, CurrencyCode = "CAD"]}),\n    Root = List.First(').replace(
+            'Named = Table.AddColumn(Typed,', 'Named = Table.AddColumn(WithElim,').replace(
+            'if [ParentEntityKey] = null then "Group" else if [ParentEntityKey] = Root then',
+            'if [ParentEntityKey] = null then "Group" else if [ParentEntityKey] = Root or [EntityKey] = ' + str(ELIM_KEY) + ' then').replace(
+            'Masked = if MaskData then Swapped else Typed', 'Masked = if MaskData then Swapped else WithElim')
+        assert 'WithElim' in _t['m'] and 'else WithElim' in _t['m'], 'Entity query changed'
+        for i, c in enumerate(_t['cols']):
+            if c[0] == 'Region':
+                _t['cols'][i] = (c[0], c[1], dict(c[2], expr=c[2]['expr'].replace('"Pacific Operations", "Pacific",', '"Pacific Operations", "Pacific", "Group Eliminations", "Eliminations",'),
+                                                  desc='Operating region (level 2 of the entity hierarchy); "Eliminations" holds the intercompany eliminations.'))
+    if _t['name'] == 'Account':
+        _t['m'] = _t['m'].replace('in\n    Typed', '    // Consolidation: suspense account for intercompany receivables and payables that do not agree.\n'
+                                  f'    WithSuspense = Table.InsertRows(Typed, Table.RowCount(Typed), {{[AccountKey = {SUSPENSE_ACCT}, ParentAccountKey = 27, AccountCode = "2399", '
+                                  'AccountName = "Intercompany Difference (suspense)", AccountType = "Liabilities", UnaryOperator = "+", Statement = "Balance Sheet"]})\nin\n    WithSuspense')
+        assert 'WithSuspense' in _t['m'], 'Account query changed'
+    if _t['name'] == 'GL':
+        _t['m'] = _t['m'].replace('else Typed\nin\n    Scaled', '''else Typed,
+    // Consolidation: intercompany eliminations as rows of the Group Eliminations entity, in the seller's currency.
+    Currencies = Table.SelectColumns(Entity, {"EntityKey", "CurrencyCode"}),
+    WithCcy = Table.ExpandTableColumn(Table.NestedJoin(Scaled, {"EntityKey"}, Currencies, {"EntityKey"}, "E", JoinKind.LeftOuter), "E", {"CurrencyCode"}),
+    IC = Table.SelectRows(WithCcy, each List.Contains({52, 15, 34}, [AccountKey])),
+    Elims = Table.TransformColumns(Table.AddColumn(Table.Combine({
+            Table.TransformColumns(Table.SelectRows(IC, each [AccountKey] = 52), {{"AmountLC", each -_, type number}}),
+            Table.TransformColumns(Table.ReplaceValue(Table.SelectRows(IC, each [AccountKey] = 52), 52, 56, Replacer.ReplaceValue, {"AccountKey"}), {{"AmountLC", each -_, type number}}),
+            Table.TransformColumns(Table.SelectRows(IC, each [AccountKey] = 15), {{"AmountLC", each -_, type number}}),
+            Table.TransformColumns(Table.ReplaceValue(Table.SelectRows(IC, each [AccountKey] = 15), 15, ''' + str(SUSPENSE_ACCT) + ''', Replacer.ReplaceValue, {"AccountKey"}), {{"AmountLC", each -_, type number}}),
+            Table.TransformColumns(Table.SelectRows(IC, each [AccountKey] = 34), {{"AmountLC", each -_, type number}}),
+            Table.ReplaceValue(Table.SelectRows(IC, each [AccountKey] = 34), 34, ''' + str(SUSPENSE_ACCT) + ''', Replacer.ReplaceValue, {"AccountKey"})}),
+        "Layer", each "Elimination", type text), {{"EntityKey", each ''' + str(ELIM_KEY) + ''', Int64.Type}, {"SourceFile", each "Eliminations (generated)", type text}}),
+    Consolidated = Table.Combine({Table.AddColumn(WithCcy, "Layer", each "Entity", type text), Elims})
+in
+    Consolidated''')
+        assert 'Consolidated' in _t['m'], 'GL query changed'
+        _t['cols'] += [('CurrencyCode', 'string', {'hidden': 1, 'desc': "Currency of the posting: the entity's currency; eliminations keep the seller's currency."}),
+                       ('Layer', 'string', {'desc': 'Entity = ledger as reported by the entity; Elimination = intercompany elimination generated on consolidation.'})]
+        for i, c in enumerate(_t['cols']):
+            if 'expr' in c[2] and 'RELATED ( Entity[CurrencyCode] )' in c[2]['expr']:
+                _t['cols'][i] = (c[0], c[1], dict(c[2], expr=c[2]['expr'].replace('RELATED ( Entity[CurrencyCode] )', 'GL[CurrencyCode]')))
+# the suspense account sits in "Other current liabilities (incl. intercompany)" and every total above it
+for _i, (_k, _n, _s, _ty, _st, _a) in enumerate(LINES):
+    if 34 in _a:
+        LINES[_i] = (_k, _n, _s, _ty, _st, _a + [SUSPENSE_ACCT])
+for _t in TABLES:
+    if _t['name'] == 'Report Line Map':
+        _head = _t['m'].split('let')[0]
+        _t['m'] = _head + m_table([('LineKey', 'Int64.Type'), ('AccountKey', 'Int64.Type')], [(l[0], a) for l in LINES for a in l[5]])
+
+add('Intercompany Difference', f"VAR m = [Selected Month]\nRETURN CALCULATE ( [Actual], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = m, Account[AccountKey] = {SUSPENSE_ACCT} )",
+    '9 Data Quality', F, 'Intercompany payables minus receivables that did not agree on elimination (suspense balance at the selected month). Zero when the group reconciles.')
+add('IC Check Text', 'IF ( ROUND ( [Intercompany Difference], 0 ) = 0, "Reconciled", "To investigate: receivables and payables differ" )', '9 Data Quality', None, 'Status line under the intercompany-difference tile.')
+add('IC Check Color', 'IF ( ROUND ( [Intercompany Difference], 0 ) = 0, [Col Good], [Col Warn] )', '8 Formatting', None, 'Green when intercompany balances reconcile, amber otherwise.')
+add('Equity Roll-forward Gap', f"""VAR m = [Selected Month]
+VAR ye = DATE ( {FYN('m')} - 1, 3, 1 )
+VAR re = CALCULATETABLE ( VALUES ( Account[AccountKey] ), Account[AccountKey] IN {{ 45, 46 }} )
+VAR closing = CALCULATE ( [Actual], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = m, TREATAS ( re, Account[AccountKey] ) )
+VAR opening = CALCULATE ( [Actual], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = ye, TREATAS ( re, Account[AccountKey] ) )
+VAR ni = CALCULATE ( {LINE(20, '[Actual YTD]')}, REMOVEFILTERS ( 'Period View' ) )
+RETURN closing - ( opening + ni )""", '9 Data Quality', F,
+    'Retained earnings at the selected month minus (prior year-end retained earnings + net income to date). Non-zero: earnings were not closed into retained earnings at year end in the source (includes translation differences).')
+add('Equity Check Text', 'IF ( ROUND ( [Equity Roll-forward Gap], -3 ) = 0, "Reconciled", "Source does not close the year: see Notes" )', '9 Data Quality', None, 'Status line under the equity roll-forward tile.')
+add('Equity Check Color', 'IF ( ROUND ( [Equity Roll-forward Gap], -3 ) = 0, [Col Good], [Col Warn] )', '8 Formatting', None, 'Green when retained earnings roll forward, amber otherwise.')
+redefine('Entities Reporting', 'VAR m = [Selected Month] RETURN CALCULATE ( DISTINCTCOUNT ( GL[EntityKey] ), GL[Scenario] = "Actual", GL[Layer] = "Entity", REMOVEFILTERS ( \'Date\' ), \'Date\'[Month] = m )')
