@@ -334,8 +334,14 @@ DOCS_URL = 'https://github.com/avixd/cfo-performance-pack/blob/main/docs/01-sema
 SX, SY = CW / 1248, CH / 630
 
 
-def T(name):          # theme colour (measure-driven)
-    return mcolor('Col ' + name)
+def T(name):          # theme colour (measure-driven); a '#RRGGBB' value is a fixed colour and costs no query
+    return solid(name) if name.startswith('#') else mcolor('Col ' + name)
+
+
+# Sidebar chrome is dark navy in both modes, so it uses the fixed light-mode palette values instead of the theme measures:
+# every measure-bound colour is a DAX query per visual per render (performance baseline 4 Dec 2026, docs/03).
+SB = {k: M.PALETTE[k][0] for k in ('Sidebar', 'Sidebar Text', 'Sidebar Muted', 'Sidebar Active')}
+RULE = '#8A96A8'      # header/footer rules: one mid grey at 55% transparency reads on both the light and dark page
 
 
 NO_PAD = [{'properties': {'top': L(0), 'bottom': L(0), 'left': L(0), 'right': L(0)}}]
@@ -502,6 +508,35 @@ class Page:
         return self.add(key, 'textbox', x, y, w, h, content=False, background=False, header=False,
                         objects={'general': [{'properties': {'paragraphs': [{'textRuns': [{'value': ''}]}]}}]}, container=container)
 
+    def static_text(self, key, x, y, w, h, text, size, colour, bold=False):
+        """Fixed text in a fixed colour: a text box, so it sends no query (used for the sidebar, which is dark in both modes)."""
+        style = {'fontSize': f'{size}pt', 'color': colour}
+        if bold:
+            style['fontWeight'] = 'bold'
+        return self.add(key, 'textbox', x, y, w, h, content=False, background=False, header=False, container={'padding': NO_PAD},
+                        objects={'general': [{'properties': {'paragraphs': [{'textRuns': [{'value': text, 'textStyle': style}]}]}}]})
+
+    def navigator(self, key, x, y, w, h):
+        """One native page navigator instead of a button per page: the current page is its 'selected' state, hidden pages are
+        left out, and the fixed sidebar colours mean it sends no query."""
+        def st(state, **kv):
+            return {'properties': {k: (v if isinstance(v, dict) else L(v)) for k, v in kv.items()}, 'selector': {'id': state}}
+        obj = {'layout': [{'properties': {'orientation': L(1), 'cellPadding': L(0)}}],
+               'pages': [{'properties': {'showHiddenPages': L(False), 'showTooltipPages': L(False)}}],
+               'shape': [{'properties': {'tileShape': L('rectangleRoundedByPixel'), 'roundEdge': L(6)}}],
+               'fill': [st('default', show=True, fillColor=solid(SB['Sidebar']), transparency=0),
+                        st('hover', show=True, fillColor=solid(SB['Sidebar Active']), transparency=40),
+                        st('selected', show=True, fillColor=solid(SB['Sidebar Active']), transparency=0)],
+               'text': [st('default', show=True, fontColor=solid(SB['Sidebar Muted']), fontSize=L(8.5), bold=False, horizontalAlignment=L('left'),
+                           verticalAlignment=L('middle'), leftMargin=14, rightMargin=4, topMargin=0, bottomMargin=0),
+                        st('hover', fontColor=solid(SB['Sidebar Text'])),
+                        st('selected', fontColor=solid(SB['Sidebar Text']), bold=True)],
+               'outline': [st('default', show=False)],
+               'accentBar': [st('default', show=False), st('selected', show=True, color=solid('#7FB0E6'), position='Left', width=3)]}
+        vid = self.add(key, 'pageNavigator', x, y, w, h, objects=obj, content=False, background=False, header=False, container={'padding': NO_PAD})
+        self.visuals[-1]['visual']['visualContainerObjects'].setdefault('general', [{'properties': {}}])[0]['properties']['altText'] = L('Page navigation')
+        return vid
+
     def glass_toggle(self, key, x, y, w, h, spec, icon_measure, sync):
         """Light / Dark toggle in three layers: themed pill track (rect, added by the caller), an SVG image with the sun and moon,
         and on top a button slicer with no text. Its unselected tile is see-through; the selected tile is the glass knob
@@ -597,19 +632,16 @@ class Page:
     def chrome(self, title_measure, subtitle_measure):
         """Standard frame shared by every page (reference layout: dark sidebar, header with chips, numbered footer)."""
         self.rect('bg', 0, 0, W, H, 'Page')
-        self.rect('side', 0, 0, PANEL_W, H, 'Sidebar')
-        self.textline('brand', 8, 10, PANEL_W - 16, 24, 'Brand', 11.5, 'Sidebar Text', bold=True)
-        self.textline('brand2', 8, 32, PANEL_W - 16, 22, 'Brand Sub', 8.5, 'Sidebar Muted')
-        # page navigation: one button per page, the current page highlighted
+        self.rect('side', 0, 0, PANEL_W, H, SB['Sidebar'])
+        self.static_text('brand', 14, 12, PANEL_W - 22, 22, M.BRAND, 11.5, SB['Sidebar Text'], bold=True)
+        self.textline('brand2', 8, 32, PANEL_W - 16, 22, 'Brand Sub', 8.5, SB['Sidebar Muted'])
+        # page navigation: one native page navigator (current page = its selected state)
         y = 58
-        for pid, name, glyph in PAGES_NAV:
-            on = pid == self.pid
-            self.button(f'nav_{pid}', 8, y, PANEL_W - 16, 24, f'{glyph}   {name}', 'PageNavigation', page=pid, fill='Sidebar Active' if on else 'Sidebar',
-                        text='Sidebar Text' if on else 'Sidebar Muted', outline=None, size=8.5, align='left', bold=on, round_=6, valign='middle')
-            y += 24
+        self.navigator('nav', 8, y, PANEL_W - 16, 24 * len(PAGES_NAV))
+        y += 24 * len(PAGES_NAV)
         keep = SIDEBAR.get(self.key, _BASE)
         if keep:
-            self.textline('lbl_f', 8, y, PANEL_W - 16, 16, 'Lbl Filters', 7.5, 'Sidebar Muted', bold=True)
+            self.static_text('lbl_f', 14, y, PANEL_W - 22, 16, 'FILTERS', 7.5, SB['Sidebar Muted'], bold=True)
             y += 17
         for k, spec, ttl, mode, single, sync in [
                 ('s_fy', 'Date[Fiscal Year]', 'Fiscal year', 'Dropdown', False, 'Fiscal Year'),
@@ -627,18 +659,18 @@ class Page:
             y += hh + 1
         if keep or self.key == 'DD':     # the dictionary has its own slicers inside the page
             self.button('reset', 10, y + 1, PANEL_W - 20, 22, '\u21ba  Reset all filters', 'ClearAllSlicers', tooltip='Clear the slicers on this page',
-                        fill='Sidebar Active', text='Sidebar Text', outline=None, round_=6)
-        self.textline('tagline', 8, H - 21, PANEL_W - 16, 19, 'Tagline', 7.5, 'Sidebar Muted')
+                        fill=SB['Sidebar Active'], text=SB['Sidebar Text'], outline=None, round_=6)
+        self.static_text('tagline', 14, H - 21, PANEL_W - 22, 19, M.TAGLINE, 7.5, SB['Sidebar Muted'])
         # header: title, insight subtitle, filter chips + refresh stamp; utilities top right
         self.textline('title', CX - 4, 4, 540, 32, title_measure, 16, 'Title', bold=True)
         self.textline('subtitle', CX - 4, 34, 640, 22, subtitle_measure, 8.5, 'Muted')
+        # filter chips: one SVG image per page (a chip only for a filter this page has) instead of one button per chip
         x = CX
-        for k, wdt in [('Period', 132), ('Currency', 92), ('Region', 128), ('Entity', 128), ('Department', 150)]:
-            if CHIP_OF[k] not in keep:      # a chip only for a filter this page actually has
-                continue
-            cm = 'Ctx Line As At' if (k == 'Period' and self.key == 'BS') else f'Ctx Line {k}'
-            self.button(f'chip_{k}', x, 58, wdt, 24, '', measure=cm, fill='Accent Soft', text='Accent', outline=None, size=7.5, round_=12, inset=True)
-            x += wdt + 6
+        chips = M.chip_set(self.key, keep)
+        if chips:
+            cw = M.chips_width(chips)
+            self.image('chips', x, 58, cw, 24, M.chips_measure(chips))
+            x += cw
         ux = 744
         self.textline('hello', ux, 6, 112, 28, 'Greeting', 9, 'Muted', align='right')
         self.button('issue', ux + 116, 6, 104, 28, 'Report an issue', 'WebUrl',
@@ -652,9 +684,9 @@ class Page:
         if keep:   # note when the date slicers select only months after the close (blank otherwise)
             nx = max(x + 6, ux + 40)
             self.textline('selnote', nx, 58, CX + CW - nx, 24, 'Selection Note', 7.5, 'Warn', align='right')
-        self.rect('hdr_line', CX, 86, CW, 1, 'Line')
+        self.rect('hdr_line', CX, 86, CW, 1, RULE, transparency=55)
         # footer: numbered notes + page-specific source note
-        self.rect('foot_line', CX, FOOT_Y, CW, 1, 'Line')
+        self.rect('foot_line', CX, FOOT_Y, CW, 1, RULE, transparency=55)
         self.textline('note1', CX - 4, FOOT_Y + 3, 520, 22, 'Footer Note 1', 7.5, 'Muted')
         self.textline('note2', CX - 4, FOOT_Y + 25, 520, 22, 'Footer Note 2', 7.5, 'Muted')
         self.button('footer', CX + 520, FOOT_Y + 3, CW - 520, 44, '', measure=f'Footer {self.key}', fill=None, text='Muted', outline=None, size=7, align='right')

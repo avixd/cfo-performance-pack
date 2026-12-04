@@ -3004,12 +3004,6 @@ Theme colour "Track": #E5E9F0 light / #22314A dark.
 IF ( [Is Dark], "#22314A", "#E5E9F0" )
 ```
 
-**Col Sidebar**  
-Theme colour "Sidebar": #0F2340 light / #070D1A dark.
-```dax
-IF ( [Is Dark], "#070D1A", "#0F2340" )
-```
-
 **Col Sidebar Text**  
 Theme colour "Sidebar Text": #E8EDF4 light / #E8EDF4 dark.
 ```dax
@@ -3066,12 +3060,6 @@ VAR u = USERPRINCIPALNAME ()
 VAR a = IF ( CONTAINSSTRING ( u, "@" ), LEFT ( u, FIND ( "@", u ) - 1 ), IF ( CONTAINSSTRING ( u, "\" ), MID ( u, FIND ( "\", u ) + 1, 100 ), u ) )
 VAR f = IF ( CONTAINSSTRING ( a, "." ), LEFT ( a, FIND ( ".", a ) - 1 ), a )
 RETURN "Hello, " & IF ( LEN ( f ) = 0, "guest", UPPER ( LEFT ( f, 1 ) ) & LOWER ( MID ( f, 2, 40 ) ) )
-```
-
-**Brand**  
-Report name shown at the top of the sidebar.
-```dax
-"CFO Performance Pack"
 ```
 
 **Ctx Period**  
@@ -3182,18 +3170,6 @@ Company name shown under the report name.
 IF ( [Data Masked], "Masked group", "Adventure Works Group" )
 ```
 
-**Tagline**  
-Tagline at the bottom of the sidebar.
-```dax
-"Every number traces to the ledger."
-```
-
-**Lbl Filters**  
-Heading above the slicers in the sidebar.
-```dax
-"FILTERS"
-```
-
 **Footer Note 1**  
 Numbered footer note 1 (same on every page).
 ```dax
@@ -3262,6 +3238,38 @@ VAR selected = CALCULATETABLE ( VALUES ( 'Date'[Month] ), ALLSELECTED ( 'Date' )
 VAR picked = MAXX ( selected, 'Date'[Month] )
 VAR anyClosed = NOT ISEMPTY ( FILTER ( selected, 'Date'[Month] <= asOf ) )
 RETURN IF ( NOT anyClosed && picked > asOf, "Selected months are not closed yet: showing " & FORMAT ( asOf, "mmm yyyy" ), "" )
+```
+
+**Filter Chips**  
+Header filter chips (period, currency, region, entity) drawn as one SVG, so the header sends one query instead of one per chip.
+```dax
+VAR bg = [Col Accent Soft]
+VAR fg = [Col Accent]
+RETURN "data:image/svg+xml;utf8," & SUBSTITUTE ( "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 498 24'><rect x='8' y='4' width='116' height='16' rx='8' fill='" & bg & "'/><text x='66' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='10' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Period], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text><rect x='146' y='4' width='76' height='16' rx='8' fill='" & bg & "'/><text x='184' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='10' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Currency], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text><rect x='244' y='4' width='112' height='16' rx='8' fill='" & bg & "'/><text x='300' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='10' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Region], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text><rect x='378' y='4' width='112' height='16' rx='8' fill='" & bg & "'/><text x='434' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='10' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Entity], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text></svg>", "#", "%23" )
+```
+
+**Filter Chips BvA**  
+Header filter chips of the Budget vs Actual page (adds department), as one SVG.
+```dax
+VAR bg = [Col Accent Soft]
+VAR fg = [Col Accent]
+RETURN "data:image/svg+xml;utf8," & SUBSTITUTE ( "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 654 24'><rect x='8' y='4' width='116' height='16' rx='8' fill='" & bg & "'/><text x='66' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='10' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Period], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text><rect x='146' y='4' width='76' height='16' rx='8' fill='" & bg & "'/><text x='184' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='10' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Currency], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text><rect x='244' y='4' width='112' height='16' rx='8' fill='" & bg & "'/><text x='300' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='10' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Region], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text><rect x='378' y='4' width='112' height='16' rx='8' fill='" & bg & "'/><text x='434' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='10' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Entity], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text><rect x='512' y='4' width='134' height='16' rx='8' fill='" & bg & "'/><text x='579' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='10' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Department], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text></svg>", "#", "%23" )
+```
+
+**Filter Chips BS**  
+Header filter chips of the balance-sheet page (as-at month), as one SVG.
+```dax
+VAR bg = [Col Accent Soft]
+VAR fg = [Col Accent]
+RETURN "data:image/svg+xml;utf8," & SUBSTITUTE ( "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 498 24'><rect x='8' y='4' width='116' height='16' rx='8' fill='" & bg & "'/><text x='66' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='10' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line As At], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text><rect x='146' y='4' width='76' height='16' rx='8' fill='" & bg & "'/><text x='184' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='10' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Currency], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text><rect x='244' y='4' width='112' height='16' rx='8' fill='" & bg & "'/><text x='300' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='10' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Region], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text><rect x='378' y='4' width='112' height='16' rx='8' fill='" & bg & "'/><text x='434' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='10' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Entity], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text></svg>", "#", "%23" )
+```
+
+**Filter Chips RF**  
+Header filter chips of the rolling-forecast page (no month filter), as one SVG.
+```dax
+VAR bg = [Col Accent Soft]
+VAR fg = [Col Accent]
+RETURN "data:image/svg+xml;utf8," & SUBSTITUTE ( "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 24'><rect x='8' y='4' width='76' height='16' rx='8' fill='" & bg & "'/><text x='46' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='10' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Currency], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text><rect x='106' y='4' width='112' height='16' rx='8' fill='" & bg & "'/><text x='162' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='10' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Region], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text><rect x='240' y='4' width='112' height='16' rx='8' fill='" & bg & "'/><text x='296' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='10' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Entity], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text></svg>", "#", "%23" )
 ```
 
 ### 7 Exceptions

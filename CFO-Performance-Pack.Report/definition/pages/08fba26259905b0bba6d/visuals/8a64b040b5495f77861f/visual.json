@@ -4,10 +4,10 @@
   "position": {
     "x": 10,
     "y": 678,
-    "z": 21000,
+    "z": 14000,
     "height": 22,
     "width": 176,
-    "tabOrder": 21000
+    "tabOrder": 14000
   },
   "visual": {
     "visualType": "actionButton",
@@ -50,13 +50,8 @@
               "solid": {
                 "color": {
                   "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
-                      "Property": "Col Sidebar Text"
+                    "Literal": {
+                      "Value": "'#E8EDF4'"
                     }
                   }
                 }
@@ -142,13 +137,8 @@
               "solid": {
                 "color": {
                   "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
-                      "Property": "Col Sidebar Active"
+                    "Literal": {
+                      "Value": "'#23497A'"
                     }
                   }
                 }

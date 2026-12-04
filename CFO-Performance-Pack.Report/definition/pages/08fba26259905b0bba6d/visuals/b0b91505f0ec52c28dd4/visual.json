@@ -4,10 +4,10 @@
   "position": {
     "x": 1146.7,
     "y": 177.0,
-    "z": 51000,
+    "z": 40000,
     "height": 10.9,
     "width": 104.3,
-    "tabOrder": 51000
+    "tabOrder": 40000
   },
   "visual": {
     "visualType": "image",

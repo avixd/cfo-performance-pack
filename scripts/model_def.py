@@ -2021,3 +2021,61 @@ redefine('PS Overview', _ps.replace('FILTER ( VALUES ( Entity[Region] ), NOT ISB
                                     'FILTER ( VALUES ( Entity[Region] ), NOT ISBLANK ( [Revenue] ) && Entity[Region] <> "Eliminations" )'))
 _se = _meas['Sub Entities']['expr']
 redefine('Sub Entities', _se.replace('NOT ISBLANK ( [@s] ) )', 'NOT ISBLANK ( [@s] ) && Entity[EntityName] <> "Group Eliminations" )', 1))
+
+
+# v16 performance (4 Dec 2026): Performance Analyzer showed ~46 visuals and ~40 queries per page, 27 of them buttons whose
+# theme colours are measures, queueing behind each other (warm: a 10 ms colour query waited 4.9 s). The sidebar now uses a
+# native page navigator and fixed colours, and the header filter chips are one SVG per page instead of one button per chip.
+BRAND = 'CFO Performance Pack'
+TAGLINE = 'Every number traces to the ledger.'
+MEAS[:] = [m for m in MEAS if m['name'] not in {'Brand', 'Tagline', 'Lbl Filters', 'Col Sidebar'}]
+
+CHIP_ORDER = [('Period', 's_m', 132), ('Currency', 's_c', 92), ('Region', 's_r', 128), ('Entity', 's_e', 128), ('Department', 's_d', 150)]
+CHIP_GAP = 6
+
+
+def chip_set(page_key, keep):
+    """The header chips a page shows: one per sidebar filter it has (the balance sheet shows its 'As at' month)."""
+    out = []
+    for k, slicer, wdt in CHIP_ORDER:
+        if slicer in keep:
+            out.append(('As At' if (k == 'Period' and page_key == 'BS') else k, wdt))
+    return tuple(out)
+
+
+def chips_width(chips):
+    return sum(w for _, w in chips) + CHIP_GAP * (len(chips) - 1)
+
+
+_CHIP_MEASURES = {}
+
+
+def chips_measure(chips):
+    return _CHIP_MEASURES[chips]
+
+
+def _xml(e):
+    return f'SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( {e}, "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" )'
+
+
+def _add_chips(name, keys, desc):
+    chips = tuple((k, dict((c, w) for c, _, w in CHIP_ORDER)['Period' if k == 'As At' else k]) for k in keys)
+    total, x, parts = chips_width(chips), 0, []
+    for k, w in chips:
+        parts.append(f"<rect x='{x + 8}' y='4' width='{w - 16}' height='16' rx='8' fill='\" & bg & \"'/>"
+                     f"<text x='{x + w / 2:g}' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='10' fill='\" & fg & \"'>\" & "
+                     + _xml(f'[Ctx Line {k}]') + ' & "</text>')
+        x += w + CHIP_GAP
+    body = ''.join(parts)
+    expr = (f'VAR bg = [Col Accent Soft]\nVAR fg = [Col Accent]\n'
+            f'RETURN "data:image/svg+xml;utf8," & SUBSTITUTE ( "<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 {total} 24\'>'
+            + body + '</svg>", "#", "%23" )')
+    add(name, expr, '10 Layout', None, desc)
+    MEAS[-1]['cat'] = 'ImageUrl'
+    _CHIP_MEASURES[chips] = name
+
+
+_add_chips('Filter Chips', ('Period', 'Currency', 'Region', 'Entity'), 'Header filter chips (period, currency, region, entity) drawn as one SVG, so the header sends one query instead of one per chip.')
+_add_chips('Filter Chips BvA', ('Period', 'Currency', 'Region', 'Entity', 'Department'), 'Header filter chips of the Budget vs Actual page (adds department), as one SVG.')
+_add_chips('Filter Chips BS', ('As At', 'Currency', 'Region', 'Entity'), 'Header filter chips of the balance-sheet page (as-at month), as one SVG.')
+_add_chips('Filter Chips RF', ('Currency', 'Region', 'Entity'), 'Header filter chips of the rolling-forecast page (no month filter), as one SVG.')

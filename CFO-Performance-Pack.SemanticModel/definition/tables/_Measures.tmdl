@@ -1290,11 +1290,6 @@ table _Measures
 		displayFolder: 10 Theme
 		lineageTag: d2400728-e865-5ef9-ad07-6e7b6ebaa1ea
 
-	/// Theme colour "Sidebar": #0F2340 light / #070D1A dark.
-	measure 'Col Sidebar' = IF ( [Is Dark], "#070D1A", "#0F2340" )
-		displayFolder: 10 Theme
-		lineageTag: c9d9396c-92aa-598f-a378-8a1b9f35261c
-
 	/// Theme colour "Sidebar Text": #E8EDF4 light / #E8EDF4 dark.
 	measure 'Col Sidebar Text' = IF ( [Is Dark], "#E8EDF4", "#E8EDF4" )
 		displayFolder: 10 Theme
@@ -1323,11 +1318,6 @@ table _Measures
 			RETURN "Hello, " & IF ( LEN ( f ) = 0, "guest", UPPER ( LEFT ( f, 1 ) ) & LOWER ( MID ( f, 2, 40 ) ) )
 		displayFolder: 10 Layout
 		lineageTag: 41d295a9-da00-54d3-bec5-0c1b6f7f0c7f
-
-	/// Report name shown at the top of the sidebar.
-	measure Brand = "CFO Performance Pack"
-		displayFolder: 10 Layout
-		lineageTag: d5974801-2751-5ba9-812a-b67b7d68d073
 
 	/// Fiscal year, period view and month currently in effect.
 	measure 'Ctx Period' = [Selected Fiscal Year] & " " & SELECTEDVALUE ( 'Period View'[View], "YTD" ) & " " & FORMAT ( [Selected Month], "mmm yy" )
@@ -1855,16 +1845,6 @@ table _Measures
 	measure 'Brand Sub' = IF ( [Data Masked], "Masked group", "Adventure Works Group" )
 		displayFolder: 10 Layout
 		lineageTag: 03c0a743-47bc-5417-b07a-6c793012e39d
-
-	/// Tagline at the bottom of the sidebar.
-	measure Tagline = "Every number traces to the ledger."
-		displayFolder: 10 Layout
-		lineageTag: 5aef569d-83e4-54a5-9a1d-9da7e09e5f84
-
-	/// Heading above the slicers in the sidebar.
-	measure 'Lbl Filters' = "FILTERS"
-		displayFolder: 10 Layout
-		lineageTag: 6d43b9bc-4719-58a2-95da-73b7c497bf6a
 
 	/// Share of the fiscal year closed at the selected month.
 	measure 'Year Elapsed %' = DIVIDE ( [Fiscal Month Of Selection], 12 )
@@ -3625,6 +3605,42 @@ table _Measures
 			RETURN IF ( NOT anyClosed && picked > asOf, "Selected months are not closed yet: showing " & FORMAT ( asOf, "mmm yyyy" ), "" )
 		displayFolder: 10 Layout
 		lineageTag: e60de794-5b4b-57e7-bad8-d8c210376a20
+
+	/// Header filter chips (period, currency, region, entity) drawn as one SVG, so the header sends one query instead of one per chip.
+	measure 'Filter Chips' =
+			VAR bg = [Col Accent Soft]
+			VAR fg = [Col Accent]
+			RETURN "data:image/svg+xml;utf8," & SUBSTITUTE ( "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 498 24'><rect x='8' y='4' width='116' height='16' rx='8' fill='" & bg & "'/><text x='66' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='10' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Period], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text><rect x='146' y='4' width='76' height='16' rx='8' fill='" & bg & "'/><text x='184' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='10' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Currency], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text><rect x='244' y='4' width='112' height='16' rx='8' fill='" & bg & "'/><text x='300' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='10' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Region], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text><rect x='378' y='4' width='112' height='16' rx='8' fill='" & bg & "'/><text x='434' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='10' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Entity], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text></svg>", "#", "%23" )
+		dataCategory: ImageUrl
+		displayFolder: 10 Layout
+		lineageTag: 2a98d3bf-a9ae-5855-8364-e0d01904aa16
+
+	/// Header filter chips of the Budget vs Actual page (adds department), as one SVG.
+	measure 'Filter Chips BvA' =
+			VAR bg = [Col Accent Soft]
+			VAR fg = [Col Accent]
+			RETURN "data:image/svg+xml;utf8," & SUBSTITUTE ( "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 654 24'><rect x='8' y='4' width='116' height='16' rx='8' fill='" & bg & "'/><text x='66' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='10' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Period], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text><rect x='146' y='4' width='76' height='16' rx='8' fill='" & bg & "'/><text x='184' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='10' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Currency], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text><rect x='244' y='4' width='112' height='16' rx='8' fill='" & bg & "'/><text x='300' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='10' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Region], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text><rect x='378' y='4' width='112' height='16' rx='8' fill='" & bg & "'/><text x='434' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='10' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Entity], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text><rect x='512' y='4' width='134' height='16' rx='8' fill='" & bg & "'/><text x='579' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='10' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Department], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text></svg>", "#", "%23" )
+		dataCategory: ImageUrl
+		displayFolder: 10 Layout
+		lineageTag: 45f76902-7efc-5acb-80fd-c3921007a3ac
+
+	/// Header filter chips of the balance-sheet page (as-at month), as one SVG.
+	measure 'Filter Chips BS' =
+			VAR bg = [Col Accent Soft]
+			VAR fg = [Col Accent]
+			RETURN "data:image/svg+xml;utf8," & SUBSTITUTE ( "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 498 24'><rect x='8' y='4' width='116' height='16' rx='8' fill='" & bg & "'/><text x='66' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='10' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line As At], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text><rect x='146' y='4' width='76' height='16' rx='8' fill='" & bg & "'/><text x='184' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='10' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Currency], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text><rect x='244' y='4' width='112' height='16' rx='8' fill='" & bg & "'/><text x='300' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='10' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Region], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text><rect x='378' y='4' width='112' height='16' rx='8' fill='" & bg & "'/><text x='434' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='10' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Entity], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text></svg>", "#", "%23" )
+		dataCategory: ImageUrl
+		displayFolder: 10 Layout
+		lineageTag: b787c89e-3e33-5129-b23c-13b6f2efba28
+
+	/// Header filter chips of the rolling-forecast page (no month filter), as one SVG.
+	measure 'Filter Chips RF' =
+			VAR bg = [Col Accent Soft]
+			VAR fg = [Col Accent]
+			RETURN "data:image/svg+xml;utf8," & SUBSTITUTE ( "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 24'><rect x='8' y='4' width='76' height='16' rx='8' fill='" & bg & "'/><text x='46' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='10' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Currency], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text><rect x='106' y='4' width='112' height='16' rx='8' fill='" & bg & "'/><text x='162' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='10' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Region], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text><rect x='240' y='4' width='112' height='16' rx='8' fill='" & bg & "'/><text x='296' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='10' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Entity], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text></svg>", "#", "%23" )
+		dataCategory: ImageUrl
+		displayFolder: 10 Layout
+		lineageTag: 1cc793ec-fe3e-51c6-9558-e0d595c7052b
 
 	/// Empty column: a table needs one column to exist.
 	column Placeholder

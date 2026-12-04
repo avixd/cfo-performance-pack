@@ -69,13 +69,8 @@
               "solid": {
                 "color": {
                   "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
-                      "Property": "Col Sidebar"
+                    "Literal": {
+                      "Value": "'#0F2340'"
                     }
                   }
                 }
