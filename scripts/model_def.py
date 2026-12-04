@@ -2009,3 +2009,15 @@ if 'Security' not in QUERY_GROUPS:
     QUERY_GROUPS.append('Security')
 DYNAMIC_RLS = ('Regional access', """VAR allowed = CALCULATETABLE ( VALUES ( 'User Access'[Region] ), 'User Access'[UserPrincipalName] = USERPRINCIPALNAME () )
 RETURN "All" IN allowed || Entity[Region] IN allowed""")
+
+
+# v13b: the Eliminations "region"/entity is a consolidation line, not a region or a reporting entity, in narrative counts
+_meas = {m['name']: m for m in MEAS}
+_ce = _meas['Core Region']['expr']
+redefine('Core Region', _ce.replace('FILTER ( t, NOT ISBLANK ( [@f] ) )', 'FILTER ( t, NOT ISBLANK ( [@f] ) && Entity[Region] <> "Eliminations" )'))
+_ps = _meas['PS Overview']['expr']
+assert 'FILTER ( VALUES ( Entity[Region] ), NOT ISBLANK ( [Revenue] ) )' in _ps
+redefine('PS Overview', _ps.replace('FILTER ( VALUES ( Entity[Region] ), NOT ISBLANK ( [Revenue] ) )',
+                                    'FILTER ( VALUES ( Entity[Region] ), NOT ISBLANK ( [Revenue] ) && Entity[Region] <> "Eliminations" )'))
+_se = _meas['Sub Entities']['expr']
+redefine('Sub Entities', _se.replace('NOT ISBLANK ( [@s] ) )', 'NOT ISBLANK ( [@s] ) && Entity[EntityName] <> "Group Eliminations" )', 1))

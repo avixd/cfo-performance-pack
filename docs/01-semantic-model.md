@@ -2361,7 +2361,7 @@ IF ( NOT ISBLANK ( [Entity First Month] ),
 The region that has reported longest: the like-for-like core against which newer regions are judged.
 ```dax
 VAR t = ADDCOLUMNS ( ALL ( Entity[Region] ), "@f", VAR r = Entity[Region] RETURN CALCULATE ( MIN ( GL[Month] ), REMOVEFILTERS (), GL[Scenario] = "Actual", Entity[Region] = r ) )
-RETURN MAXX ( TOPN ( 1, FILTER ( t, NOT ISBLANK ( [@f] ) ), [@f], ASC, Entity[Region], ASC ), Entity[Region] )
+RETURN MAXX ( TOPN ( 1, FILTER ( t, NOT ISBLANK ( [@f] ) && Entity[Region] <> "Eliminations" ), [@f], ASC, Entity[Region], ASC ), Entity[Region] )
 ```
 
 **Revenue Var Core** · format: dynamic (DAX format-string expression)  
@@ -3514,7 +3514,7 @@ RETURN "Regions outside " & core & " are " & FORMAT ( 1 - DIVIDE ( curCore, cur 
 **Sub Entities**  
 Insight subtitle: one sentence computed from the data behind the visual; rewrites itself with every filter.
 ```dax
-VAR t = FILTER ( ADDCOLUMNS ( VALUES ( Entity[EntityName] ), "@s", [Entity Budget Status] ), NOT ISBLANK ( [@s] ) )
+VAR t = FILTER ( ADDCOLUMNS ( VALUES ( Entity[EntityName] ), "@s", [Entity Budget Status] ), NOT ISBLANK ( [@s] ) && Entity[EntityName] <> "Group Eliminations" )
 VAR nb = COUNTROWS ( FILTER ( t, [@s] = "Not budgeted" ) ) + 0 VAR ub = COUNTROWS ( FILTER ( t, [@s] = "Under-budgeted" ) ) + 0
 RETURN COUNTROWS ( t ) & " reporting entities: " & nb & " not budgeted, " & ub & " under-budgeted (actual > 2x budget)."
 ```
@@ -3735,7 +3735,7 @@ Page title of the Overview page.
 Page subtitle of the Overview page: the key figures in one line.
 ```dax
 // Money-text pattern: each ( VAR _x = ... ) block returns an amount as text: $ with one decimal in millions, whole thousands below 1M.
-[Entities Reporting] & " entities, " & COUNTROWS ( FILTER ( VALUES ( Entity[Region] ), NOT ISBLANK ( [Revenue] ) ) ) & " regions · revenue " & ( VAR _x = [Revenue] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " " & IF ( ABS ( [Revenue Growth %] ) > 9.99, "n.m.", FORMAT ( [Revenue Growth %], "+0.0%;-0.0%" ) ) & " vs PY (organic " & IF ( ABS ( [Organic Growth %] ) > 9.99, "n.m.", FORMAT ( [Organic Growth %], "+0.0%;-0.0%" ) ) & ")"
+[Entities Reporting] & " entities, " & COUNTROWS ( FILTER ( VALUES ( Entity[Region] ), NOT ISBLANK ( [Revenue] ) && Entity[Region] <> "Eliminations" ) ) & " regions · revenue " & ( VAR _x = [Revenue] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " " & IF ( ABS ( [Revenue Growth %] ) > 9.99, "n.m.", FORMAT ( [Revenue Growth %], "+0.0%;-0.0%" ) ) & " vs PY (organic " & IF ( ABS ( [Organic Growth %] ) > 9.99, "n.m.", FORMAT ( [Organic Growth %], "+0.0%;-0.0%" ) ) & ")"
 ```
 
 **PT Executive**  
