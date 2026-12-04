@@ -1,12 +1,16 @@
 # CFO Performance Pack · Power BI financial reporting built as code
 
-An executive reporting pack for a fictional multi-currency group, built end to end in Power BI: reproducible source data with realistic data-quality problems, a documented star-schema model with 539 DAX measures, and eight report pages plus three deep-dive pages that answer the questions a CFO actually asks at month end.
+An executive reporting pack for a fictional multi-currency group, built end to end in Power BI: reproducible source data with realistic data-quality problems, a documented star-schema model with 544 DAX measures and a calculation group, and nine report pages plus three deep-dive pages and a ledger drillthrough that answer the questions a CFO actually asks at month end.
+
+Highlights: consolidation with intercompany eliminations · an indirect cash-flow statement that ties to the balance sheet, with a working-capital bridge · a rolling forecast whose method is chosen by a backtest (MAPE) · drillthrough from any statement line to the ledger rows and source files · dynamic row-level security · light and dark mode.
+
+![Walkthrough: Overview, P&L, drill through to the ledger, Cash Flow, Rolling Forecast, dark mode](docs/images/walkthrough.gif)
 
 The whole Power BI project (semantic model **and** report pages) is generated from Python (`scripts/build_pbip.py`) in the open PBIP format (TMDL + PBIR), so every measure, visual and colour is reviewable in a diff.
 
 > **All company data in this repository is fictitious.** It is Microsoft's AdventureWorksDW sample (a fictional bicycle company, MIT licence), re-dated, with seeded synthetic budgets and seeded data-quality issues. Anyone can rebuild `data/` byte for byte from the public sample (`scripts/build_data.py`, seed 20261111) and check it against `data/MANIFEST.sha256` (`scripts/verify_data.py`); CI does this on every push. Exchange rates are real public Bank of Canada rates. Details and the AI-safe workflow (anonymise, fake data, swap source, schema only): [docs/06-ai-safe-workflow.md](docs/06-ai-safe-workflow.md).
 
-> **Report preview:** [PDF of the main pages](docs/CFO-Performance-Pack.pdf) · page images below · page-by-page guide: [docs/03-page-guide.md](docs/03-page-guide.md). There is deliberately no public Publish-to-web link: anyone with such a link can see the report, and it needs a licence the project does not pay for ([docs/07-review-and-share.md](docs/07-review-and-share.md)).
+> **Report preview:** walkthrough above · [PDF of the main pages](docs/CFO-Performance-Pack.pdf) (exported 17 Nov 2026, before the Cash Flow page and the eliminations; figures in it are pre-consolidation) · page images below · page-by-page guide: [docs/03-page-guide.md](docs/03-page-guide.md). There is deliberately no public Publish-to-web link: anyone with such a link can see the report, and it needs a licence the project does not pay for ([docs/07-review-and-share.md](docs/07-review-and-share.md)).
 
 ## Start here
 
