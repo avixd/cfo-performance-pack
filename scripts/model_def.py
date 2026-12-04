@@ -2334,3 +2334,7 @@ add('TT Line Summary', '"Actual " & ' + money('[Line Actual]') + ' & " · budget
     '6 Narrative', None, 'Tooltip line: actual, budget and variance of the hovered line.')
 add('TT Line Hint', '"Right-click > Drill through > Ledger detail for the ledger rows"', '6 Narrative', None, 'Tooltip hint: how to reach the ledger detail.')
 STORY_ROWS.append(('Notes', 22, 'Audit trail', 'Right-click a statement line or an entity > Drill through > Ledger detail: the ledger rows behind the number with local amount, rate and source file; the total ties to the statement. Hover a P&L line for its split by entity.'))
+# re-render the Story table after the v17-v19 additions (Cash Flow, forecast accuracy, audit trail notes)
+for _t in TABLES:
+    if _t['name'] == 'Story':
+        _t['m'] = m_table([('Page', 'text'), ('Sort', 'Int64.Type'), ('Section', 'text'), ('Text', 'text')], STORY_ROWS)
