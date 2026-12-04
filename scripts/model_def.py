@@ -2224,3 +2224,76 @@ for _n, _d in {
         'PS CF': 'Page subtitle of the Cash Flow page: operating cash, free cash flow and the change in cash.',
         'Footer CF': 'Source note of the Cash Flow page: method, FX caveat and close month.'}.items():
     redefine(_n, desc=_d)
+
+
+# v18 (4 Dec 2026) improvement #5: credible forecast. Five full-year forecasting methods, evaluated at the cut-off of the
+# Rolling Forecast page, and BACKTESTED on the previous (complete) fiscal year: each method is replayed at every month-end
+# cut-off (1-11 months of actuals) and scored against that year's actual. MAPE = mean absolute % error, bias = mean signed
+# % error (negative = forecasts were too low). The method with the lowest MAPE is the recommended reforecast.
+FC_METHODS = [(1, 'Budget only (static plan)', 'The full-year budget, ignoring actuals.'),
+              (2, 'Actual + remaining budget', 'Actual to the cut-off plus budget for the remaining months (the outlook used across the report).'),
+              (3, 'Budget-phased run rate', 'Actual to the cut-off plus the remaining budget scaled by year-to-date attainment (actual / budget): keeps the budget\'s seasonality.'),
+              (4, 'Prior-year seasonal', 'Actual to the cut-off plus the prior year\'s remaining months scaled by year-to-date growth (actual / prior year): keeps last year\'s seasonality.'),
+              (5, 'Average month', 'Actual to the cut-off plus the year-to-date average month for each remaining month: no seasonality.')]
+TABLES.insert(len(TABLES) - 1, dict(name='Forecast Method', desc='Rows of the forecast-method comparison on the Rolling Forecast page.',
+                                    m=m_table([('MethodKey', 'Int64.Type'), ('Method', 'text'), ('How', 'text')], FC_METHODS),
+                                    cols=[('MethodKey', 'int64', {'hidden': 1}), ('Method', 'string', {'sortBy': 'MethodKey'}), ('How', 'string', {})]))
+
+
+def _fc_months(fy):
+    """DAX table: every entity x the 12 months of fiscal year `fy`, with actual (@a), budget (@b) and prior-year actual (@p) of
+    the metric in context. Forecasts are built bottom-up per entity, so an acquisition (no budget, no prior year) cannot distort
+    the ratios of the others: in FY2026 the new European entities made the group's April actual 4x budget."""
+    return (f"ADDCOLUMNS ( ADDCOLUMNS ( CROSSJOIN ( VALUES ( Entity[EntityKey] ), SELECTCOLUMNS ( GENERATESERIES ( 1, 12, 1 ), \"@m\", [Value] ) ), \"@d\", DATE ( {fy} - 1, 3 + [@m], 1 ) ),\n"
+            "        \"@a\", VAR d = [@d] RETURN CALCULATE ( [Metric Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = d ),\n"
+            "        \"@b\", VAR d = [@d] RETURN CALCULATE ( [Metric Budget (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = d ),\n"
+            "        \"@p\", VAR d = EDATE ( [@d], -12 ) RETURN CALCULATE ( [Metric Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = d ) )")
+
+
+def _fc_forecast(t, k, method):
+    """DAX expression: full-year forecast of `method` with `k` months of actuals from entity-month table `t`, summed over entities.
+    Ratio methods need a same-sign budget (3) or prior year (4) for the entity; without one the entity runs at its own average month."""
+    return (f"SUMX ( DISTINCT ( SELECTCOLUMNS ( {t}, \"@ent\", Entity[EntityKey] ) ), VAR e = [@ent] VAR te = FILTER ( {t}, Entity[EntityKey] = e )\n"
+            f"        VAR ak = SUMX ( FILTER ( te, [@m] <= {k} ), [@a] ) VAR bk = SUMX ( FILTER ( te, [@m] <= {k} ), [@b] ) VAR pk = SUMX ( FILTER ( te, [@m] <= {k} ), [@p] )\n"
+            f"        VAR br = SUMX ( FILTER ( te, [@m] > {k} ), [@b] ) VAR pr = SUMX ( FILTER ( te, [@m] > {k} ), [@p] ) VAR avgRest = DIVIDE ( ak, {k} ) * ( 12 - {k} )\n"
+            f"        RETURN SWITCH ( {method},\n"
+            "            1, bk + br,\n"
+            "            2, ak + br,\n"
+            "            3, IF ( ak * bk > 0, ak + br * DIVIDE ( ak, bk ), ak + avgRest ),\n"
+            "            4, IF ( ak * pk > 0 && pr <> 0, ak + pr * DIVIDE ( ak, pk ), ak + avgRest ),\n"
+            "            5, ak + avgRest ) )")
+
+
+_FY = 'VAR cut = [RF Cutoff] VAR fy = ' + FYN('cut') + '\n'
+add('FC Forecast', _FY + "VAR k = [RF Months Elapsed] VAR method = SELECTEDVALUE ( 'Forecast Method'[MethodKey], 2 )\nVAR t = " + _fc_months('fy') + '\nRETURN ' + _fc_forecast('t', 'k', 'method'),
+    RFF, F, 'Full-year forecast of the method in context (default: actual + remaining budget) at the Rolling Forecast cut-off, for the selected metric.')
+add('FC Gap to Target', "[FC Forecast] - [RF Target]", RFF, F, 'Method forecast minus the full-year budget (positive = above target, also for costs stored negative).')
+_BT = ("VAR cut = [RF Cutoff] VAR fy = " + FYN('cut') + " - 1      -- backtest year: the last complete fiscal year before the cut-off's year\n"
+       "VAR method = SELECTEDVALUE ( 'Forecast Method'[MethodKey] )\nVAR t = " + _fc_months('fy') + "\nVAR actualFY = SUMX ( t, [@a] )\n"
+       "VAR errs = ADDCOLUMNS ( SELECTCOLUMNS ( GENERATESERIES ( 1, 11, 1 ), \"@k\", [Value] ), \"@e\", VAR k = [@k] VAR f = " + _fc_forecast('t', 'k', 'method').replace('\n', '\n    ') + "\n    RETURN DIVIDE ( f - actualFY, ABS ( actualFY ) ) )\n")
+add('FC Backtest MAPE', _BT + 'RETURN IF ( NOT ISBLANK ( method ) && NOT ISBLANK ( actualFY ), AVERAGEX ( errs, ABS ( [@e] ) ) )', RFF, P,
+    'Backtest: mean absolute % error of the method\'s full-year forecast over the 11 month-end cut-offs of the previous fiscal year, against that year\'s actual. Lower is better.')
+add('FC Backtest Bias', _BT + 'RETURN IF ( NOT ISBLANK ( method ) && NOT ISBLANK ( actualFY ), AVERAGEX ( errs, [@e] ) )', RFF, PTS,
+    'Backtest: mean signed % error of the method (negative = its forecasts were too low, positive = too high).')
+add('FC Best Method Key', "VAR t = ADDCOLUMNS ( ALL ( 'Forecast Method'[MethodKey], 'Forecast Method'[Method] ), \"@e\", [FC Backtest MAPE] )\n"
+    "RETURN MAXX ( TOPN ( 1, FILTER ( t, NOT ISBLANK ( [@e] ) ), [@e], ASC, 'Forecast Method'[MethodKey], ASC ), 'Forecast Method'[MethodKey] )", RFF, '0',
+    'The method with the lowest backtest MAPE (ties: the simpler method).')
+add('FC Recommended Forecast', "VAR k = [FC Best Method Key] RETURN CALCULATE ( [FC Forecast], 'Forecast Method'[MethodKey] = k )", RFF, F,
+    'Reforecast: the full-year forecast of the method with the lowest backtest error.')
+add('FC Recommended Text', "VAR k = [FC Best Method Key]\nVAR nm = LOOKUPVALUE ( 'Forecast Method'[Method], 'Forecast Method'[MethodKey], k )\n"
+    "VAR e = CALCULATE ( [FC Backtest MAPE], 'Forecast Method'[MethodKey] = k )\nRETURN IF ( NOT ISBLANK ( k ), nm & \" · backtest error \" & FORMAT ( e, \"0.0%\" ) & \" · \" & "
+    + money("[FC Recommended Forecast] - [RF Target]", 'signed') + ' & " vs target" )', '11 KPI Cards', None,
+    'Card text: which method the reforecast uses, its backtest error and the gap to target.')
+add('FC Recommended Color', "VAR g = [FC Recommended Forecast] - [RF Target] RETURN IF ( ISBLANK ( [RF Target] ), [Col Muted], IF ( g >= 0, [Col Good], [Col Bad] ) )", '8 Formatting', None,
+    'Green when the recommended reforecast reaches the target, red when it falls short.')
+add('FC Row Font Color', "IF ( SELECTEDVALUE ( 'Forecast Method'[MethodKey] ) = [FC Best Method Key], [Col Good], [Col Text] )", '8 Formatting', None,
+    'Method table: the recommended method (lowest backtest error) in green.')
+add('VT FC Methods', '"Which forecast to trust? Five methods, backtested on " & "FY" & ( ' + FYN('[RF Cutoff]') + ' - 1 )', VT, None,
+    'Title of the forecast-method table: the backtest year.')
+add('Sub FC Methods', '"Each method replayed at the 11 month-ends of the backtest year and scored against its actual. MAPE = mean absolute % error; bias < 0 = too low. Green = lowest error."', SB, None,
+    'Subtitle of the forecast-method table: how the backtest works.')
+STORY_ROWS.append(('Notes', 21, 'Forecast accuracy', 'Five full-year forecasting methods are backtested on the last complete fiscal year: each is replayed at every month-end cut-off and scored by MAPE (mean absolute % error) and bias. The lowest-error method is the recommended reforecast on the Rolling Forecast page. Forecasts are built bottom-up per entity; an entity without a same-sign budget (or prior year) runs at its own average month, so acquisitions do not distort the ratios.'))
+# the average-month cross-check is now method 5 of the backtested method table; the static method notes are superseded by it
+STORY_ROWS[:] = [r for r in STORY_ROWS if r[0] != 'RF Method']
+_RETIRE_V18 = {'RF Run-Rate Color', 'RF Run-Rate Text', 'VT RF Method', 'Sub RF Method'}
+MEAS[:] = [m for m in MEAS if m['name'] not in _RETIRE_V18]

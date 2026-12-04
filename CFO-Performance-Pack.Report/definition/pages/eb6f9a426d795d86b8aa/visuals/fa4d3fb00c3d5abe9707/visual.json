@@ -68,12 +68,12 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "RF Run-Rate Total"
+                  "Property": "FC Recommended Forecast"
                 }
               },
-              "queryRef": "_Measures.RF Run-Rate Total",
-              "nativeQueryRef": "RF Run-Rate Total",
-              "displayName": "Average-month projection (cross-check)"
+              "queryRef": "_Measures.FC Recommended Forecast",
+              "nativeQueryRef": "FC Recommended Forecast",
+              "displayName": "Reforecast (lowest backtest error)"
             }
           ]
         }
@@ -282,7 +282,7 @@
             }
           },
           "selector": {
-            "metadata": "_Measures.RF Run-Rate Total"
+            "metadata": "_Measures.FC Recommended Forecast"
           }
         }
       ],
@@ -460,7 +460,7 @@
             }
           },
           "selector": {
-            "metadata": "_Measures.RF Run-Rate Total"
+            "metadata": "_Measures.FC Recommended Forecast"
           }
         }
       ],
@@ -559,7 +559,7 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "RF Run-Rate Text"
+                  "Property": "FC Recommended Text"
                 }
               }
             }
@@ -572,8 +572,8 @@
                 }
               }
             ],
-            "metadata": "_Measures.RF Run-Rate Total",
-            "id": "field-3b380bfb-2657-5c12-ac82-1b4a5118427f",
+            "metadata": "_Measures.FC Recommended Forecast",
+            "id": "field-1a62cc05-4299-5dec-b278-9176576eb988",
             "order": 0
           }
         }
@@ -719,7 +719,7 @@
                           "Entity": "_Measures"
                         }
                       },
-                      "Property": "RF Run-Rate Color"
+                      "Property": "FC Recommended Color"
                     }
                   }
                 }
@@ -727,8 +727,8 @@
             }
           },
           "selector": {
-            "metadata": "_Measures.RF Run-Rate Total",
-            "id": "field-3b380bfb-2657-5c12-ac82-1b4a5118427f"
+            "metadata": "_Measures.FC Recommended Forecast",
+            "id": "field-1a62cc05-4299-5dec-b278-9176576eb988"
           }
         }
       ],
@@ -1056,7 +1056,7 @@
                           "Entity": "_Measures"
                         }
                       },
-                      "Property": "RF Run-Rate Color"
+                      "Property": "FC Recommended Color"
                     }
                   }
                 }
@@ -1078,7 +1078,7 @@
             }
           },
           "selector": {
-            "metadata": "_Measures.RF Run-Rate Total"
+            "metadata": "_Measures.FC Recommended Forecast"
           }
         }
       ]
@@ -1142,7 +1142,7 @@
             "altText": {
               "expr": {
                 "Literal": {
-                  "Value": "'Shows: RF Total, RF Target, RF Required per Month, RF Run-Rate Total'"
+                  "Value": "'Shows: RF Total, RF Target, RF Required per Month, FC Recommended Forecast'"
                 }
               }
             }

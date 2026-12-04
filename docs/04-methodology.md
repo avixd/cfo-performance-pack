@@ -44,7 +44,29 @@ Three pages are hidden from report readers and exist to show technique. This doc
 - `RF Value` returns, per fiscal month, actual when the month is on or before the cut-off and budget otherwise. Summed over twelve months it is the rolling forecast (`RF Total`).
 - Target = full-year budget of the cut-off's fiscal year (`RF Target`). `RF Gap` = forecast - target; `RF Attainment %` = forecast / target.
 - `RF Required per Month` = (target - actual to date) / months left. Compare it with `RF Average per Month`.
-- Cross-check: `RF Run-Rate Total` (shown as *average-month projection*) assumes the remaining months repeat the year-to-date average month. It is deliberately different from the run-rate on tab 3, which scales the remaining budget by the year-to-date beat and so keeps seasonality.
+- **Forecast methods and backtest (added 4 Dec 2026).** Five full-year methods are evaluated at the cut-off (`FC Forecast`, table `Forecast Method`):
+
+  | # | Method | Remaining months |
+  |---|---|---|
+  | 1 | Budget only | the plan, ignoring actuals |
+  | 2 | Actual + remaining budget | budget (the outlook used across the report) |
+  | 3 | Budget-phased run rate | remaining budget x year-to-date attainment (actual / budget) |
+  | 4 | Prior-year seasonal | prior year's remaining months x year-to-date growth (actual / prior year) |
+  | 5 | Average month | the year-to-date average month |
+
+  Each method is built bottom-up per entity. An entity without a same-sign budget (3) or prior year (4) runs at its own average month, so an acquisition cannot distort the others' ratios. Each method is **backtested** on the last complete fiscal year: it is replayed at all 11 month-end cut-offs and its full-year forecast is compared with that year's actual. `FC Backtest MAPE` is the mean absolute % error and `FC Backtest Bias` the mean signed % error. The method with the lowest MAPE is the recommended reforecast (`FC Recommended Forecast`).
+
+  **Result for revenue, backtest FY2026 (checked on the model, 4 Dec 2026):**
+
+  | Method | MAPE | Bias |
+  |---|---|---|
+  | Budget only | 33.7% | -33.7% |
+  | Actual + remaining budget | 11.6% | -11.6% |
+  | Budget-phased run rate | 39.0% | +38.9% |
+  | Prior-year seasonal | 41.0% | +40.9% |
+  | Average month | **10.0%** | +9.8% |
+
+  Why the seasonal methods lose: in this sample, monthly actuals do not follow the prior year's or the budget's monthly shape. For example, Northwest Division's April FY2026 was 511K against a 173K budget and 162K prior year. Ratios taken after a few months therefore amplify noise. The budget was built as about 1.07x the prior year's months, so it was systematically low (bias -11.6%).
 
 The three levels in the reference video and how they map here:
 
@@ -57,9 +79,9 @@ The three levels in the reference video and how they map here:
 | | |
 |---|---|
 | **Assumptions** | Remaining months land exactly on budget. The target is the original budget, not a reforecast. Cost metrics are negative, so a positive gap is always "on track". |
-| **Strengths** | Simple and auditable; no statistical model to maintain. Replayable: move the selector to see what the forecast said at any month end. Two methods side by side show the range; with a seasonal business the average-month projection overstates or understates depending on where the peak months fall. |
-| **Weaknesses** | The year-to-date variance is carried forward but assumed to stop growing. Seasonality exists only in the budget. The run-rate method ignores seasonality entirely. Entities without a budget have no target and show blank. |
-| **Considerations** | When forecast and run-rate disagree, the answer usually lies between them. In this data three entities have no or a non-credible budget, so their "on track" status reflects a planning gap; read tab 1's budget status first. A driver-based or statistical forecast is the next step if more accuracy is needed. |
+| **Strengths** | Simple and auditable; no statistical model to maintain. Replayable: move the selector to see what the forecast said at any month end. The choice of method is backed by evidence (a backtest), not by preference, and it updates as the data does. |
+| **Weaknesses** | One backtest year only (the sample has two complete years), so the error estimates are indicative. MAPE weights early cut-offs, where every method is weakest, the same as late ones. No confidence interval. Entities without a budget have no target and show blank. |
+| **Considerations** | With more history, add more backtest years and weight recent cut-offs. In this data three entities have no or a non-credible budget, so their "on track" status reflects a planning gap; read tab 1's budget status first. A driver-based forecast (volume x price, headcount x cost) is the next step if more accuracy is needed. |
 
 ## Number formatting: dynamic format strings
 

@@ -1260,7 +1260,7 @@ def page_rf():
     for i, (m, lab, sub, col) in enumerate([('RF Total', 'Rolling forecast (actual + remaining budget)', 'RF Total Text', 'RF Status Color'),
                                             ('RF Target', 'Target', 'RF Target Text', None),
                                             ('RF Required per Month', 'Required per remaining month', 'RF Required Text', 'RF Required Color'),
-                                            ('RF Run-Rate Total', 'Average-month projection (cross-check)', 'RF Run-Rate Text', 'RF Run-Rate Color')]):
+                                            ('FC Recommended Forecast', 'Reforecast (lowest backtest error)', 'FC Recommended Text', 'FC Recommended Color')]):
         p.kpi(f'k{i}', 16 + i * (w + 10), 144, w, 110, m, lab, sub, col)
     obj = matrix_objects(p, ['RF Value'], size=8, back={'_Measures.RF Value': 'RF Cell Color'})
     obj['grid'][0]['properties']['rowPadding'] = L(1)
@@ -1276,7 +1276,15 @@ def page_rf():
                           for m, wd in zip(['Entity.EntityName'] + ['_Measures.' + f for f in fields[1:]], [106, 74, 64, 64, 64, 62, 54, 68, 68, 62])]
     p.add('table', 'tableEx', 16, 476, 846, 228, roles={'Values': list(zip(fields, heads))}, objects=obj, title='=VT RF Table', subtitle='Sub RF Table',
           sort=[('RF Gap', 'Ascending')])
-    p.story('method', 872, 476, 392, 228, 'RF Method', '=VT RF Method', 'Sub RF Method', size=8, head=('Topic', 'Note'))
+    # forecast methods backtested on the previous complete fiscal year (improvement #5): which forecast to trust
+    mf = ['Forecast Method[Method]', 'FC Forecast', 'FC Gap to Target', 'FC Backtest MAPE', 'FC Backtest Bias']
+    mobj = p.table_objects(mf, size=8, colours={'Forecast Method.Method': 'FC Row Font Color', '_Measures.FC Backtest MAPE': 'FC Row Font Color'})
+    mobj['grid'][0]['properties']['rowPadding'] = L(2)
+    mobj['columnWidth'] = [{'properties': {'value': L(132)}, 'selector': {'metadata': 'Forecast Method.Method'}}]
+    p.add('methods', 'tableEx', 872, 476, 392, 228,
+          roles={'Values': [('Forecast Method[Method]', 'Method'), ('FC Forecast', 'FY forecast'), ('FC Gap to Target', 'vs target'),
+                            ('FC Backtest MAPE', 'Backtest error'), ('FC Backtest Bias', 'Bias')]},
+          objects=mobj, title='=VT FC Methods', subtitle='Sub FC Methods', sort=[('Forecast Method[Method]', 'Ascending')])
     return p
 
 

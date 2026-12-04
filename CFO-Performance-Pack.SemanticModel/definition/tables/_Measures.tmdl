@@ -3079,13 +3079,6 @@ table _Measures
 		displayFolder: 14 Rolling Forecast
 		lineageTag: dbc490d2-871c-504d-b907-ec22da5bb933
 
-	/// Green when the average-month projection reaches the target.
-	measure 'RF Run-Rate Color' =
-			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR g = IF ( NOT ISBLANK ( [RF Target] ), [RF Run-Rate Gap] >= 0 ) RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
-		displayFolder: 8 Formatting
-		lineageTag: 2573049e-8bc0-50b9-8d38-dab712978d85
-
 	/// Card text: status, gap and attainment of the rolling forecast.
 	measure 'RF Total Text' =
 			// Money-text pattern: each ( VAR _x = ... ) block returns an amount as text: $ with one decimal in millions, whole thousands below 1M.
@@ -3111,13 +3104,6 @@ table _Measures
 			VAR g = IF ( [RF Months Left] > 0 && NOT ISBLANK ( [RF Target] ), [RF Average per Month] >= [RF Required per Month] ) RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 		displayFolder: 8 Formatting
 		lineageTag: c7af4c95-123c-5f17-9982-0cf9cde9fdf4
-
-	/// Card text: verdict of the average-month projection.
-	measure 'RF Run-Rate Text' =
-			// Money-text pattern: each ( VAR _x = ... ) block returns an amount as text: $ with one decimal in millions, whole thousands below 1M.
-			[RF Run-Rate Status] & " target · " & ( VAR _x = [RF Run-Rate Gap] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M;$0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K;$0\K" ), FORMAT ( _x, "+$#,0;-$#,0;$0" ) ) ) ) & " if the average month repeats"
-		displayFolder: 14 Rolling Forecast
-		lineageTag: a3720665-67b6-530b-af66-28a1b8ea9aec
 
 	/// Page title of the RF page.
 	measure 'PT RF' = "Rolling Forecast · " & [Metric Name] & " · actuals until " & FORMAT ( [RF Cutoff], "mmm yyyy" )
@@ -3152,16 +3138,6 @@ table _Measures
 			RETURN COUNTROWS ( FILTER ( t, [@g] >= 0 ) ) + 0 & " of " & COUNTROWS ( t ) + 0 & " budgeted entities are on track. Required = what each remaining month must deliver; compare it with the average so far." 
 		displayFolder: 6 Narrative\Subtitles
 		lineageTag: 94fe2b10-e5c4-541f-bda8-4436b2b03f1c
-
-	/// Dynamic visual title: updates with the period, currency and selection.
-	measure 'VT RF Method' = "Method, assumptions and trade-offs"
-		displayFolder: 6 Narrative\Visual titles
-		lineageTag: 4f86238d-e447-54ff-8dcd-3501e702914b
-
-	/// Insight subtitle: one sentence computed from the data behind the visual; rewrites itself with every filter.
-	measure 'Sub RF Method' = "How the forecast is built and where it can mislead."
-		displayFolder: 6 Narrative\Subtitles
-		lineageTag: 3c761f4b-237b-5338-afd6-9b8c070041f5
 
 	/// Footer of the RF page: sources, exchange-rate policy, close month and page-specific caveats.
 	measure 'Footer RF' = "Source: AdventureWorksDW (MIT), re-dated; FY2026-28 budgets synthetic · FX Bank of Canada: P&L monthly avg, BS month end, budget prior-FY avg · Closed " & FORMAT ( [As Of Month], "mmm yyyy" ) & " · Layout after the Goodly Budget vs Actual; forecast = actual + remaining budget"
@@ -3877,6 +3853,124 @@ table _Measures
 		formatString: #,0;(#,0);-
 		displayFolder: 4 Balance Sheet KPIs\Cash flow
 		lineageTag: 40b58bb9-8d5d-5468-9dd5-c7ea135f59ae
+
+	/// Full-year forecast of the method in context (default: actual + remaining budget) at the Rolling Forecast cut-off, for the selected metric.
+	measure 'FC Forecast' =
+			VAR cut = [RF Cutoff] VAR fy = ( YEAR ( cut ) + IF ( MONTH ( cut ) >= 4, 1, 0 ) )
+			VAR k = [RF Months Elapsed] VAR method = SELECTEDVALUE ( 'Forecast Method'[MethodKey], 2 )
+			VAR t = ADDCOLUMNS ( ADDCOLUMNS ( CROSSJOIN ( VALUES ( Entity[EntityKey] ), SELECTCOLUMNS ( GENERATESERIES ( 1, 12, 1 ), "@m", [Value] ) ), "@d", DATE ( fy - 1, 3 + [@m], 1 ) ),
+			        "@a", VAR d = [@d] RETURN CALCULATE ( [Metric Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = d ),
+			        "@b", VAR d = [@d] RETURN CALCULATE ( [Metric Budget (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = d ),
+			        "@p", VAR d = EDATE ( [@d], -12 ) RETURN CALCULATE ( [Metric Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = d ) )
+			RETURN SUMX ( DISTINCT ( SELECTCOLUMNS ( t, "@ent", Entity[EntityKey] ) ), VAR e = [@ent] VAR te = FILTER ( t, Entity[EntityKey] = e )
+			        VAR ak = SUMX ( FILTER ( te, [@m] <= k ), [@a] ) VAR bk = SUMX ( FILTER ( te, [@m] <= k ), [@b] ) VAR pk = SUMX ( FILTER ( te, [@m] <= k ), [@p] )
+			        VAR br = SUMX ( FILTER ( te, [@m] > k ), [@b] ) VAR pr = SUMX ( FILTER ( te, [@m] > k ), [@p] ) VAR avgRest = DIVIDE ( ak, k ) * ( 12 - k )
+			        RETURN SWITCH ( method,
+			            1, bk + br,
+			            2, ak + br,
+			            3, IF ( ak * bk > 0, ak + br * DIVIDE ( ak, bk ), ak + avgRest ),
+			            4, IF ( ak * pk > 0 && pr <> 0, ak + pr * DIVIDE ( ak, pk ), ak + avgRest ),
+			            5, ak + avgRest ) )
+		formatString: #,0;(#,0);-
+		displayFolder: 14 Rolling Forecast
+		lineageTag: 203f8802-0ef5-5114-ad9b-ff454a6566d2
+
+	/// Method forecast minus the full-year budget (positive = above target, also for costs stored negative).
+	measure 'FC Gap to Target' = [FC Forecast] - [RF Target]
+		formatString: #,0;(#,0);-
+		displayFolder: 14 Rolling Forecast
+		lineageTag: df5ae3b5-04d8-5e00-a884-9b4dbd90c742
+
+	/// Backtest: mean absolute % error of the method's full-year forecast over the 11 month-end cut-offs of the previous fiscal year, against that year's actual. Lower is better.
+	measure 'FC Backtest MAPE' =
+			VAR cut = [RF Cutoff] VAR fy = ( YEAR ( cut ) + IF ( MONTH ( cut ) >= 4, 1, 0 ) ) - 1      -- backtest year: the last complete fiscal year before the cut-off's year
+			VAR method = SELECTEDVALUE ( 'Forecast Method'[MethodKey] )
+			VAR t = ADDCOLUMNS ( ADDCOLUMNS ( CROSSJOIN ( VALUES ( Entity[EntityKey] ), SELECTCOLUMNS ( GENERATESERIES ( 1, 12, 1 ), "@m", [Value] ) ), "@d", DATE ( fy - 1, 3 + [@m], 1 ) ),
+			        "@a", VAR d = [@d] RETURN CALCULATE ( [Metric Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = d ),
+			        "@b", VAR d = [@d] RETURN CALCULATE ( [Metric Budget (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = d ),
+			        "@p", VAR d = EDATE ( [@d], -12 ) RETURN CALCULATE ( [Metric Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = d ) )
+			VAR actualFY = SUMX ( t, [@a] )
+			VAR errs = ADDCOLUMNS ( SELECTCOLUMNS ( GENERATESERIES ( 1, 11, 1 ), "@k", [Value] ), "@e", VAR k = [@k] VAR f = SUMX ( DISTINCT ( SELECTCOLUMNS ( t, "@ent", Entity[EntityKey] ) ), VAR e = [@ent] VAR te = FILTER ( t, Entity[EntityKey] = e )
+			            VAR ak = SUMX ( FILTER ( te, [@m] <= k ), [@a] ) VAR bk = SUMX ( FILTER ( te, [@m] <= k ), [@b] ) VAR pk = SUMX ( FILTER ( te, [@m] <= k ), [@p] )
+			            VAR br = SUMX ( FILTER ( te, [@m] > k ), [@b] ) VAR pr = SUMX ( FILTER ( te, [@m] > k ), [@p] ) VAR avgRest = DIVIDE ( ak, k ) * ( 12 - k )
+			            RETURN SWITCH ( method,
+			                1, bk + br,
+			                2, ak + br,
+			                3, IF ( ak * bk > 0, ak + br * DIVIDE ( ak, bk ), ak + avgRest ),
+			                4, IF ( ak * pk > 0 && pr <> 0, ak + pr * DIVIDE ( ak, pk ), ak + avgRest ),
+			                5, ak + avgRest ) )
+			    RETURN DIVIDE ( f - actualFY, ABS ( actualFY ) ) )
+			RETURN IF ( NOT ISBLANK ( method ) && NOT ISBLANK ( actualFY ), AVERAGEX ( errs, ABS ( [@e] ) ) )
+		formatString: 0.0%;-0.0%;-
+		displayFolder: 14 Rolling Forecast
+		lineageTag: 07d7a56b-db06-56b3-b7ab-263b58ef03dc
+
+	/// Backtest: mean signed % error of the method (negative = its forecasts were too low, positive = too high).
+	measure 'FC Backtest Bias' =
+			VAR cut = [RF Cutoff] VAR fy = ( YEAR ( cut ) + IF ( MONTH ( cut ) >= 4, 1, 0 ) ) - 1      -- backtest year: the last complete fiscal year before the cut-off's year
+			VAR method = SELECTEDVALUE ( 'Forecast Method'[MethodKey] )
+			VAR t = ADDCOLUMNS ( ADDCOLUMNS ( CROSSJOIN ( VALUES ( Entity[EntityKey] ), SELECTCOLUMNS ( GENERATESERIES ( 1, 12, 1 ), "@m", [Value] ) ), "@d", DATE ( fy - 1, 3 + [@m], 1 ) ),
+			        "@a", VAR d = [@d] RETURN CALCULATE ( [Metric Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = d ),
+			        "@b", VAR d = [@d] RETURN CALCULATE ( [Metric Budget (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = d ),
+			        "@p", VAR d = EDATE ( [@d], -12 ) RETURN CALCULATE ( [Metric Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = d ) )
+			VAR actualFY = SUMX ( t, [@a] )
+			VAR errs = ADDCOLUMNS ( SELECTCOLUMNS ( GENERATESERIES ( 1, 11, 1 ), "@k", [Value] ), "@e", VAR k = [@k] VAR f = SUMX ( DISTINCT ( SELECTCOLUMNS ( t, "@ent", Entity[EntityKey] ) ), VAR e = [@ent] VAR te = FILTER ( t, Entity[EntityKey] = e )
+			            VAR ak = SUMX ( FILTER ( te, [@m] <= k ), [@a] ) VAR bk = SUMX ( FILTER ( te, [@m] <= k ), [@b] ) VAR pk = SUMX ( FILTER ( te, [@m] <= k ), [@p] )
+			            VAR br = SUMX ( FILTER ( te, [@m] > k ), [@b] ) VAR pr = SUMX ( FILTER ( te, [@m] > k ), [@p] ) VAR avgRest = DIVIDE ( ak, k ) * ( 12 - k )
+			            RETURN SWITCH ( method,
+			                1, bk + br,
+			                2, ak + br,
+			                3, IF ( ak * bk > 0, ak + br * DIVIDE ( ak, bk ), ak + avgRest ),
+			                4, IF ( ak * pk > 0 && pr <> 0, ak + pr * DIVIDE ( ak, pk ), ak + avgRest ),
+			                5, ak + avgRest ) )
+			    RETURN DIVIDE ( f - actualFY, ABS ( actualFY ) ) )
+			RETURN IF ( NOT ISBLANK ( method ) && NOT ISBLANK ( actualFY ), AVERAGEX ( errs, [@e] ) )
+		formatString: +0.0%;-0.0%;-
+		displayFolder: 14 Rolling Forecast
+		lineageTag: 17ef3e09-95ac-5ff6-bfcd-56ad7f06fdcc
+
+	/// The method with the lowest backtest MAPE (ties: the simpler method).
+	measure 'FC Best Method Key' =
+			VAR t = ADDCOLUMNS ( ALL ( 'Forecast Method'[MethodKey], 'Forecast Method'[Method] ), "@e", [FC Backtest MAPE] )
+			RETURN MAXX ( TOPN ( 1, FILTER ( t, NOT ISBLANK ( [@e] ) ), [@e], ASC, 'Forecast Method'[MethodKey], ASC ), 'Forecast Method'[MethodKey] )
+		formatString: 0
+		displayFolder: 14 Rolling Forecast
+		lineageTag: 33a6dbc8-53fb-5070-beeb-2ba0489e1046
+
+	/// Reforecast: the full-year forecast of the method with the lowest backtest error.
+	measure 'FC Recommended Forecast' = VAR k = [FC Best Method Key] RETURN CALCULATE ( [FC Forecast], 'Forecast Method'[MethodKey] = k )
+		formatString: #,0;(#,0);-
+		displayFolder: 14 Rolling Forecast
+		lineageTag: 1a6f01c8-86b5-52c3-a3db-12c174bc4847
+
+	/// Card text: which method the reforecast uses, its backtest error and the gap to target.
+	measure 'FC Recommended Text' =
+			VAR k = [FC Best Method Key]
+			VAR nm = LOOKUPVALUE ( 'Forecast Method'[Method], 'Forecast Method'[MethodKey], k )
+			VAR e = CALCULATE ( [FC Backtest MAPE], 'Forecast Method'[MethodKey] = k )
+			RETURN IF ( NOT ISBLANK ( k ), nm & " · backtest error " & FORMAT ( e, "0.0%" ) & " · " & ( VAR _x = [FC Recommended Forecast] - [RF Target] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M;$0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K;$0\K" ), FORMAT ( _x, "+$#,0;-$#,0;$0" ) ) ) ) & " vs target" )
+		displayFolder: 11 KPI Cards
+		lineageTag: d613b493-2ce1-5fa3-8f7d-d3b0ed3dd423
+
+	/// Green when the recommended reforecast reaches the target, red when it falls short.
+	measure 'FC Recommended Color' = VAR g = [FC Recommended Forecast] - [RF Target] RETURN IF ( ISBLANK ( [RF Target] ), [Col Muted], IF ( g >= 0, [Col Good], [Col Bad] ) )
+		displayFolder: 8 Formatting
+		lineageTag: 62c293ec-a314-54ef-827a-213c7498deb3
+
+	/// Method table: the recommended method (lowest backtest error) in green.
+	measure 'FC Row Font Color' = IF ( SELECTEDVALUE ( 'Forecast Method'[MethodKey] ) = [FC Best Method Key], [Col Good], [Col Text] )
+		displayFolder: 8 Formatting
+		lineageTag: bc7eaffe-0d5b-54bf-8502-b0c833bfeeee
+
+	/// Title of the forecast-method table: the backtest year.
+	measure 'VT FC Methods' = "Which forecast to trust? Five methods, backtested on " & "FY" & ( ( YEAR ( [RF Cutoff] ) + IF ( MONTH ( [RF Cutoff] ) >= 4, 1, 0 ) ) - 1 )
+		displayFolder: 6 Narrative\Visual titles
+		lineageTag: 31b987e1-3db4-5aeb-8bfe-d213edff9d10
+
+	/// Subtitle of the forecast-method table: how the backtest works.
+	measure 'Sub FC Methods' = "Each method replayed at the 11 month-ends of the backtest year and scored against its actual. MAPE = mean absolute % error; bias < 0 = too low. Green = lowest error."
+		displayFolder: 6 Narrative\Subtitles
+		lineageTag: 1f785380-7d29-5d47-824a-c4b474cca97c
 
 	/// Empty column: a table needs one column to exist.
 	column Placeholder

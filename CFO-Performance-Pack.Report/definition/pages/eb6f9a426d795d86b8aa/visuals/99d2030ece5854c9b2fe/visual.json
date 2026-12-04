@@ -1,6 +1,6 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
-  "name": "61e6ed9acb665b35b532",
+  "name": "99d2030ece5854c9b2fe",
   "position": {
     "x": 935.1,
     "y": 455.7,
@@ -20,30 +20,75 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Story"
+                      "Entity": "Forecast Method"
                     }
                   },
-                  "Property": "Section"
+                  "Property": "Method"
                 }
               },
-              "queryRef": "Story.Section",
-              "nativeQueryRef": "Section",
-              "displayName": "Topic"
+              "queryRef": "Forecast Method.Method",
+              "nativeQueryRef": "Method",
+              "displayName": "Method"
             },
             {
               "field": {
-                "Column": {
+                "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Story"
+                      "Entity": "_Measures"
                     }
                   },
-                  "Property": "Text"
+                  "Property": "FC Forecast"
                 }
               },
-              "queryRef": "Story.Text",
-              "nativeQueryRef": "Text",
-              "displayName": "Note"
+              "queryRef": "_Measures.FC Forecast",
+              "nativeQueryRef": "FC Forecast",
+              "displayName": "FY forecast"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "FC Gap to Target"
+                }
+              },
+              "queryRef": "_Measures.FC Gap to Target",
+              "nativeQueryRef": "FC Gap to Target",
+              "displayName": "vs target"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "FC Backtest MAPE"
+                }
+              },
+              "queryRef": "_Measures.FC Backtest MAPE",
+              "nativeQueryRef": "FC Backtest MAPE",
+              "displayName": "Backtest error"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "FC Backtest Bias"
+                }
+              },
+              "queryRef": "_Measures.FC Backtest Bias",
+              "nativeQueryRef": "FC Backtest Bias",
+              "displayName": "Bias"
             }
           ]
         }
@@ -55,10 +100,10 @@
               "Column": {
                 "Expression": {
                   "SourceRef": {
-                    "Entity": "Story"
+                    "Entity": "Forecast Method"
                   }
                 },
-                "Property": "Section"
+                "Property": "Method"
               }
             },
             "direction": "Ascending"
@@ -81,10 +126,56 @@
             "wordWrap": {
               "expr": {
                 "Literal": {
-                  "Value": "true"
+                  "Value": "false"
                 }
               }
             }
+          }
+        },
+        {
+          "properties": {
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "_Measures"
+                        }
+                      },
+                      "Property": "FC Row Font Color"
+                    }
+                  }
+                }
+              }
+            },
+            "backColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "_Measures"
+                        }
+                      },
+                      "Property": "Col Panel"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "data": [
+              {
+                "dataViewWildcard": {
+                  "matchingOption": 1
+                }
+              }
+            ],
+            "metadata": "Forecast Method.Method"
           }
         },
         {
@@ -130,7 +221,7 @@
                 }
               }
             ],
-            "metadata": "Story.Section"
+            "metadata": "_Measures.FC Forecast"
           }
         },
         {
@@ -176,7 +267,99 @@
                 }
               }
             ],
-            "metadata": "Story.Text"
+            "metadata": "_Measures.FC Gap to Target"
+          }
+        },
+        {
+          "properties": {
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "_Measures"
+                        }
+                      },
+                      "Property": "FC Row Font Color"
+                    }
+                  }
+                }
+              }
+            },
+            "backColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "_Measures"
+                        }
+                      },
+                      "Property": "Col Panel"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "data": [
+              {
+                "dataViewWildcard": {
+                  "matchingOption": 1
+                }
+              }
+            ],
+            "metadata": "_Measures.FC Backtest MAPE"
+          }
+        },
+        {
+          "properties": {
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "_Measures"
+                        }
+                      },
+                      "Property": "Col Text"
+                    }
+                  }
+                }
+              }
+            },
+            "backColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "_Measures"
+                        }
+                      },
+                      "Property": "Col Panel"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "data": [
+              {
+                "dataViewWildcard": {
+                  "matchingOption": 1
+                }
+              }
+            ],
+            "metadata": "_Measures.FC Backtest Bias"
           }
         }
       ],
@@ -241,7 +424,7 @@
             "rowPadding": {
               "expr": {
                 "Literal": {
-                  "Value": "3D"
+                  "Value": "2D"
                 }
               }
             },
@@ -290,27 +473,13 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "96D"
+                  "Value": "132D"
                 }
               }
             }
           },
           "selector": {
-            "metadata": "Story.Section"
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Literal": {
-                  "Value": "192.94871794871796D"
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "Story.Text"
+            "metadata": "Forecast Method.Method"
           }
         }
       ]
@@ -334,7 +503,7 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "VT RF Method"
+                  "Property": "VT FC Methods"
                 }
               }
             },
@@ -389,7 +558,7 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Sub RF Method"
+                  "Property": "Sub FC Methods"
                 }
               }
             },
@@ -502,7 +671,7 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "VT RF Method"
+                  "Property": "VT FC Methods"
                 }
               }
             }
@@ -511,63 +680,5 @@
       ]
     },
     "drillFilterOtherVisuals": true
-  },
-  "filterConfig": {
-    "filters": [
-      {
-        "name": "7185133a9d425251a3d2",
-        "field": {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "Story"
-              }
-            },
-            "Property": "Page"
-          }
-        },
-        "type": "Categorical",
-        "filter": {
-          "Version": 2,
-          "From": [
-            {
-              "Name": "t",
-              "Entity": "Story",
-              "Type": 0
-            }
-          ],
-          "Where": [
-            {
-              "Condition": {
-                "In": {
-                  "Expressions": [
-                    {
-                      "Column": {
-                        "Expression": {
-                          "SourceRef": {
-                            "Source": "t"
-                          }
-                        },
-                        "Property": "Page"
-                      }
-                    }
-                  ],
-                  "Values": [
-                    [
-                      {
-                        "Literal": {
-                          "Value": "'RF Method'"
-                        }
-                      }
-                    ]
-                  ]
-                }
-              }
-            }
-          ]
-        },
-        "howCreated": "User"
-      }
-    ]
   }
 }
