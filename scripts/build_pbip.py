@@ -410,13 +410,15 @@ def dropdown_title(doc, sidebar):
 #   Month:      on the rolling forecast the page's own "Actuals until" does that job.
 #   Data Quality, Data Dictionary, Notes describe the load and the model: no business filters.
 _BASE = ('s_fy', 's_m', 's_p', 's_c', 's_r', 's_e')
-SIDEBAR = {'BvA': _BASE + ('s_d',), 'BS': ('s_fy', 's_m', 's_c', 's_r', 's_e'), 'CF': ('s_fy', 's_m', 's_c', 's_r', 's_e'), 'RF': ('s_fy', 's_c', 's_r', 's_e'), 'DQ': (), 'DD': (), 'Notes': ()}
+SIDEBAR = {'GL': (), 'TT': (), 'BvA': _BASE + ('s_d',), 'BS': ('s_fy', 's_m', 's_c', 's_r', 's_e'), 'CF': ('s_fy', 's_m', 's_c', 's_r', 's_e'), 'RF': ('s_fy', 's_c', 's_r', 's_e'), 'DQ': (), 'DD': (), 'Notes': ()}
 CHIP_OF = {'Period': 's_m', 'Currency': 's_c', 'Region': 's_r', 'Entity': 's_e', 'Department': 's_d'}
 
 
 class Page:
-    def __init__(self, pid, display, key, hidden=False):
+    def __init__(self, pid, display, key, hidden=False, ptype=None, size=None, drill_fields=None):
+        """ptype: None, 'Drillthrough' or 'Tooltip'. drill_fields: [(table, column)] that the drillthrough page accepts."""
         self.pid, self.display, self.key, self.visuals, self.z, self.hidden = pid, display, key, [], 0, hidden
+        self.ptype, self.size, self.drill_fields = ptype, size, drill_fields or []
 
     def add(self, key, vtype, x, y, w, h, roles=None, objects=None, title=None, sort=None, filters=None,
             background=True, container=None, subtitle=None, content=True, header=True, title_colour='Title'):
@@ -860,7 +862,7 @@ class Page:
         return self.add(key, 'clusteredBarChart', x, y, w, h, roles={'Category': [category], 'Y': [value]}, objects=obj, title=title,
                         subtitle=subtitle, sort=[(value, 'Descending' if sort_desc else 'Ascending')])
 
-    def statement(self, key, x, y, w, h, statement, cols, var_colours, title, subtitle):
+    def statement(self, key, x, y, w, h, statement, cols, var_colours, title, subtitle, tooltip_page=None):
         fields = ['Report Line[LineName]'] + [m for m, _ in cols]
         obj = self.table_objects(fields, size=9)
         # row shading for subtotals/totals on every column (Goodly template look), conditional text colour for variances
@@ -871,15 +873,29 @@ class Page:
             vals.append({'properties': {'backColor': mcolor('Line Row Background'), 'fontColor': mcolor(cmap.get(f, 'Col Text'))}, 'selector': wildcard(r)})
         obj['values'] = vals
         obj['columnWidth'] = [{'properties': {'value': L(190)}, 'selector': {'metadata': 'Report Line.LineName'}}]
-        return self.add(key, 'tableEx', x, y, w, h, roles={'Values': [('Report Line[LineName]', 'Line')] + cols},
-                        objects=obj, title=title, subtitle=subtitle, sort=[('Report Line[LineName]', 'Ascending')],
-                        filters=[cat_filter(hexid(self.pid, key, 'f'), 'Report Line', 'Statement', [statement])])
+        vid = self.add(key, 'tableEx', x, y, w, h, roles={'Values': [('Report Line[LineName]', 'Line')] + cols},
+                       objects=obj, title=title, subtitle=subtitle, sort=[('Report Line[LineName]', 'Ascending')],
+                       filters=[cat_filter(hexid(self.pid, key, 'f'), 'Report Line', 'Statement', [statement])])
+        if tooltip_page:   # hover a line: report-page tooltip instead of the default one
+            self.visuals[-1]['visual']['visualContainerObjects']['visualTooltip'] = [
+                {'properties': {'show': L(True), 'type': L('ReportPage'), 'section': L(tooltip_page)}}]
+        return vid
 
     def write(self, order_index):
         self.flush_tiles()
         pdir = os.path.join(RP, 'definition', 'pages', self.pid)
-        page = {'$schema': PAGE_SCHEMA, 'name': self.pid, 'displayName': self.display, 'displayOption': 'FitToPage', 'height': H, 'width': W,
-                'objects': {'background': [{'properties': {'transparency': L(100)}}]}}
+        w, h = self.size or (W, H)
+        page = {'$schema': PAGE_SCHEMA, 'name': self.pid, 'displayName': self.display, 'displayOption': 'ActualSize' if self.ptype == 'Tooltip' else 'FitToPage',
+                'height': h, 'width': w, 'objects': {'background': [{'properties': {'transparency': L(100)}}]}}
+        if self.ptype:
+            page['type'] = self.ptype
+            binding = {'name': hexid(self.pid, 'binding'), 'type': self.ptype}
+            if self.drill_fields:
+                flt = [{'name': hexid(self.pid, 'drill', t, c), 'field': cfield(t, c), 'type': 'Categorical', 'howCreated': 'Drillthrough'} for t, c in self.drill_fields]
+                page['filterConfig'] = {'filters': flt}
+                binding['parameters'] = [{'name': hexid(self.pid, 'param', t, c), 'boundFilter': f['name'], 'fieldExpr': cfield(t, c)}
+                                         for (t, c), f in zip(self.drill_fields, flt)]
+            page['pageBinding'] = binding
         if self.hidden:   # reachable in Desktop and through navigation, not shown as a tab to report readers
             page['visibility'] = 'HiddenInViewMode'
         write(os.path.join(pdir, 'page.json'), json.dumps(page, indent=2))
@@ -1012,7 +1028,7 @@ def page_income():
             ('Line Budget FY', 'FY budget')]
     p.statement('pl', 16, 74, 900, 630, 'Income Statement', cols,
                 [('Line Var vs Budget', 'Line Var Color'), ('Line Var % vs Budget', 'Line Var Color'), ('Line Growth %', 'Line Growth Color')],
-                '=VT PL', 'Sub PL')
+                '=VT PL', 'Sub PL', tooltip_page=TT_LINE)
     tiles = [('Gross Profit Margin %', 'Gross margin', 'Gross Margin Text', 'Gross Margin Var Color'),
              ('EBITDA Margin %', 'EBITDA margin', 'EBITDA Margin Text', 'EBITDA Margin Var Color'),
              ('OpEx % of Revenue', 'Opex % of revenue', 'OpEx Ratio Text', 'OpEx Ratio Var Color'),
@@ -1086,6 +1102,41 @@ def page_cashflow():
           roles={'Values': [('WC Bridge[Item]', 'Balance'), ('WC Days Year End', 'Days at year end'), ('WC Days Now', 'Days now'),
                             ('WC Activity Effect', 'Activity effect'), ('WC Days Effect', 'Days effect'), ('WC Bridge Value', 'Cash effect')]},
           objects=p.table_objects(dfields, size=9), title='=VT WC Drivers', subtitle='Sub WC Drivers', sort=[('WC Bridge[Item]', 'Ascending')])
+    return p
+
+
+TT_LINE, GL_PAGE = hexid('page', 'tt_line'), hexid('page', 'gl')
+
+
+def page_gl():
+    """Drillthrough target (improvement #6): the ledger rows behind a statement line or an entity, with local currency, rate and
+    source file. Reached by right-click > Drill through > Ledger detail on any visual that shows a line or an entity."""
+    p = Page(GL_PAGE, 'D1 · Ledger detail', 'GL', hidden=True, ptype='Drillthrough',
+             drill_fields=[('Report Line', 'LineName'), ('Entity', 'EntityName')])
+    p.chrome('PT GL', 'PS GL')
+    p.button('back', 16, 74, 120, 26, '\u2190  Back', 'Back', tooltip='Return to the page you came from', inset=False, content=True)
+    fields = ['GL[Month]', 'Entity[EntityName]', 'Account[AccountCode]', 'Account[AccountName]', 'Department[DepartmentName]', 'GL[CurrencyCode]',
+              'Drill Amount LC', 'Drill Rate', 'Drill Amount', 'GL[SourceFile]']
+    heads = ['Month', 'Entity', 'Account', 'Account name', 'Department', 'Ccy', 'Local amount', 'Rate to CAD', 'Amount', 'Source file']
+    obj = p.table_objects(fields, size=8.5)
+    obj['total'] = [{'properties': {'totals': L(True)}}]
+    p.add('rows', 'tableEx', 16, 108, 1248, 596, roles={'Values': list(zip(fields, heads))}, objects=obj, title='=VT GL Rows', subtitle='Sub GL Rows',
+          sort=[('GL[Month]', 'Ascending')], filters=[cat_filter(hexid(GL_PAGE, 'rows', 'f'), 'GL', 'Scenario', ['Actual'])])
+    return p
+
+
+def page_tt_line():
+    """Report-page tooltip (improvement #6): hovering a P&L line shows its actual and budget by entity."""
+    p = Page(TT_LINE, 'T1 · Line tooltip', 'TT', hidden=True, ptype='Tooltip', size=(320, 240))
+    p.rect('bg', 0, 0, 320, 240, 'Panel')
+    p.textline('title', 0, 4, 320, 22, 'TT Line Title', 9.5, 'Title', bold=True)
+    p.textline('summary', 0, 26, 320, 18, 'TT Line Summary', 8, 'Muted')
+    obj = p.axes({'dataPoint': [{'properties': {'fill': solid(SERIES['actual'])}, 'selector': {'metadata': '_Measures.Line Actual'}},
+                                {'properties': {'fill': solid(SERIES['budget'])}, 'selector': {'metadata': '_Measures.Line Budget'}}]})
+    p.add('by_entity', 'clusteredBarChart', 4, 46, 312, 172, roles={'Category': ['Entity[EntityName]'], 'Y': [('Line Actual', 'Actual'), ('Line Budget', 'Budget')]},
+          objects=obj, background=False, header=False, content=False, sort=[('Line Actual', 'Descending')],
+          filters=[cat_filter(hexid(TT_LINE, 'by_entity', 'f'), 'Entity', 'Has Postings', ['true'])])
+    p.textline('hint', 0, 220, 320, 18, 'TT Line Hint', 7, 'Muted')
     return p
 
 
@@ -1354,7 +1405,7 @@ def build_report():
     write(os.path.join(rdir, 'report.json'), json.dumps(rep, indent=2))
     write(os.path.join(RP, 'StaticResources', 'RegisteredResources', THEME_NAME), json.dumps(theme(), indent=2))
     pages = [page_overview(), page_executive(), page_bva(), page_income(), page_balance(), page_cashflow(), page_dq(), page_dictionary(), page_notes(),
-             page_sankey(), page_isx(), page_rf()]
+             page_sankey(), page_isx(), page_rf(), page_gl(), page_tt_line()]
     for i, pg in enumerate(pages):
         pg.write(i)
     prune(pages)

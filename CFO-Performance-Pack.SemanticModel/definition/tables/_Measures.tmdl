@@ -3972,6 +3972,81 @@ table _Measures
 		displayFolder: 6 Narrative\Subtitles
 		lineageTag: 1f785380-7d29-5d47-824a-c4b474cca97c
 
+	/// Ledger detail: the statement line's amount (period actual for P&L lines, month-end balance for balance-sheet lines) in the reporting currency. Without a line in context: net income.
+	measure 'Drill Amount' =
+			VAR picked = VALUES ( 'Report Line'[LineKey] )
+			VAR lines = FILTER ( ALL ( 'Report Line'[LineKey] ), IF ( ISFILTERED ( 'Report Line' ), 'Report Line'[LineKey] IN picked, 'Report Line'[LineKey] = 20 ) )
+			VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), TREATAS ( lines, 'Report Line Map'[LineKey] ) )
+			VAR isBS = ISFILTERED ( 'Report Line' ) && SELECTEDVALUE ( 'Report Line'[Statement] ) = "Balance Sheet"
+			RETURN CALCULATE ( IF ( isBS, [Closing Balance], [Actual (Period)] ), TREATAS ( accts, Account[AccountKey] ) )
+		formatString: #,0;(#,0);-
+		displayFolder: 12 Drillthrough
+		lineageTag: 3b1581d4-3a80-5ecd-96c5-e75b88a0c2b3
+
+	/// Ledger detail: the row's amount in the entity's local currency, as booked (blank on totals, which mix currencies).
+	measure 'Drill Amount LC' =
+			IF ( NOT ISBLANK ( [Drill Amount] ) && HASONEVALUE ( GL[Month] ) && HASONEVALUE ( Account[AccountKey] ) && HASONEVALUE ( GL[CurrencyCode] ),
+			    CALCULATE ( SUM ( GL[AmountLC] ), GL[Scenario] = "Actual", REMOVEFILTERS ( 'Date' ) ) )
+		formatString: #,0;(#,0);-
+		displayFolder: 12 Drillthrough
+		lineageTag: b1b2947f-d3c3-582b-a731-9c53dd54f849
+
+	/// Ledger detail: the exchange rate to CAD applied to the row (Bank of Canada; P&L monthly average, balance sheet month end).
+	measure 'Drill Rate' =
+			IF ( NOT ISBLANK ( [Drill Amount] ) && HASONEVALUE ( GL[Month] ) && HASONEVALUE ( Account[AccountKey] ),
+			    CALCULATE ( MAX ( GL[Rate to CAD] ), GL[Scenario] = "Actual", REMOVEFILTERS ( 'Date' ) ) )
+		formatString: 0.0000
+		displayFolder: 12 Drillthrough
+		lineageTag: df9e09fb-73d1-59c5-80f2-20bf5c138b5f
+
+	/// Ledger detail: number of ledger rows behind the amount.
+	measure 'Drill Rows' =
+			COUNTROWS ( FILTER ( CALCULATETABLE ( SUMMARIZE ( GL, GL[Month], GL[EntityKey], GL[AccountKey], GL[DepartmentKey], GL[SourceFile] ), GL[Scenario] = "Actual", REMOVEFILTERS ( 'Date' ) ),
+			    NOT ISBLANK ( [Drill Amount] ) ) )
+		formatString: #,0
+		displayFolder: 12 Drillthrough
+		lineageTag: 6fc6c73a-35ca-580d-9b04-c67ddcb66605
+
+	/// Page title of the ledger-detail drillthrough: line, entity and period.
+	measure 'PT GL' = "Ledger detail · " & IF ( ISFILTERED ( 'Report Line' ), CONCATENATEX ( VALUES ( 'Report Line'[LineName] ), 'Report Line'[LineName], ", " ), "Net income (all P&L accounts)" ) & " · " & [Ctx Entity] & " · " & IF ( ISFILTERED ( 'Report Line' ) && SELECTEDVALUE ( 'Report Line'[Statement] ) = "Balance Sheet", "as at " & FORMAT ( [Selected Month], "mmm yyyy" ), [Ctx Period] )
+		displayFolder: 6 Narrative\Page headers
+		lineageTag: 7f2c2be5-7e39-5165-b514-17929dbb5ed7
+
+	/// Page subtitle of the ledger-detail drillthrough: row count and total.
+	measure 'PS GL' = [Drill Rows] & " ledger rows · total " & ( VAR _x = [Drill Amount] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " · ties to the statement line; each row names its source file"
+		displayFolder: 6 Narrative\Page headers
+		lineageTag: 3313dfaa-8e4f-57f4-9468-37099b2086c2
+
+	/// Source note of the ledger-detail drillthrough page.
+	measure 'Footer GL' = "Reached by right-click > Drill through on a statement line or an entity · Actual scenario · amounts in the reporting currency at the rates shown · Closed " & FORMAT ( [As Of Month], "mmm yyyy" )
+		displayFolder: 10 Layout
+		lineageTag: 0136f896-1fe2-54e2-8622-e761f24d84be
+
+	/// Title of the ledger-detail table.
+	measure 'VT GL Rows' = "Ledger rows behind the number"
+		displayFolder: 6 Narrative\Visual titles
+		lineageTag: 47069ce8-e5ef-581a-89de-5b19a387a15f
+
+	/// Subtitle of the ledger-detail table.
+	measure 'Sub GL Rows' = "Month, entity, account and department as booked; local amount x rate = reporting amount. Use Back (top left) to return."
+		displayFolder: 6 Narrative\Subtitles
+		lineageTag: 6d2fb85a-6b47-55ac-9e15-c92900d61f83
+
+	/// Tooltip title: the hovered line and the period.
+	measure 'TT Line Title' = SELECTEDVALUE ( 'Report Line'[LineName], "Line" ) & " by entity · " & [Ctx Period]
+		displayFolder: 6 Narrative
+		lineageTag: accca242-c1ec-5407-8a0e-f3ce5603535c
+
+	/// Tooltip line: actual, budget and variance of the hovered line.
+	measure 'TT Line Summary' = "Actual " & ( VAR _x = [Line Actual] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " · budget " & ( VAR _x = [Line Budget] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " · var " & IF ( ISBLANK ( [Line Var % vs Budget] ), "n.m.", FORMAT ( [Line Var % vs Budget], "+0.0%;-0.0%" ) )
+		displayFolder: 6 Narrative
+		lineageTag: 4f6b7a1f-c5a2-5cda-8c0f-c6e6f032f019
+
+	/// Tooltip hint: how to reach the ledger detail.
+	measure 'TT Line Hint' = "Right-click > Drill through > Ledger detail for the ledger rows"
+		displayFolder: 6 Narrative
+		lineageTag: 605e7941-eec5-5c1c-88c2-982a3c209eb2
+
 	/// Empty column: a table needs one column to exist.
 	column Placeholder
 		dataType: string

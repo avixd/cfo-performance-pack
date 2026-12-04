@@ -2297,3 +2297,40 @@ STORY_ROWS.append(('Notes', 21, 'Forecast accuracy', 'Five full-year forecasting
 STORY_ROWS[:] = [r for r in STORY_ROWS if r[0] != 'RF Method']
 _RETIRE_V18 = {'RF Run-Rate Color', 'RF Run-Rate Text', 'VT RF Method', 'Sub RF Method'}
 MEAS[:] = [m for m in MEAS if m['name'] not in _RETIRE_V18]
+
+
+# v19 (4 Dec 2026) improvement #6: drillthrough to the ledger and a report-page tooltip.
+# Right-click a statement line or an entity -> Drill through -> Ledger detail: the ledger rows behind the number, with local
+# currency, rate and source file. The total ties to the statement line. Without a line in context it shows net income.
+DRF = '12 Drillthrough'
+_DRILL = """VAR picked = VALUES ( 'Report Line'[LineKey] )
+VAR lines = FILTER ( ALL ( 'Report Line'[LineKey] ), IF ( ISFILTERED ( 'Report Line' ), 'Report Line'[LineKey] IN picked, 'Report Line'[LineKey] = 20 ) )
+VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), TREATAS ( lines, 'Report Line Map'[LineKey] ) )
+VAR isBS = ISFILTERED ( 'Report Line' ) && SELECTEDVALUE ( 'Report Line'[Statement] ) = "Balance Sheet"
+RETURN {body}"""
+add('Drill Amount', _DRILL.format(body="CALCULATE ( IF ( isBS, [Closing Balance], [Actual (Period)] ), TREATAS ( accts, Account[AccountKey] ) )"), DRF, F,
+    "Ledger detail: the statement line's amount (period actual for P&L lines, month-end balance for balance-sheet lines) in the reporting currency. Without a line in context: net income.")
+add('Drill Amount LC', "IF ( NOT ISBLANK ( [Drill Amount] ) && HASONEVALUE ( GL[Month] ) && HASONEVALUE ( Account[AccountKey] ) && HASONEVALUE ( GL[CurrencyCode] ),\n"
+    "    CALCULATE ( SUM ( GL[AmountLC] ), GL[Scenario] = \"Actual\", REMOVEFILTERS ( 'Date' ) ) )", DRF, F,
+    "Ledger detail: the row's amount in the entity's local currency, as booked (blank on totals, which mix currencies).")
+add('Drill Rate', "IF ( NOT ISBLANK ( [Drill Amount] ) && HASONEVALUE ( GL[Month] ) && HASONEVALUE ( Account[AccountKey] ),\n"
+    "    CALCULATE ( MAX ( GL[Rate to CAD] ), GL[Scenario] = \"Actual\", REMOVEFILTERS ( 'Date' ) ) )", DRF, '0.0000',
+    'Ledger detail: the exchange rate to CAD applied to the row (Bank of Canada; P&L monthly average, balance sheet month end).')
+add('Drill Rows', "COUNTROWS ( FILTER ( CALCULATETABLE ( SUMMARIZE ( GL, GL[Month], GL[EntityKey], GL[AccountKey], GL[DepartmentKey], GL[SourceFile] ), GL[Scenario] = \"Actual\", REMOVEFILTERS ( 'Date' ) ),\n"
+    "    NOT ISBLANK ( [Drill Amount] ) ) )", DRF, '#,0', 'Ledger detail: number of ledger rows behind the amount.')
+add('PT GL', "\"Ledger detail · \" & IF ( ISFILTERED ( 'Report Line' ), CONCATENATEX ( VALUES ( 'Report Line'[LineName] ), 'Report Line'[LineName], \", \" ), \"Net income (all P&L accounts)\" )"
+    " & \" · \" & [Ctx Entity] & \" · \" & IF ( ISFILTERED ( 'Report Line' ) && SELECTEDVALUE ( 'Report Line'[Statement] ) = \"Balance Sheet\", \"as at \" & FORMAT ( [Selected Month], \"mmm yyyy\" ), [Ctx Period] )",
+    '6 Narrative\\Page headers', None, 'Page title of the ledger-detail drillthrough: line, entity and period.')
+add('PS GL', '[Drill Rows] & " ledger rows · total " & ' + money('[Drill Amount]') + ' & " · ties to the statement line; each row names its source file"',
+    '6 Narrative\\Page headers', None, 'Page subtitle of the ledger-detail drillthrough: row count and total.')
+add('Footer GL', '"Reached by right-click > Drill through on a statement line or an entity · Actual scenario · amounts in the reporting currency at the rates shown · Closed " & FORMAT ( [As Of Month], "mmm yyyy" )',
+    '10 Layout', None, 'Source note of the ledger-detail drillthrough page.')
+add('VT GL Rows', '"Ledger rows behind the number"', VT, None, 'Title of the ledger-detail table.')
+add('Sub GL Rows', '"Month, entity, account and department as booked; local amount x rate = reporting amount. Use Back (top left) to return."', SB, None,
+    'Subtitle of the ledger-detail table.')
+# tooltip: hovering a P&L line shows which entities make up its actual and its budget
+add('TT Line Title', "SELECTEDVALUE ( 'Report Line'[LineName], \"Line\" ) & \" by entity · \" & [Ctx Period]", '6 Narrative', None, 'Tooltip title: the hovered line and the period.')
+add('TT Line Summary', '"Actual " & ' + money('[Line Actual]') + ' & " · budget " & ' + money('[Line Budget]') + ' & " · var " & IF ( ISBLANK ( [Line Var % vs Budget] ), "n.m.", FORMAT ( [Line Var % vs Budget], "+0.0%;-0.0%" ) )',
+    '6 Narrative', None, 'Tooltip line: actual, budget and variance of the hovered line.')
+add('TT Line Hint', '"Right-click > Drill through > Ledger detail for the ledger rows"', '6 Narrative', None, 'Tooltip hint: how to reach the ledger detail.')
+STORY_ROWS.append(('Notes', 22, 'Audit trail', 'Right-click a statement line or an entity > Drill through > Ledger detail: the ledger rows behind the number with local amount, rate and source file; the total ties to the statement. Hover a P&L line for its split by entity.'))

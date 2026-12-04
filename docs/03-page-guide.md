@@ -1,6 +1,6 @@
 # Page guide (one section per tab)
 
-Tab numbers match the report. Tabs 1 to 9 are visible; H1 to H3 are hidden analysis pages (visible in Power BI Desktop, hidden from report readers).
+Tab numbers match the report. Tabs 1 to 9 are visible; H1 to H3 are hidden analysis pages (visible in Power BI Desktop, hidden from report readers). D1 is a drillthrough page and T1 a tooltip page: both are reached from other pages, not from the navigation.
 Each section is written so it can be read out as a walkthrough: what the page is for, what is on it, and what to click.
 
 Every page shares one frame: sidebar (page navigator, filters, Reset all filters), header (dynamic title, one-line summary, current-filter chips, greeting, Report an issue / Request support, Light/Dark toggle, refresh stamp) and a footer with numbered notes. Filters in the sidebar apply to every page.
@@ -19,6 +19,8 @@ Every page shares one frame: sidebar (page navigator, filters, Reset all filters
 | H1 | Revenue Flow (Sankey) | Where does each dollar of revenue go? |
 | H2 | Income Statement Explorer | How does this year compare with last year, line by line? |
 | H3 | Rolling Forecast | Will we reach the target? |
+| D1 | Ledger detail (drillthrough) | Which ledger rows make up this number? |
+| T1 | Line tooltip | Which entities make up this line? |
 
 ---
 
@@ -142,3 +144,14 @@ All company data is fictitious (Microsoft's AdventureWorksDW sample, seeded synt
 **On the page.** Actuals Until and Metric selectors; four cards (rolling forecast, target, required per remaining month, and the reforecast from the method with the lowest backtest error); entity by month matrix (blue = actual, red tint = budget, Total = rolling forecast); target table per entity (gap, attainment, required vs average per month, status); forecast-method table: five methods, their full-year forecast, gap to target, backtest error (MAPE) and bias on the last complete year, with the most accurate in green.
 **Walkthrough.** 1) Move Actuals Until back to June and watch blue months turn red. 2) Compare "required per month" with "average so far". 3) Sort the table by gap to find entities that will miss. 4) Read the method table: the most accurate method on last year's data is the one to trust, and its bias says whether the plan tends to run high or low.
 **Method and limits.** See [04-methodology.md](04-methodology.md).
+
+## D1 · Ledger detail (drillthrough)
+**Purpose.** Audit trail: show the ledger rows behind any statement line or entity, so every number traces to a booked row and its source file.
+**How to reach it.** Right-click a line on the P&L, Balance Sheet or another statement table, or an entity in any table or chart, then choose **Drill through > Ledger detail**. All filters on the source page (year, month, currency, region) carry over. **Back** (top left) returns you to the source page.
+**On the page.** One row per month, entity, account and department, showing the local amount as booked, the rate to CAD, the amount in the reporting currency and the source file. The total ties to the statement line: period actual for P&L lines, month-end balance for balance-sheet lines. With only an entity in context it shows net income.
+**Key measures.** `Drill Amount`, `Drill Amount LC`, `Drill Rate`, `Drill Rows`.
+
+## T1 · Line tooltip
+**Purpose.** Hover a line on the P&L (tab 4) to see which entities make up its actual and budget, without leaving the page.
+**On the page.** The line and period, actual / budget / variance, actual vs budget by entity, and a hint to drill through for the ledger rows.
+
