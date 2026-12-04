@@ -59,6 +59,7 @@ ref table 'Display Unit'
 ref table 'Actuals Until'
 ref table 'Data Dictionary'
 ref table 'Privacy Mode'
+ref table Comparison
 ref table _Measures
 
 ref cultureInfo en-CA

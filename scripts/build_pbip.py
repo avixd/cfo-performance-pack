@@ -62,7 +62,32 @@ def expr_block(expr, indent):
     return ' =', ['\t' * indent + ln for ln in expr.split('\n')]
 
 
+def render_calc_group(t):
+    """Calculation group table (TMDL as Power BI Desktop writes it): items with ordinals, name + ordinal columns."""
+    tn, cg = t['name'], t['calc_group']
+    L = [f"/// {t['desc']}", f'table {q(tn)}', f'\tlineageTag: {tag(tn)}', '', '\tcalculationGroup', f"\t\tprecedence: {cg['precedence']}", '']
+    for i, (name, expr, fmt) in enumerate(cg['items']):
+        head, body = expr_block(expr, 4)
+        L.append(f'\t\tcalculationItem {q(name)}{head}')
+        L.extend(body)
+        if body:
+            L.append('')
+        L.append(f'\t\t\tordinal: {i}')
+        if fmt:
+            L += ['', f'\t\t\tformatStringDefinition = {fmt}']
+        L.append('')
+    (name_col, _, p1), (ord_col, _, p2) = t['cols']
+    L += [f"\t/// {p1['desc']}", f'\tcolumn {q(name_col)}', '\t\tdataType: string', f"\t\tlineageTag: {tag(tn, 'column', name_col)}",
+          '\t\tsummarizeBy: none', '\t\tsourceColumn: Name', f'\t\tsortByColumn: {q(ord_col)}', '',
+          f"\t/// {p2['desc']}", f'\tcolumn {q(ord_col)}', '\t\tdataType: int64', '\t\tisHidden', '\t\tformatString: 0',
+          f"\t\tlineageTag: {tag(tn, 'column', ord_col)}", '\t\tsummarizeBy: none', '\t\tsourceColumn: Ordinal', '',
+          f'\tpartition {q(tn)} = calculationGroup', '\t\tmode: import', '']
+    return '\n'.join(L) + '\n'
+
+
 def render_table(t):
+    if t.get('calc_group'):
+        return render_calc_group(t)
     tn = t['name']
     L = []
     if t.get('desc'):

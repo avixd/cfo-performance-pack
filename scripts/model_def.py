@@ -1797,3 +1797,82 @@ def _hoist_colours(expr, min_refs=6):
 for _m in MEAS:
     _m['expr'] = _hoist_colours(_m['expr'])
 
+
+
+# ==============================================================================================================================
+# v12 (4 Dec 2026): Comparison calculation group. Every comparison rule (budget, prior year, variance, variance %, growth %,
+# full-year budget, full-year outlook) is defined ONCE, in a calculation item, instead of once per KPI. The KPI-specific
+# measures that visuals and narrative use ("Revenue Budget", "EBITDA Growth %", ...) become one-line CALCULATE wrappers, and
+# generated combinations that nothing used are dropped.
+# How it works: calculation items transform only the measure they are applied to, not the measures nested inside it, so the
+# items that change the data (Budget, Prior Year, Budget FY, Outlook FY) are identity items and three base measures read the
+# selected item instead: [Scenario Code] (which ledger scenario [Actual] reads), [Period Code] (which window [Actual (Period)]
+# uses) and [Selected Month] (moved back 12 months for Prior Year). The arithmetic items (Var, Var %, Growth %) re-evaluate the
+# measure under two items. Verified equal to the previous per-KPI measures on the live model before this change was written.
+# ==============================================================================================================================
+CG = 'Comparison'
+def _cg(item):
+    return f'Comparison[Comparison] = "{item}"'
+_A, _B, _P = (f'CALCULATE ( SELECTEDMEASURE (), {_cg(i)} )' for i in ('Actual', 'Budget', 'Prior Year'))
+CG_ITEMS = [  # (name, expression, format-string expression or None)
+    ('Actual', 'SELECTEDMEASURE ()', None),
+    ('Budget', 'SELECTEDMEASURE ()', None),
+    ('Prior Year', 'SELECTEDMEASURE ()', None),
+    ('Var vs Budget', f'{_A} - {_B}', None),
+    ('Var % vs Budget', f'VAR a = {_A}\nVAR b = {_B}\nRETURN IF ( a * b > 0, DIVIDE ( a - b, ABS ( b ) ) )', '"0.0%;-0.0%;-"'),
+    ('Var vs PY', f'{_A} - {_P}', None),
+    ('Growth %', f'VAR a = {_A}\nVAR p = {_P}\nRETURN IF ( a * p > 0, DIVIDE ( a - p, ABS ( p ) ) )', '"0.0%;-0.0%;-"'),
+    ('Budget FY', 'SELECTEDMEASURE ()', None),
+    ('Outlook FY', 'SELECTEDMEASURE ()', None),
+]
+TABLES.insert(len(TABLES) - 1, dict(
+    name=CG, calc_group=dict(precedence=10, items=CG_ITEMS),
+    desc='Calculation group: one definition of every comparison (budget, prior year, variance, growth, full-year budget and outlook), '
+         'applied to any KPI. Data-changing items are read by [Scenario Code], [Period Code] and [Selected Month].',
+    cols=[('Comparison', 'string', {'sortBy': 'Ordinal', 'desc': 'Comparison to apply: Actual, Budget, Prior Year, variances, growth, FY budget, FY outlook.'}),
+          ('Ordinal', 'int64', {'hidden': 1, 'desc': 'Display order of the comparisons.'})]))
+DIAGRAM[CG] = (660, 1220, 200, 120)
+
+FYV = FYN('m')
+redefine('Selected Month', 'VAR picked = CALCULATE ( MAX ( \'Date\'[Month] ), ALLSELECTED ( \'Date\' ) )\nVAR asOf = [As Of Month]\n'
+         'VAR m = IF ( ISBLANK ( picked ) || picked > asOf, asOf, picked )\n'
+         f'RETURN IF ( SELECTEDVALUE ( Comparison[Comparison] ) = "Prior Year", EDATE ( m, -12 ), m )')
+add('Scenario Code', 'IF ( SELECTEDVALUE ( Comparison[Comparison] ) IN { "Budget", "Budget FY" }, "Budget", "Actual" )', '0 Base', None,
+    'Ledger scenario that [Actual] reads: Budget under the Budget and Budget FY comparisons, otherwise Actual.')
+add('Period Code', 'SWITCH ( SELECTEDVALUE ( Comparison[Comparison] ), "Budget FY", "FY", "Outlook FY", "OUTLOOK", SELECTEDVALUE ( \'Period View\'[View], "YTD" ) )',
+    '0 Base', None, 'Period window for [Actual (Period)]: the Period slicer (YTD, QTD, MTD), or FY / OUTLOOK under the full-year comparisons.')
+redefine('Actual', 'VAR s = [Scenario Code]\nRETURN CALCULATE ( [Amount], GL[Scenario] = s )')
+add('Actual FY', f"VAR m = [Selected Month] VAR fy = {FYV}\nRETURN CALCULATE ( [Actual], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy )",
+    '1 Period (fiscal)', F, 'Full fiscal year of the selected month (used by the Budget FY comparison).')
+add('Budget Rest of Year', f"VAR m = [Selected Month] VAR fy = {FYV}\nRETURN CALCULATE ( [Budget], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy && 'Date'[Month] > m )",
+    '1 Period (fiscal)', F, 'Budget for the months after the selected month in its fiscal year (the outlook assumption).')
+redefine('Actual (Period)', 'SWITCH ( [Period Code], "MTD", [Actual MTD], "QTD", [Actual QTD], "FY", [Actual FY], "OUTLOOK", [Actual YTD] + [Budget Rest of Year], [Actual YTD] )')
+via = lambda base, item: f'CALCULATE ( {base}, {_cg(item)} )'
+redefine('Budget (Period)', via('[Actual (Period)]', 'Budget')); redefine('Prior Year (Period)', via('[Actual (Period)]', 'Prior Year'))
+redefine('Budget FY', via('[Actual (Period)]', 'Budget FY')); redefine('Outlook FY', via('[Actual (Period)]', 'Outlook FY'))
+SUFFIX_ITEM = {'Budget': 'Budget', 'PY': 'Prior Year', 'Var vs Budget': 'Var vs Budget', 'Var % vs Budget': 'Var % vs Budget',
+               'Growth %': 'Growth %', 'Outlook FY': 'Outlook FY', 'Budget FY': 'Budget FY'}
+for n in KPI:
+    for suf, item in SUFFIX_ITEM.items():
+        redefine(f'{n} {suf}', via(f'[{n}]', item))
+for suf, item in {'Budget': 'Budget', 'Prior Year': 'Prior Year', 'Var vs Budget': 'Var vs Budget', 'Var % vs Budget': 'Var % vs Budget',
+                  'Var vs Prior Year': 'Var vs PY', 'Growth %': 'Growth %', 'Outlook FY': 'Outlook FY', 'Budget FY': 'Budget FY'}.items():
+    redefine(f'Line {suf}', via('[Line Actual]', item))
+for suf, item in SUFFIX_ITEM.items():
+    redefine(f'Metric {suf}', via('[Metric Actual]', item))
+
+# drop helpers the calculation group replaced, and generated combinations that no visual or measure uses (re-derived by
+# tests/test_model.py "no unused measures", so the list cannot silently go stale)
+redefine('Budget YTD', via('[Actual YTD]', 'Budget'))   # still used by the run-rate outlook
+DROPPED = ['Budget MTD', 'Budget QTD', 'Prior Year MTD', 'Prior Year QTD', 'Prior Year YTD',
+           'Line Var vs Prior Year', 'Revenue Outlook FY', 'Revenue Budget FY', 'Cost of Sales Var % vs Budget', 'Cost of Sales Growth %',
+           'Cost of Sales Outlook FY', 'Cost of Sales Budget FY', 'Gross Profit Var % vs Budget', 'Gross Profit Growth %', 'Gross Profit Outlook FY',
+           'Gross Profit Budget FY', 'Operating Expenses Var % vs Budget', 'Operating Expenses Growth %', 'Operating Expenses Outlook FY',
+           'Operating Expenses Budget FY', 'EBITDA Outlook FY', 'EBITDA Budget FY', 'EBIT Var vs Budget', 'EBIT Var % vs Budget', 'EBIT Growth %',
+           'EBIT Outlook FY', 'EBIT Budget FY', 'Net Income Margin pts vs Budget', 'Total Assets', 'Total Equity', 'DQ Unmapped Accounts With Activity',
+           'EBITDA Var % Core', 'Revenue Progress Text', 'EBITDA Progress Text', 'Net Income Progress Text', 'Metric Progress Text',
+           'Gross Margin Progress Text', 'Metric Budget FY Text', 'SVG Spark Metric Budget', 'SVG Bar Revenue', 'SVG Bar EBITDA', 'SVG Bar Net Income',
+           'SVG Bar Metric', 'DSO Change Text', 'DSO Change Color', 'EBITDA Var vs Budget (constant currency)',
+           'Budget FY',
+           'Outlook FY', 'Cost of Sales Budget', 'Operating Expenses PY', 'EBIT Budget', 'Net Income Margin %', 'Net Income Margin % Budget', 'Revenue FY Progress', 'EBITDA FY Progress', 'Net Income FY Progress', 'Metric FY Progress']
+MEAS[:] = [m for m in MEAS if m['name'] not in set(DROPPED)]

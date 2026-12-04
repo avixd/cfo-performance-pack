@@ -24,7 +24,8 @@ table _Measures
 	measure 'Selected Month' =
 			VAR picked = CALCULATE ( MAX ( 'Date'[Month] ), ALLSELECTED ( 'Date' ) )
 			VAR asOf = [As Of Month]
-			RETURN IF ( ISBLANK ( picked ) || picked > asOf, asOf, picked )
+			VAR m = IF ( ISBLANK ( picked ) || picked > asOf, asOf, picked )
+			RETURN IF ( SELECTEDVALUE ( Comparison[Comparison] ) = "Prior Year", EDATE ( m, -12 ), m )
 		formatString: mmm yyyy
 		displayFolder: 0 Base
 		lineageTag: 8f512a59-549d-527e-a031-5bd9c1089a5c
@@ -46,7 +47,9 @@ table _Measures
 		lineageTag: 43499d5c-3d1a-5fc1-9d35-123d26f2e509
 
 	/// Amount for the Actual scenario. Base of every actual measure.
-	measure Actual = CALCULATE ( [Amount], GL[Scenario] = "Actual" )
+	measure Actual =
+			VAR s = [Scenario Code]
+			RETURN CALCULATE ( [Amount], GL[Scenario] = s )
 		displayFolder: 0 Base
 		lineageTag: 7dcacfbf-8ae5-5219-a4a9-eb38942b5661
 
@@ -69,26 +72,6 @@ table _Measures
 
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
-	/// Budget for the selected month only. Ignores the date slicer except to find the selected month.
-	measure 'Budget MTD' =
-			// Date pattern: the date slicers are removed and replaced by an explicit month window built from [Selected Month], so every visual agrees on the period.
-			VAR m = [Selected Month]
-			RETURN CALCULATE ( [Budget], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = m )
-		displayFolder: 1 Period (fiscal)
-		lineageTag: 68ed2d4e-c609-5e85-96d1-f4c8a935f6b0
-
-		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
-
-	/// Actual one year earlier for the selected month only. Ignores the date slicer except to find the selected month.
-	measure 'Prior Year MTD' =
-			// Date pattern: the date slicers are removed and replaced by an explicit month window built from [Selected Month], so every visual agrees on the period.
-			VAR m = EDATE ( [Selected Month], -12 )
-			RETURN CALCULATE ( [Actual], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = m )
-		displayFolder: 1 Period (fiscal)
-		lineageTag: e4621977-ef57-51a2-aee8-bf2b6bf8cb05
-
-		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
-
 	/// Actual for the calendar quarter to the selected month. Ignores the date slicer except to find the selected month.
 	measure 'Actual QTD' =
 			// Date pattern: the date slicers are removed and replaced by an explicit month window built from [Selected Month], so every visual agrees on the period.
@@ -96,26 +79,6 @@ table _Measures
 			RETURN CALCULATE ( [Actual], REMOVEFILTERS ( 'Date' ), 'Date'[Month] >= DATE ( YEAR ( m ), INT ( ( MONTH ( m ) - 1 ) / 3 ) * 3 + 1, 1 ) && 'Date'[Month] <= m )
 		displayFolder: 1 Period (fiscal)
 		lineageTag: 2e5ce83c-5899-55d6-8452-bb5d8dc39ad9
-
-		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
-
-	/// Budget for the calendar quarter to the selected month. Ignores the date slicer except to find the selected month.
-	measure 'Budget QTD' =
-			// Date pattern: the date slicers are removed and replaced by an explicit month window built from [Selected Month], so every visual agrees on the period.
-			VAR m = [Selected Month]
-			RETURN CALCULATE ( [Budget], REMOVEFILTERS ( 'Date' ), 'Date'[Month] >= DATE ( YEAR ( m ), INT ( ( MONTH ( m ) - 1 ) / 3 ) * 3 + 1, 1 ) && 'Date'[Month] <= m )
-		displayFolder: 1 Period (fiscal)
-		lineageTag: afa7e53b-38d2-57d3-b3ae-bb4595cde189
-
-		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
-
-	/// Actual one year earlier for the calendar quarter to the selected month. Ignores the date slicer except to find the selected month.
-	measure 'Prior Year QTD' =
-			// Date pattern: the date slicers are removed and replaced by an explicit month window built from [Selected Month], so every visual agrees on the period.
-			VAR m = EDATE ( [Selected Month], -12 )
-			RETURN CALCULATE ( [Actual], REMOVEFILTERS ( 'Date' ), 'Date'[Month] >= DATE ( YEAR ( m ), INT ( ( MONTH ( m ) - 1 ) / 3 ) * 3 + 1, 1 ) && 'Date'[Month] <= m )
-		displayFolder: 1 Period (fiscal)
-		lineageTag: 49bba018-1b9f-5aba-934c-2a606b086b49
 
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
@@ -130,61 +93,28 @@ table _Measures
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// Budget for the fiscal year (from 1 April) to the selected month. Ignores the date slicer except to find the selected month.
-	measure 'Budget YTD' =
-			// Date pattern: the date slicers are removed and replaced by an explicit month window built from [Selected Month], so every visual agrees on the period.
-			VAR m = [Selected Month]
-			RETURN CALCULATE ( [Budget], REMOVEFILTERS ( 'Date' ), 'Date'[Month] >= DATE ( ( YEAR ( m ) + IF ( MONTH ( m ) >= 4, 1, 0 ) ) - 1, 4, 1 ) && 'Date'[Month] <= m )
+	measure 'Budget YTD' = CALCULATE ( [Actual YTD], Comparison[Comparison] = "Budget" )
 		displayFolder: 1 Period (fiscal)
 		lineageTag: fcf51821-c2b9-5d89-a40e-c665c4d74061
 
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
-	/// Actual one year earlier for the fiscal year (from 1 April) to the selected month. Ignores the date slicer except to find the selected month.
-	measure 'Prior Year YTD' =
-			// Date pattern: the date slicers are removed and replaced by an explicit month window built from [Selected Month], so every visual agrees on the period.
-			VAR m = EDATE ( [Selected Month], -12 )
-			RETURN CALCULATE ( [Actual], REMOVEFILTERS ( 'Date' ), 'Date'[Month] >= DATE ( ( YEAR ( m ) + IF ( MONTH ( m ) >= 4, 1, 0 ) ) - 1, 4, 1 ) && 'Date'[Month] <= m )
-		displayFolder: 1 Period (fiscal)
-		lineageTag: 4ce429e6-9118-5836-a7b4-8a0389f97460
-
-		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
-
-	/// Full fiscal-year budget for the year of the selected month.
-	measure 'Budget FY' =
-			// Date pattern: the date slicers are removed and replaced by an explicit month window built from [Selected Month], so every visual agrees on the period.
-			VAR m = [Selected Month] VAR fy = ( YEAR ( m ) + IF ( MONTH ( m ) >= 4, 1, 0 ) )
-			RETURN CALCULATE ( [Budget], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy )
-		displayFolder: 1 Period (fiscal)
-		lineageTag: db34269d-2727-5a89-80c6-a5568de3e745
-
-		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
-
-	/// Rolling fiscal-year outlook: actuals to the selected month + budget for the remaining months (Goodly level-3 pattern).
-	measure 'Outlook FY' =
-			// Date pattern: the date slicers are removed and replaced by an explicit month window built from [Selected Month], so every visual agrees on the period.
-			VAR m = [Selected Month] VAR fy = ( YEAR ( m ) + IF ( MONTH ( m ) >= 4, 1, 0 ) )
-			RETURN [Actual YTD] + CALCULATE ( [Budget], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy && 'Date'[Month] > m )
-		displayFolder: 1 Period (fiscal)
-		lineageTag: 0583feeb-bbb7-5e7c-b3f9-d099759a4942
-
-		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
-
 	/// Actual for the period chosen in the Period slicer (MTD, QTD or YTD) ending at the selected month.
-	measure 'Actual (Period)' = SWITCH ( SELECTEDVALUE ( 'Period View'[View], "YTD" ), "MTD", [Actual MTD], "QTD", [Actual QTD], [Actual YTD] )
+	measure 'Actual (Period)' = SWITCH ( [Period Code], "MTD", [Actual MTD], "QTD", [Actual QTD], "FY", [Actual FY], "OUTLOOK", [Actual YTD] + [Budget Rest of Year], [Actual YTD] )
 		displayFolder: 1 Period (fiscal)
 		lineageTag: 06aaf99d-8d29-5c67-a737-3c28bd5c11fd
 
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// Budget for the period chosen in the Period slicer (MTD, QTD or YTD) ending at the selected month.
-	measure 'Budget (Period)' = SWITCH ( SELECTEDVALUE ( 'Period View'[View], "YTD" ), "MTD", [Budget MTD], "QTD", [Budget QTD], [Budget YTD] )
+	measure 'Budget (Period)' = CALCULATE ( [Actual (Period)], Comparison[Comparison] = "Budget" )
 		displayFolder: 1 Period (fiscal)
 		lineageTag: 74920714-7353-5c2f-aba1-b53b4fba5e96
 
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// Actual for the same period one year earlier (for the period chosen in the Period slicer (MTD, QTD or YTD) ending at the selected month).
-	measure 'Prior Year (Period)' = SWITCH ( SELECTEDVALUE ( 'Period View'[View], "YTD" ), "MTD", [Prior Year MTD], "QTD", [Prior Year QTD], [Prior Year YTD] )
+	measure 'Prior Year (Period)' = CALCULATE ( [Actual (Period)], Comparison[Comparison] = "Prior Year" )
 		displayFolder: 1 Period (fiscal)
 		lineageTag: e12ffa17-a02e-5fb7-ab7e-0515580c5cc2
 
@@ -313,49 +243,32 @@ table _Measures
 		lineageTag: 68c91e21-55f2-5b38-99de-8f6d555db71a
 
 	/// Budget for the report line on the row, for the Period view.
-	measure 'Line Budget' =
-			// Template pattern: the report line (or metric) in context decides which accounts are summed, via TREATAS.
-			IF ( HASONEVALUE ( 'Report Line'[LineKey] ),
-			    VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), TREATAS ( VALUES ( 'Report Line'[LineKey] ), 'Report Line Map'[LineKey] ) )
-			    RETURN CALCULATE ( [Budget (Period)], TREATAS ( accts, Account[AccountKey] ) )
-			)
+	measure 'Line Budget' = CALCULATE ( [Line Actual], Comparison[Comparison] = "Budget" )
 		formatString: #,0,;(#,0,);-
 		displayFolder: 2 Statement Lines
 		lineageTag: 0bf568f2-f17c-5e50-b02f-71ff4e75137b
 
 	/// Same period last year for the report line on the row.
-	measure 'Line Prior Year' =
-			// Template pattern: the report line (or metric) in context decides which accounts are summed, via TREATAS.
-			IF ( HASONEVALUE ( 'Report Line'[LineKey] ),
-			    VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), TREATAS ( VALUES ( 'Report Line'[LineKey] ), 'Report Line Map'[LineKey] ) )
-			    RETURN CALCULATE ( [Prior Year (Period)], TREATAS ( accts, Account[AccountKey] ) )
-			)
+	measure 'Line Prior Year' = CALCULATE ( [Line Actual], Comparison[Comparison] = "Prior Year" )
 		formatString: #,0,;(#,0,);-
 		displayFolder: 2 Statement Lines
 		lineageTag: 3d6bd189-d5e9-5eec-9a45-6c06902b40a2
 
 	/// Positive = favourable (costs are stored negative).
-	measure 'Line Var vs Budget' = [Line Actual] - [Line Budget]
+	measure 'Line Var vs Budget' = CALCULATE ( [Line Actual], Comparison[Comparison] = "Var vs Budget" )
 		formatString: #,0,;(#,0,);-
 		displayFolder: 2 Statement Lines
 		lineageTag: a1c54cb5-03a4-54a9-9fa4-1ffc24e67ea3
 
 	/// Budget variance %. Blank (n.m.) when actual and budget have different signs or the variance exceeds 1,000% (base too small to be meaningful).
-	measure 'Line Var % vs Budget' = VAR p = IF ( [Line Actual] * [Line Budget] > 0, DIVIDE ( [Line Actual] - [Line Budget], ABS ( [Line Budget] ) ) ) RETURN IF ( ABS ( p ) < 10, p )
+	measure 'Line Var % vs Budget' = CALCULATE ( [Line Actual], Comparison[Comparison] = "Var % vs Budget" )
 		displayFolder: 2 Statement Lines
 		lineageTag: 829a5441-3fb0-5833-a612-a8c9d6e19d43
 
 		formatStringDefinition = IF ( ABS ( SELECTEDMEASURE () ) > 9.99, """n.m.""", "0.0%;-0.0%;-" )
 
-	/// Line actual minus the same period last year.
-	measure 'Line Var vs Prior Year' = [Line Actual] - [Line Prior Year]
-		displayFolder: 2 Statement Lines
-		lineageTag: 4fccbdd6-7f0f-5f77-bcd5-d5ca572c1e86
-
-		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
-
 	/// Growth vs the same period last year. Blank (n.m.) when the signs differ or the change exceeds 1,000%.
-	measure 'Line Growth %' = VAR p = IF ( [Line Actual] * [Line Prior Year] > 0, DIVIDE ( [Line Actual] - [Line Prior Year], ABS ( [Line Prior Year] ) ) ) RETURN IF ( ABS ( p ) < 10, p )
+	measure 'Line Growth %' = CALCULATE ( [Line Actual], Comparison[Comparison] = "Growth %" )
 		displayFolder: 2 Statement Lines
 		lineageTag: b48d2990-a997-565d-8982-cf1e9735b98f
 
@@ -370,23 +283,13 @@ table _Measures
 		lineageTag: d2024bc5-6541-5751-bc48-04ef87e1acef
 
 	/// Full-year outlook (actual to date + remaining budget) for the report line.
-	measure 'Line Outlook FY' =
-			// Template pattern: the report line (or metric) in context decides which accounts are summed, via TREATAS.
-			IF ( HASONEVALUE ( 'Report Line'[LineKey] ),
-			    VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), TREATAS ( VALUES ( 'Report Line'[LineKey] ), 'Report Line Map'[LineKey] ) )
-			    RETURN CALCULATE ( [Outlook FY], TREATAS ( accts, Account[AccountKey] ) )
-			)
+	measure 'Line Outlook FY' = CALCULATE ( [Line Actual], Comparison[Comparison] = "Outlook FY" )
 		formatString: #,0,;(#,0,);-
 		displayFolder: 2 Statement Lines
 		lineageTag: dbe7cc83-4b87-5257-8dd4-c78aa5e31f4e
 
 	/// Full fiscal-year budget for the report line.
-	measure 'Line Budget FY' =
-			// Template pattern: the report line (or metric) in context decides which accounts are summed, via TREATAS.
-			IF ( HASONEVALUE ( 'Report Line'[LineKey] ),
-			    VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), TREATAS ( VALUES ( 'Report Line'[LineKey] ), 'Report Line Map'[LineKey] ) )
-			    RETURN CALCULATE ( [Budget FY], TREATAS ( accts, Account[AccountKey] ) )
-			)
+	measure 'Line Budget FY' = CALCULATE ( [Line Actual], Comparison[Comparison] = "Budget FY" )
 		formatString: #,0,;(#,0,);-
 		displayFolder: 2 Statement Lines
 		lineageTag: 3763bc90-8398-5641-9fdc-3c3fdf4bf332
@@ -434,61 +337,39 @@ table _Measures
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// Budget for revenue, for the period chosen in the Period slicer (MTD, QTD or YTD) ending at the selected month.
-	measure 'Revenue Budget' =
-			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
-			CALCULATE ( [Budget (Period)], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 3 ), Account[AccountKey] ) )
+	measure 'Revenue Budget' = CALCULATE ( [Revenue], Comparison[Comparison] = "Budget" )
 		displayFolder: 3 KPIs\Revenue
 		lineageTag: b0c864df-2a50-539c-9917-fd057058b1fe
 
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// Revenue for the same period one year earlier.
-	measure 'Revenue PY' =
-			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
-			CALCULATE ( [Prior Year (Period)], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 3 ), Account[AccountKey] ) )
+	measure 'Revenue PY' = CALCULATE ( [Revenue], Comparison[Comparison] = "Prior Year" )
 		displayFolder: 3 KPIs\Revenue
 		lineageTag: 81bba724-5de0-5528-a1a8-b612a4bf70b3
 
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// Revenue: actual minus budget. Positive = favourable (costs are stored negative).
-	measure 'Revenue Var vs Budget' = [Revenue] - [Revenue Budget]
+	measure 'Revenue Var vs Budget' = CALCULATE ( [Revenue], Comparison[Comparison] = "Var vs Budget" )
 		displayFolder: 3 KPIs\Revenue
 		lineageTag: 03f2e84c-1c94-5f95-9030-207d83ca5543
 
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// Revenue variance as % of absolute budget. Blank when actual and budget have different signs.
-	measure 'Revenue Var % vs Budget' = IF ( [Revenue] * [Revenue Budget] > 0, DIVIDE ( [Revenue] - [Revenue Budget], ABS ( [Revenue Budget] ) ) )
+	measure 'Revenue Var % vs Budget' = CALCULATE ( [Revenue], Comparison[Comparison] = "Var % vs Budget" )
 		displayFolder: 3 KPIs\Revenue
 		lineageTag: ef136c89-69ae-5b7b-b3ed-89a00172faae
 
 		formatStringDefinition = IF ( ABS ( SELECTEDMEASURE () ) > 9.99, """n.m.""", "0.0%;-0.0%;-" )
 
 	/// Revenue growth versus the same period last year. Blank when the signs differ.
-	measure 'Revenue Growth %' = IF ( [Revenue] * [Revenue PY] > 0, DIVIDE ( [Revenue] - [Revenue PY], ABS ( [Revenue PY] ) ) )
+	measure 'Revenue Growth %' = CALCULATE ( [Revenue], Comparison[Comparison] = "Growth %" )
 		displayFolder: 3 KPIs\Revenue
 		lineageTag: d115b660-0745-54c3-ad3e-076f09b16d02
 
 		formatStringDefinition = IF ( ABS ( SELECTEDMEASURE () ) > 9.99, """n.m.""", "0.0%;-0.0%;-" )
-
-	/// Revenue full-year outlook: actual to the selected month + budget for the remaining months.
-	measure 'Revenue Outlook FY' =
-			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
-			CALCULATE ( [Outlook FY], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 3 ), Account[AccountKey] ) )
-		displayFolder: 3 KPIs\Revenue
-		lineageTag: 514570a5-8ad6-5bbd-9a33-8b551e333256
-
-		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
-
-	/// Revenue budget for the full fiscal year of the selected month.
-	measure 'Revenue Budget FY' =
-			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
-			CALCULATE ( [Budget FY], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 3 ), Account[AccountKey] ) )
-		displayFolder: 3 KPIs\Revenue
-		lineageTag: 829d31c5-1661-5713-954c-d7264c558757
-
-		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// Card text for revenue: variance % to budget and growth % versus last year, with direction arrows.
 	measure 'Revenue vs Budget Text' = VAR v = [Revenue Var % vs Budget] VAR g = [Revenue Growth %] RETURN IF ( ISBLANK ( v ), "n.m.", IF ( ABS ( v ) > 9.99, "n.m.", FORMAT ( v, "▲ 0.0%;▼ 0.0%;0.0%" ) ) ) & " vs Bud  ·  " & IF ( ISBLANK ( g ), "n.m.", IF ( ABS ( g ) > 9.99, "n.m.", FORMAT ( g, "▲ 0.0%;▼ 0.0%;0.0%" ) ) ) & " vs PY"
@@ -509,60 +390,17 @@ table _Measures
 
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
-	/// Budget for cost of sales, for the period chosen in the Period slicer (MTD, QTD or YTD) ending at the selected month.
-	measure 'Cost of Sales Budget' =
-			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
-			CALCULATE ( [Budget (Period)], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 4 ), Account[AccountKey] ) )
-		displayFolder: 3 KPIs\Cost of Sales
-		lineageTag: eb514ebe-1502-5a49-89f6-23f0c84b1655
-
-		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
-
 	/// Cost of Sales for the same period one year earlier.
-	measure 'Cost of Sales PY' =
-			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
-			CALCULATE ( [Prior Year (Period)], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 4 ), Account[AccountKey] ) )
+	measure 'Cost of Sales PY' = CALCULATE ( [Cost of Sales], Comparison[Comparison] = "Prior Year" )
 		displayFolder: 3 KPIs\Cost of Sales
 		lineageTag: 050119e6-855a-51bc-8fa5-c0da7cbda4e8
 
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// Cost of Sales: actual minus budget. Positive = favourable (costs are stored negative).
-	measure 'Cost of Sales Var vs Budget' = [Cost of Sales] - [Cost of Sales Budget]
+	measure 'Cost of Sales Var vs Budget' = CALCULATE ( [Cost of Sales], Comparison[Comparison] = "Var vs Budget" )
 		displayFolder: 3 KPIs\Cost of Sales
 		lineageTag: fd061f62-849c-598e-89dc-b672582a26d0
-
-		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
-
-	/// Cost of Sales variance as % of absolute budget. Blank when actual and budget have different signs.
-	measure 'Cost of Sales Var % vs Budget' = IF ( [Cost of Sales] * [Cost of Sales Budget] > 0, DIVIDE ( [Cost of Sales] - [Cost of Sales Budget], ABS ( [Cost of Sales Budget] ) ) )
-		displayFolder: 3 KPIs\Cost of Sales
-		lineageTag: fc741759-aed8-5fdd-815f-69b9083053f1
-
-		formatStringDefinition = IF ( ABS ( SELECTEDMEASURE () ) > 9.99, """n.m.""", "0.0%;-0.0%;-" )
-
-	/// Cost of Sales growth versus the same period last year. Blank when the signs differ.
-	measure 'Cost of Sales Growth %' = IF ( [Cost of Sales] * [Cost of Sales PY] > 0, DIVIDE ( [Cost of Sales] - [Cost of Sales PY], ABS ( [Cost of Sales PY] ) ) )
-		displayFolder: 3 KPIs\Cost of Sales
-		lineageTag: 10097a7d-44d4-5749-b5e0-12a4bd4c9efd
-
-		formatStringDefinition = IF ( ABS ( SELECTEDMEASURE () ) > 9.99, """n.m.""", "0.0%;-0.0%;-" )
-
-	/// Cost of Sales full-year outlook: actual to the selected month + budget for the remaining months.
-	measure 'Cost of Sales Outlook FY' =
-			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
-			CALCULATE ( [Outlook FY], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 4 ), Account[AccountKey] ) )
-		displayFolder: 3 KPIs\Cost of Sales
-		lineageTag: 5e9c0532-64c7-5a35-8b4c-14fa259e7332
-
-		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
-
-	/// Cost of Sales budget for the full fiscal year of the selected month.
-	measure 'Cost of Sales Budget FY' =
-			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
-			CALCULATE ( [Budget FY], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 4 ), Account[AccountKey] ) )
-		displayFolder: 3 KPIs\Cost of Sales
-		lineageTag: 2d1aa66d-2f33-532a-a315-35a6ce6f39cf
 
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
@@ -576,59 +414,23 @@ table _Measures
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// Budget for gross profit, for the period chosen in the Period slicer (MTD, QTD or YTD) ending at the selected month.
-	measure 'Gross Profit Budget' =
-			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
-			CALCULATE ( [Budget (Period)], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 5 ), Account[AccountKey] ) )
+	measure 'Gross Profit Budget' = CALCULATE ( [Gross Profit], Comparison[Comparison] = "Budget" )
 		displayFolder: 3 KPIs\Gross Profit
 		lineageTag: 6a3cbcf8-6534-5ae8-8df2-8cab68a042ad
 
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// Gross Profit for the same period one year earlier.
-	measure 'Gross Profit PY' =
-			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
-			CALCULATE ( [Prior Year (Period)], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 5 ), Account[AccountKey] ) )
+	measure 'Gross Profit PY' = CALCULATE ( [Gross Profit], Comparison[Comparison] = "Prior Year" )
 		displayFolder: 3 KPIs\Gross Profit
 		lineageTag: 70914060-28a8-5bf3-a353-b61539a9d698
 
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// Gross Profit: actual minus budget. Positive = favourable (costs are stored negative).
-	measure 'Gross Profit Var vs Budget' = [Gross Profit] - [Gross Profit Budget]
+	measure 'Gross Profit Var vs Budget' = CALCULATE ( [Gross Profit], Comparison[Comparison] = "Var vs Budget" )
 		displayFolder: 3 KPIs\Gross Profit
 		lineageTag: 88ea4144-91cb-5b56-887f-37f1b2eb10c2
-
-		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
-
-	/// Gross Profit variance as % of absolute budget. Blank when actual and budget have different signs.
-	measure 'Gross Profit Var % vs Budget' = IF ( [Gross Profit] * [Gross Profit Budget] > 0, DIVIDE ( [Gross Profit] - [Gross Profit Budget], ABS ( [Gross Profit Budget] ) ) )
-		displayFolder: 3 KPIs\Gross Profit
-		lineageTag: 04f27e85-5305-5ccf-9249-fa3fed016612
-
-		formatStringDefinition = IF ( ABS ( SELECTEDMEASURE () ) > 9.99, """n.m.""", "0.0%;-0.0%;-" )
-
-	/// Gross Profit growth versus the same period last year. Blank when the signs differ.
-	measure 'Gross Profit Growth %' = IF ( [Gross Profit] * [Gross Profit PY] > 0, DIVIDE ( [Gross Profit] - [Gross Profit PY], ABS ( [Gross Profit PY] ) ) )
-		displayFolder: 3 KPIs\Gross Profit
-		lineageTag: 7d52e2ea-a15e-5cad-ba0e-47c8fa7335b0
-
-		formatStringDefinition = IF ( ABS ( SELECTEDMEASURE () ) > 9.99, """n.m.""", "0.0%;-0.0%;-" )
-
-	/// Gross Profit full-year outlook: actual to the selected month + budget for the remaining months.
-	measure 'Gross Profit Outlook FY' =
-			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
-			CALCULATE ( [Outlook FY], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 5 ), Account[AccountKey] ) )
-		displayFolder: 3 KPIs\Gross Profit
-		lineageTag: fe08a62c-3d10-5963-a00e-ca30a867ec9a
-
-		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
-
-	/// Gross Profit budget for the full fiscal year of the selected month.
-	measure 'Gross Profit Budget FY' =
-			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
-			CALCULATE ( [Budget FY], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 5 ), Account[AccountKey] ) )
-		displayFolder: 3 KPIs\Gross Profit
-		lineageTag: 4e6f8463-c38b-569d-9d82-ad1f8e441015
 
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
@@ -642,59 +444,16 @@ table _Measures
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// Budget for operating expenses, for the period chosen in the Period slicer (MTD, QTD or YTD) ending at the selected month.
-	measure 'Operating Expenses Budget' =
-			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
-			CALCULATE ( [Budget (Period)], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 12 ), Account[AccountKey] ) )
+	measure 'Operating Expenses Budget' = CALCULATE ( [Operating Expenses], Comparison[Comparison] = "Budget" )
 		displayFolder: 3 KPIs\Operating Expenses
 		lineageTag: ec53ac78-392a-5793-ac5a-f06357a001ac
 
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
-	/// Operating Expenses for the same period one year earlier.
-	measure 'Operating Expenses PY' =
-			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
-			CALCULATE ( [Prior Year (Period)], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 12 ), Account[AccountKey] ) )
-		displayFolder: 3 KPIs\Operating Expenses
-		lineageTag: 91f5bb45-f47a-57d5-8f03-8e5ef3941181
-
-		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
-
 	/// Operating Expenses: actual minus budget. Positive = favourable (costs are stored negative).
-	measure 'Operating Expenses Var vs Budget' = [Operating Expenses] - [Operating Expenses Budget]
+	measure 'Operating Expenses Var vs Budget' = CALCULATE ( [Operating Expenses], Comparison[Comparison] = "Var vs Budget" )
 		displayFolder: 3 KPIs\Operating Expenses
 		lineageTag: 69ec9823-75de-582c-8b4f-c1dadf2f3b55
-
-		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
-
-	/// Operating Expenses variance as % of absolute budget. Blank when actual and budget have different signs.
-	measure 'Operating Expenses Var % vs Budget' = IF ( [Operating Expenses] * [Operating Expenses Budget] > 0, DIVIDE ( [Operating Expenses] - [Operating Expenses Budget], ABS ( [Operating Expenses Budget] ) ) )
-		displayFolder: 3 KPIs\Operating Expenses
-		lineageTag: df0cd2ac-8fbc-596f-95a5-2896ca798d75
-
-		formatStringDefinition = IF ( ABS ( SELECTEDMEASURE () ) > 9.99, """n.m.""", "0.0%;-0.0%;-" )
-
-	/// Operating Expenses growth versus the same period last year. Blank when the signs differ.
-	measure 'Operating Expenses Growth %' = IF ( [Operating Expenses] * [Operating Expenses PY] > 0, DIVIDE ( [Operating Expenses] - [Operating Expenses PY], ABS ( [Operating Expenses PY] ) ) )
-		displayFolder: 3 KPIs\Operating Expenses
-		lineageTag: 88b656e9-9c51-56ae-a2ac-ab8ceb961b17
-
-		formatStringDefinition = IF ( ABS ( SELECTEDMEASURE () ) > 9.99, """n.m.""", "0.0%;-0.0%;-" )
-
-	/// Operating Expenses full-year outlook: actual to the selected month + budget for the remaining months.
-	measure 'Operating Expenses Outlook FY' =
-			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
-			CALCULATE ( [Outlook FY], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 12 ), Account[AccountKey] ) )
-		displayFolder: 3 KPIs\Operating Expenses
-		lineageTag: 714b4bc5-0e0c-5cdf-a44e-acd4d497bbee
-
-		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
-
-	/// Operating Expenses budget for the full fiscal year of the selected month.
-	measure 'Operating Expenses Budget FY' =
-			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
-			CALCULATE ( [Budget FY], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 12 ), Account[AccountKey] ) )
-		displayFolder: 3 KPIs\Operating Expenses
-		lineageTag: a199a3a9-acbe-5bbe-bab5-f27bcf8c9a11
 
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
@@ -713,61 +472,39 @@ table _Measures
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// Budget for ebitda, for the period chosen in the Period slicer (MTD, QTD or YTD) ending at the selected month.
-	measure 'EBITDA Budget' =
-			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
-			CALCULATE ( [Budget (Period)], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 13 ), Account[AccountKey] ) )
+	measure 'EBITDA Budget' = CALCULATE ( [EBITDA], Comparison[Comparison] = "Budget" )
 		displayFolder: 3 KPIs\EBITDA
 		lineageTag: 16a0cc74-0837-5772-b544-402ca6b17888
 
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// EBITDA for the same period one year earlier.
-	measure 'EBITDA PY' =
-			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
-			CALCULATE ( [Prior Year (Period)], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 13 ), Account[AccountKey] ) )
+	measure 'EBITDA PY' = CALCULATE ( [EBITDA], Comparison[Comparison] = "Prior Year" )
 		displayFolder: 3 KPIs\EBITDA
 		lineageTag: a4609c0b-6985-5aff-9e90-31f1da3cf46f
 
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// EBITDA: actual minus budget. Positive = favourable (costs are stored negative).
-	measure 'EBITDA Var vs Budget' = [EBITDA] - [EBITDA Budget]
+	measure 'EBITDA Var vs Budget' = CALCULATE ( [EBITDA], Comparison[Comparison] = "Var vs Budget" )
 		displayFolder: 3 KPIs\EBITDA
 		lineageTag: edff737e-bd3a-59d7-b265-56eae2bb8d8b
 
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// EBITDA variance as % of absolute budget. Blank when actual and budget have different signs.
-	measure 'EBITDA Var % vs Budget' = IF ( [EBITDA] * [EBITDA Budget] > 0, DIVIDE ( [EBITDA] - [EBITDA Budget], ABS ( [EBITDA Budget] ) ) )
+	measure 'EBITDA Var % vs Budget' = CALCULATE ( [EBITDA], Comparison[Comparison] = "Var % vs Budget" )
 		displayFolder: 3 KPIs\EBITDA
 		lineageTag: b1dfb2ca-7fee-54d4-b4cb-10088982b6d3
 
 		formatStringDefinition = IF ( ABS ( SELECTEDMEASURE () ) > 9.99, """n.m.""", "0.0%;-0.0%;-" )
 
 	/// EBITDA growth versus the same period last year. Blank when the signs differ.
-	measure 'EBITDA Growth %' = IF ( [EBITDA] * [EBITDA PY] > 0, DIVIDE ( [EBITDA] - [EBITDA PY], ABS ( [EBITDA PY] ) ) )
+	measure 'EBITDA Growth %' = CALCULATE ( [EBITDA], Comparison[Comparison] = "Growth %" )
 		displayFolder: 3 KPIs\EBITDA
 		lineageTag: 4ff5c96f-1020-583e-b21f-2a6ba1eac5db
 
 		formatStringDefinition = IF ( ABS ( SELECTEDMEASURE () ) > 9.99, """n.m.""", "0.0%;-0.0%;-" )
-
-	/// EBITDA full-year outlook: actual to the selected month + budget for the remaining months.
-	measure 'EBITDA Outlook FY' =
-			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
-			CALCULATE ( [Outlook FY], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 13 ), Account[AccountKey] ) )
-		displayFolder: 3 KPIs\EBITDA
-		lineageTag: 1cd779db-0d47-509f-8948-a3ec6c52760e
-
-		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
-
-	/// EBITDA budget for the full fiscal year of the selected month.
-	measure 'EBITDA Budget FY' =
-			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
-			CALCULATE ( [Budget FY], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 13 ), Account[AccountKey] ) )
-		displayFolder: 3 KPIs\EBITDA
-		lineageTag: 0d67e711-a9cc-5891-bb96-e13ec1016d42
-
-		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// Card text for ebitda: variance % to budget and growth % versus last year, with direction arrows.
 	measure 'EBITDA vs Budget Text' = VAR v = [EBITDA Var % vs Budget] VAR g = [EBITDA Growth %] RETURN IF ( ISBLANK ( v ), "n.m.", IF ( ABS ( v ) > 9.99, "n.m.", FORMAT ( v, "▲ 0.0%;▼ 0.0%;0.0%" ) ) ) & " vs Bud  ·  " & IF ( ISBLANK ( g ), "n.m.", IF ( ABS ( g ) > 9.99, "n.m.", FORMAT ( g, "▲ 0.0%;▼ 0.0%;0.0%" ) ) ) & " vs PY"
@@ -788,60 +525,10 @@ table _Measures
 
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
-	/// Budget for ebit, for the period chosen in the Period slicer (MTD, QTD or YTD) ending at the selected month.
-	measure 'EBIT Budget' =
-			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
-			CALCULATE ( [Budget (Period)], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 15 ), Account[AccountKey] ) )
-		displayFolder: 3 KPIs\EBIT
-		lineageTag: 0e532924-1b03-5135-8f3d-a6662faf3c4b
-
-		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
-
 	/// EBIT for the same period one year earlier.
-	measure 'EBIT PY' =
-			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
-			CALCULATE ( [Prior Year (Period)], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 15 ), Account[AccountKey] ) )
+	measure 'EBIT PY' = CALCULATE ( [EBIT], Comparison[Comparison] = "Prior Year" )
 		displayFolder: 3 KPIs\EBIT
 		lineageTag: d739c6db-afd8-5834-a6da-03dafa50fdcb
-
-		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
-
-	/// EBIT: actual minus budget. Positive = favourable (costs are stored negative).
-	measure 'EBIT Var vs Budget' = [EBIT] - [EBIT Budget]
-		displayFolder: 3 KPIs\EBIT
-		lineageTag: 12f4986e-7153-5393-a8bc-06de26f58eef
-
-		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
-
-	/// EBIT variance as % of absolute budget. Blank when actual and budget have different signs.
-	measure 'EBIT Var % vs Budget' = IF ( [EBIT] * [EBIT Budget] > 0, DIVIDE ( [EBIT] - [EBIT Budget], ABS ( [EBIT Budget] ) ) )
-		displayFolder: 3 KPIs\EBIT
-		lineageTag: 9f222a22-f122-5cba-bc01-6578b6650dc9
-
-		formatStringDefinition = IF ( ABS ( SELECTEDMEASURE () ) > 9.99, """n.m.""", "0.0%;-0.0%;-" )
-
-	/// EBIT growth versus the same period last year. Blank when the signs differ.
-	measure 'EBIT Growth %' = IF ( [EBIT] * [EBIT PY] > 0, DIVIDE ( [EBIT] - [EBIT PY], ABS ( [EBIT PY] ) ) )
-		displayFolder: 3 KPIs\EBIT
-		lineageTag: b8f57a2d-046d-5b9f-9c5a-e5e0c369cb24
-
-		formatStringDefinition = IF ( ABS ( SELECTEDMEASURE () ) > 9.99, """n.m.""", "0.0%;-0.0%;-" )
-
-	/// EBIT full-year outlook: actual to the selected month + budget for the remaining months.
-	measure 'EBIT Outlook FY' =
-			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
-			CALCULATE ( [Outlook FY], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 15 ), Account[AccountKey] ) )
-		displayFolder: 3 KPIs\EBIT
-		lineageTag: f31c2650-5107-5ec5-bd48-c92b0f0e4052
-
-		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
-
-	/// EBIT budget for the full fiscal year of the selected month.
-	measure 'EBIT Budget FY' =
-			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
-			CALCULATE ( [Budget FY], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 15 ), Account[AccountKey] ) )
-		displayFolder: 3 KPIs\EBIT
-		lineageTag: 6b214759-04b7-55d1-a3ef-de30d9819908
 
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
@@ -855,57 +542,49 @@ table _Measures
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// Budget for net income, for the period chosen in the Period slicer (MTD, QTD or YTD) ending at the selected month.
-	measure 'Net Income Budget' =
-			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
-			CALCULATE ( [Budget (Period)], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 20 ), Account[AccountKey] ) )
+	measure 'Net Income Budget' = CALCULATE ( [Net Income], Comparison[Comparison] = "Budget" )
 		displayFolder: 3 KPIs\Net Income
 		lineageTag: 24e0f5c0-2303-5ee9-b513-dcb235e52384
 
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// Net Income for the same period one year earlier.
-	measure 'Net Income PY' =
-			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
-			CALCULATE ( [Prior Year (Period)], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 20 ), Account[AccountKey] ) )
+	measure 'Net Income PY' = CALCULATE ( [Net Income], Comparison[Comparison] = "Prior Year" )
 		displayFolder: 3 KPIs\Net Income
 		lineageTag: 11cae03a-50ae-5431-ad18-481547c92bf4
 
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// Net Income: actual minus budget. Positive = favourable (costs are stored negative).
-	measure 'Net Income Var vs Budget' = [Net Income] - [Net Income Budget]
+	measure 'Net Income Var vs Budget' = CALCULATE ( [Net Income], Comparison[Comparison] = "Var vs Budget" )
 		displayFolder: 3 KPIs\Net Income
 		lineageTag: a6d746f4-cef8-517b-a300-80f86d42949b
 
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// Net Income variance as % of absolute budget. Blank when actual and budget have different signs.
-	measure 'Net Income Var % vs Budget' = IF ( [Net Income] * [Net Income Budget] > 0, DIVIDE ( [Net Income] - [Net Income Budget], ABS ( [Net Income Budget] ) ) )
+	measure 'Net Income Var % vs Budget' = CALCULATE ( [Net Income], Comparison[Comparison] = "Var % vs Budget" )
 		displayFolder: 3 KPIs\Net Income
 		lineageTag: 3333b168-c010-5f87-9b3d-3d0d3b4790f1
 
 		formatStringDefinition = IF ( ABS ( SELECTEDMEASURE () ) > 9.99, """n.m.""", "0.0%;-0.0%;-" )
 
 	/// Net Income growth versus the same period last year. Blank when the signs differ.
-	measure 'Net Income Growth %' = IF ( [Net Income] * [Net Income PY] > 0, DIVIDE ( [Net Income] - [Net Income PY], ABS ( [Net Income PY] ) ) )
+	measure 'Net Income Growth %' = CALCULATE ( [Net Income], Comparison[Comparison] = "Growth %" )
 		displayFolder: 3 KPIs\Net Income
 		lineageTag: 040eb307-7b6d-576a-9567-55228d4e463d
 
 		formatStringDefinition = IF ( ABS ( SELECTEDMEASURE () ) > 9.99, """n.m.""", "0.0%;-0.0%;-" )
 
 	/// Net Income full-year outlook: actual to the selected month + budget for the remaining months.
-	measure 'Net Income Outlook FY' =
-			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
-			CALCULATE ( [Outlook FY], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 20 ), Account[AccountKey] ) )
+	measure 'Net Income Outlook FY' = CALCULATE ( [Net Income], Comparison[Comparison] = "Outlook FY" )
 		displayFolder: 3 KPIs\Net Income
 		lineageTag: 0ce1149e-c88f-500f-b777-159a04a96121
 
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// Net Income budget for the full fiscal year of the selected month.
-	measure 'Net Income Budget FY' =
-			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
-			CALCULATE ( [Budget FY], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 20 ), Account[AccountKey] ) )
+	measure 'Net Income Budget FY' = CALCULATE ( [Net Income], Comparison[Comparison] = "Budget FY" )
 		displayFolder: 3 KPIs\Net Income
 		lineageTag: d818e7cb-e738-53cf-b769-db3419baa168
 
@@ -956,24 +635,6 @@ table _Measures
 		formatString: +0.0%;-0.0%;-
 		displayFolder: 3 KPIs\Margins
 		lineageTag: 231ac0bb-9aa3-5d86-ad97-78cbf463a4c4
-
-	/// Net Income as a share of net revenue.
-	measure 'Net Income Margin %' = DIVIDE ( [Net Income], [Revenue] )
-		formatString: 0.0%;-0.0%;-
-		displayFolder: 3 KPIs\Margins
-		lineageTag: 03940b68-9ab5-55db-af83-027dd742a560
-
-	/// Budgeted net income as a share of budgeted net revenue.
-	measure 'Net Income Margin % Budget' = DIVIDE ( [Net Income Budget], [Revenue Budget] )
-		formatString: 0.0%;-0.0%;-
-		displayFolder: 3 KPIs\Margins
-		lineageTag: 86c568b7-9e7d-58ff-8f74-ae96de8274b3
-
-	/// Net Income margin minus budget margin, in percentage points.
-	measure 'Net Income Margin pts vs Budget' = [Net Income Margin %] - [Net Income Margin % Budget]
-		formatString: +0.0%;-0.0%;-
-		displayFolder: 3 KPIs\Margins
-		lineageTag: f6fd371e-cb22-5bd3-8840-820193059366
 
 	/// Operating expenses as a share of net revenue (shown positive).
 	measure 'OpEx % of Revenue' = DIVIDE ( -[Operating Expenses], [Revenue] )
@@ -1159,65 +820,49 @@ table _Measures
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// "Budget" for the P&L measure picked in the Metric slicer on the Budget vs Actual page (Revenue by default).
-	measure 'Metric Budget' =
-			// Template pattern: the report line (or metric) in context decides which accounts are summed, via TREATAS.
-			VAR lk = SELECTEDVALUE ( Metric[LineKey], 3 )
-			VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = lk )
-			RETURN CALCULATE ( [Budget (Period)], TREATAS ( accts, Account[AccountKey] ) )
+	measure 'Metric Budget' = CALCULATE ( [Metric Actual], Comparison[Comparison] = "Budget" )
 		displayFolder: 5 Metric Selector
 		lineageTag: f2fecbd9-090f-5988-9e37-cdf760ddc195
 
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// "PY" for the P&L measure picked in the Metric slicer on the Budget vs Actual page (Revenue by default).
-	measure 'Metric PY' =
-			// Template pattern: the report line (or metric) in context decides which accounts are summed, via TREATAS.
-			VAR lk = SELECTEDVALUE ( Metric[LineKey], 3 )
-			VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = lk )
-			RETURN CALCULATE ( [Prior Year (Period)], TREATAS ( accts, Account[AccountKey] ) )
+	measure 'Metric PY' = CALCULATE ( [Metric Actual], Comparison[Comparison] = "Prior Year" )
 		displayFolder: 5 Metric Selector
 		lineageTag: d2cbf70f-97d0-5551-82a4-6249799e459e
 
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// "Var vs Budget" for the P&L measure picked in the Metric slicer on the Budget vs Actual page (Revenue by default).
-	measure 'Metric Var vs Budget' = [Metric Actual] - [Metric Budget]
+	measure 'Metric Var vs Budget' = CALCULATE ( [Metric Actual], Comparison[Comparison] = "Var vs Budget" )
 		displayFolder: 5 Metric Selector
 		lineageTag: 2dc60196-8b18-5eca-909b-896a2e9e952e
 
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// "Var % vs Budget" for the P&L measure picked in the Metric slicer on the Budget vs Actual page (Revenue by default).
-	measure 'Metric Var % vs Budget' = IF ( [Metric Actual] * [Metric Budget] > 0, DIVIDE ( [Metric Actual] - [Metric Budget], ABS ( [Metric Budget] ) ) )
+	measure 'Metric Var % vs Budget' = CALCULATE ( [Metric Actual], Comparison[Comparison] = "Var % vs Budget" )
 		displayFolder: 5 Metric Selector
 		lineageTag: 4ae2e548-e910-59e6-b9d6-248c0fbdcbea
 
 		formatStringDefinition = IF ( ABS ( SELECTEDMEASURE () ) > 9.99, """n.m.""", "0.0%;-0.0%;-" )
 
 	/// "Growth %" for the P&L measure picked in the Metric slicer on the Budget vs Actual page (Revenue by default).
-	measure 'Metric Growth %' = IF ( [Metric Actual] * [Metric PY] > 0, DIVIDE ( [Metric Actual] - [Metric PY], ABS ( [Metric PY] ) ) )
+	measure 'Metric Growth %' = CALCULATE ( [Metric Actual], Comparison[Comparison] = "Growth %" )
 		displayFolder: 5 Metric Selector
 		lineageTag: 16e03872-389b-5e23-a80f-facee50e8843
 
 		formatStringDefinition = IF ( ABS ( SELECTEDMEASURE () ) > 9.99, """n.m.""", "0.0%;-0.0%;-" )
 
 	/// "Outlook FY" for the P&L measure picked in the Metric slicer on the Budget vs Actual page (Revenue by default).
-	measure 'Metric Outlook FY' =
-			// Template pattern: the report line (or metric) in context decides which accounts are summed, via TREATAS.
-			VAR lk = SELECTEDVALUE ( Metric[LineKey], 3 )
-			VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = lk )
-			RETURN CALCULATE ( [Outlook FY], TREATAS ( accts, Account[AccountKey] ) )
+	measure 'Metric Outlook FY' = CALCULATE ( [Metric Actual], Comparison[Comparison] = "Outlook FY" )
 		displayFolder: 5 Metric Selector
 		lineageTag: 54a60acb-224b-5ae0-bb9c-a484ef5cdddf
 
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// "Budget FY" for the P&L measure picked in the Metric slicer on the Budget vs Actual page (Revenue by default).
-	measure 'Metric Budget FY' =
-			// Template pattern: the report line (or metric) in context decides which accounts are summed, via TREATAS.
-			VAR lk = SELECTEDVALUE ( Metric[LineKey], 3 )
-			VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = lk )
-			RETURN CALCULATE ( [Budget FY], TREATAS ( accts, Account[AccountKey] ) )
+	measure 'Metric Budget FY' = CALCULATE ( [Metric Actual], Comparison[Comparison] = "Budget FY" )
 		displayFolder: 5 Metric Selector
 		lineageTag: 367ac4bb-72cd-53ed-b437-0f41c90fc5cc
 
@@ -1316,24 +961,6 @@ table _Measures
 			CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 101 ), Account[AccountKey] ) )
 		displayFolder: 4 Balance Sheet KPIs
 		lineageTag: f3fbe669-e16c-5f4d-8e15-07d623929f35
-
-		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
-
-	/// Total assets at the selected month end.
-	measure 'Total Assets' =
-			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
-			CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 108 ), Account[AccountKey] ) )
-		displayFolder: 4 Balance Sheet KPIs
-		lineageTag: f486df1f-05d7-585a-9b32-fe2691d0141b
-
-		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
-
-	/// Total equity at the selected month end.
-	measure 'Total Equity' =
-			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
-			CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 119 ), Account[AccountKey] ) )
-		displayFolder: 4 Balance Sheet KPIs
-		lineageTag: 62e86610-0272-5bce-827a-3006673a8a5a
 
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
@@ -1477,12 +1104,6 @@ table _Measures
 		formatString: #,0;(#,0);0
 		displayFolder: 9 Data Quality
 		lineageTag: 971dbbf6-62ff-51d3-afb1-13603eb33288
-
-	/// Accounts with postings that no report line includes (excluding statistical accounts). Must be 0.
-	measure 'DQ Unmapped Accounts With Activity' = COUNTROWS ( FILTER ( VALUES ( GL[AccountKey] ), NOT ( GL[AccountKey] IN VALUES ( 'Report Line Map'[AccountKey] ) ) && LOOKUPVALUE ( Account[Statement], Account[AccountKey], GL[AccountKey] ) <> "Statistical" ) ) + 0
-		formatString: 0
-		displayFolder: 9 Data Quality
-		lineageTag: f53e1658-be3a-575b-87bb-eb7f2ee2914f
 
 	/// Account keys in the ledger that are not in the chart of accounts. Must be 0.
 	measure 'DQ Accounts Missing From Chart' = COUNTROWS ( FILTER ( VALUES ( GL[AccountKey] ), ISBLANK ( LOOKUPVALUE ( Account[AccountKey], Account[AccountKey], GL[AccountKey] ) ) ) ) + 0
@@ -1791,13 +1412,6 @@ table _Measures
 		lineageTag: ce04c894-6c52-5372-82ec-209a90145f1f
 
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
-
-	/// EBITDA variance % to budget for the core region only.
-	measure 'EBITDA Var % Core' = VAR r = [Core Region] RETURN CALCULATE ( [EBITDA Var % vs Budget], KEEPFILTERS ( Entity[Region] = r ) )
-		displayFolder: 3 KPIs\Perimeter
-		lineageTag: 8bdc5647-b643-5d3f-98f0-22658128eebf
-
-		formatStringDefinition = IF ( ABS ( SELECTEDMEASURE () ) > 9.99, """n.m.""", "+0.0%;-0.0%;-" )
 
 	/// Revenue variance from entities whose budget is credible (actual within 2x budget).
 	measure 'Revenue Var Credible' =
@@ -2269,48 +1883,6 @@ table _Measures
 		displayFolder: 10 Layout
 		lineageTag: 1d572535-ae21-5df0-bbe7-982e97f52dd2
 
-	/// Revenue year to date as a share of the full-year budget.
-	measure 'Revenue FY Progress' =
-			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
-			DIVIDE ( CALCULATE ( [Actual YTD], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 3 ), Account[AccountKey] ) ), CALCULATE ( [Budget FY], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 3 ), Account[AccountKey] ) ) )
-		displayFolder: 11 KPI Cards
-		lineageTag: 688fd78e-efd2-5c82-9079-add89f5047e9
-
-		formatStringDefinition = IF ( ABS ( SELECTEDMEASURE () ) > 9.99, """n.m.""", "0%" )
-
-	/// Card text: revenue year to date as a share of the full-year budget, next to the share of the year elapsed.
-	measure 'Revenue Progress Text' = IF ( ABS ( [Revenue FY Progress] ) > 9.99, "n.m.", FORMAT ( [Revenue FY Progress], "0%" ) ) & " of FY budget · " & IF ( ABS ( [Year Elapsed %] ) > 9.99, "n.m.", FORMAT ( [Year Elapsed %], "0%" ) ) & " of year"
-		displayFolder: 11 KPI Cards
-		lineageTag: df3f19f2-53c3-5636-8c10-69aafc1ad65e
-
-	/// EBITDA year to date as a share of the full-year budget.
-	measure 'EBITDA FY Progress' =
-			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
-			DIVIDE ( CALCULATE ( [Actual YTD], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 13 ), Account[AccountKey] ) ), CALCULATE ( [Budget FY], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 13 ), Account[AccountKey] ) ) )
-		displayFolder: 11 KPI Cards
-		lineageTag: 8b5d3857-c8cb-594b-9382-a1a179a86a63
-
-		formatStringDefinition = IF ( ABS ( SELECTEDMEASURE () ) > 9.99, """n.m.""", "0%" )
-
-	/// Card text: ebitda year to date as a share of the full-year budget, next to the share of the year elapsed.
-	measure 'EBITDA Progress Text' = IF ( ABS ( [EBITDA FY Progress] ) > 9.99, "n.m.", FORMAT ( [EBITDA FY Progress], "0%" ) ) & " of FY budget · " & IF ( ABS ( [Year Elapsed %] ) > 9.99, "n.m.", FORMAT ( [Year Elapsed %], "0%" ) ) & " of year"
-		displayFolder: 11 KPI Cards
-		lineageTag: e3c12d26-f1fb-56a0-96d6-c21cf9b4ccbe
-
-	/// Net Income year to date as a share of the full-year budget.
-	measure 'Net Income FY Progress' =
-			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
-			DIVIDE ( CALCULATE ( [Actual YTD], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 20 ), Account[AccountKey] ) ), CALCULATE ( [Budget FY], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 20 ), Account[AccountKey] ) ) )
-		displayFolder: 11 KPI Cards
-		lineageTag: ddf48718-a702-55c5-83da-7e119d0c70b7
-
-		formatStringDefinition = IF ( ABS ( SELECTEDMEASURE () ) > 9.99, """n.m.""", "0%" )
-
-	/// Card text: net income year to date as a share of the full-year budget, next to the share of the year elapsed.
-	measure 'Net Income Progress Text' = IF ( ABS ( [Net Income FY Progress] ) > 9.99, "n.m.", FORMAT ( [Net Income FY Progress], "0%" ) ) & " of FY budget · " & IF ( ABS ( [Year Elapsed %] ) > 9.99, "n.m.", FORMAT ( [Year Elapsed %], "0%" ) ) & " of year"
-		displayFolder: 11 KPI Cards
-		lineageTag: ba943be0-05fe-53d8-a1ff-e2cc26179872
-
 	/// Full-year net income outlook as a share of the full-year budget.
 	measure 'Net Income Outlook Progress' = DIVIDE ( [Net Income Outlook FY], [Net Income Budget FY] )
 		displayFolder: 11 KPI Cards
@@ -2323,22 +1895,6 @@ table _Measures
 		displayFolder: 11 KPI Cards
 		lineageTag: 65d46501-e0db-523a-8675-f9db4476ca6c
 
-	/// Selected metric year to date as a share of its full-year budget.
-	measure 'Metric FY Progress' =
-			// Template pattern: the report line (or metric) in context decides which accounts are summed, via TREATAS.
-			DIVIDE ( VAR lk = SELECTEDVALUE ( Metric[LineKey], 3 )
-			VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = lk )
-			RETURN CALCULATE ( [Actual YTD], TREATAS ( accts, Account[AccountKey] ) ), [Metric Budget FY] )
-		displayFolder: 11 KPI Cards
-		lineageTag: a244c29b-3ddf-535d-a22b-d8910e3a0811
-
-		formatStringDefinition = IF ( ABS ( SELECTEDMEASURE () ) > 9.99, """n.m.""", "0%" )
-
-	/// "Progress Text" for the P&L measure picked in the Metric slicer on the Budget vs Actual page (Revenue by default).
-	measure 'Metric Progress Text' = IF ( ABS ( [Metric FY Progress] ) > 9.99, "n.m.", FORMAT ( [Metric FY Progress], "0%" ) ) & " of FY budget · " & IF ( ABS ( [Year Elapsed %] ) > 9.99, "n.m.", FORMAT ( [Year Elapsed %], "0%" ) ) & " of year"
-		displayFolder: 11 KPI Cards
-		lineageTag: 491c634a-4397-57f1-9946-0f342f1e615b
-
 	/// Full-year outlook of the selected metric as a share of its full-year budget.
 	measure 'Metric Outlook Progress' = DIVIDE ( [Metric Outlook FY], [Metric Budget FY] )
 		displayFolder: 11 KPI Cards
@@ -2350,11 +1906,6 @@ table _Measures
 	measure 'Metric Outlook Progress Text' = IF ( ABS ( [Metric Outlook Progress] ) > 9.99, "n.m.", FORMAT ( [Metric Outlook Progress], "0%" ) ) & " of FY budget (outlook)"
 		displayFolder: 11 KPI Cards
 		lineageTag: ca2f6bcc-f12f-5d2a-9198-0c3c6063331e
-
-	/// Card text: budget and prior-year gross margin for reference.
-	measure 'Gross Margin Progress Text' = "Budget " & IF ( ABS ( [Gross Profit Margin % Budget] ) > 9.99, "n.m.", FORMAT ( [Gross Profit Margin % Budget], "0.0%" ) ) & " · PY " & FORMAT ( DIVIDE ( [Gross Profit PY], [Revenue PY] ), "0.0%" )
-		displayFolder: 11 KPI Cards
-		lineageTag: 5a4d4fbb-79dc-54c2-ad25-c221cc97f0bf
 
 	/// Card text: previous year-end cash and receivable days.
 	measure 'Cash Progress Text' =
@@ -2373,13 +1924,6 @@ table _Measures
 	measure 'Sub Entities Short' = VAR t = FILTER ( ADDCOLUMNS ( VALUES ( Entity[EntityName] ), "@s", [Entity Budget Status] ), NOT ISBLANK ( [@s] ) ) RETURN COUNTROWS ( FILTER ( t, [@s] <> "Budgeted" ) ) + 0 & " without a credible budget"
 		displayFolder: 11 KPI Cards
 		lineageTag: 59675677-fe2c-514e-8cc1-a4295b8b0fdc
-
-	/// Card text: full-year budget for the selected metric.
-	measure 'Metric Budget FY Text' =
-			// Money-text pattern: each ( VAR _x = ... ) block returns an amount as text: $ with one decimal in millions, whole thousands below 1M.
-			"FY budget " & ( VAR _x = [Metric Budget FY] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) )
-		displayFolder: 11 KPI Cards
-		lineageTag: bb136ec4-67b1-5672-a05e-a14734057934
 
 	/// Card text: total revenue growth versus last year.
 	measure 'Revenue Growth Short' = "Total growth " & IF ( ABS ( [Revenue Growth %] ) > 9.99, "n.m.", FORMAT ( [Revenue Growth %], "+0.0%;-0.0%" ) ) & " vs PY"
@@ -2506,25 +2050,6 @@ table _Measures
 		lineageTag: 45b7fd9d-76e9-575f-8bbf-23c8b9c9fc98
 
 	/// SVG sparkline: fiscal months of the selected year (dot = latest month).
-	measure 'SVG Spark Metric Budget' =
-			// Date pattern: the date slicers are removed and replaced by an explicit month window built from [Selected Month], so every visual agrees on the period.
-			// SVG pattern: the measure returns an image as text (data category Image URL); # is written %23 so colours survive URL encoding.
-			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR sel = [Selected Month] VAR fy = ( YEAR ( [Selected Month] ) + IF ( MONTH ( [Selected Month] ) >= 4, 1, 0 ) )
-			VAR t = ADDCOLUMNS ( GENERATESERIES ( 1, 12, 1 ), "@d", DATE ( fy - 1, 3 + [Value], 1 ) )
-			VAR t2 = FILTER ( ADDCOLUMNS ( t, "@v", VAR d = [@d] RETURN CALCULATE ( [Metric Budget (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = d ) ), TRUE () && NOT ISBLANK ( [@v] ) )
-			VAR mn = MINX ( t2, [@v] ) VAR mx = MAXX ( t2, [@v] ) VAR rng = IF ( mx = mn, 1, mx - mn )
-			VAR pts = CONCATENATEX ( t2, FORMAT ( ( [Value] - 1 ) * 10 + 5, "0.0" ) & "," & FORMAT ( 35 - ( [@v] - mn ) / rng * 30, "0.0" ), " ", [Value], ASC )
-			VAR lst = TOPN ( 1, t2, [Value], DESC )
-			VAR lx = FORMAT ( ( MAXX ( lst, [Value] ) - 1 ) * 10 + 5, "0.0" ) VAR ly = FORMAT ( 35 - ( MAXX ( lst, [@v] ) - mn ) / rng * 30, "0.0" )
-			RETURN IF ( COUNTROWS ( t2 ) > 1, SUBSTITUTE ( "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 40' preserveAspectRatio='none'>"
-			    & "<polyline points='" & pts & "' fill='none' stroke='" & [Col Accent] & "' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' vector-effect='non-scaling-stroke'/>"
-			    & "<circle cx='" & lx & "' cy='" & ly & "' r='2.5' fill='" & [Col Accent] & "'/></svg>", "#", "%23" ) )
-		dataCategory: ImageUrl
-		displayFolder: 11 KPI Cards
-		lineageTag: 15f7c999-aeee-51dd-a0b7-0c50a11b4ee3
-
-	/// SVG sparkline: fiscal months of the selected year (dot = latest month).
 	measure 'SVG Spark Metric PY' =
 			// Date pattern: the date slicers are removed and replaced by an explicit month window built from [Selected Month], so every visual agrees on the period.
 			// SVG pattern: the measure returns an image as text (data category Image URL); # is written %23 so colours survive URL encoding.
@@ -2542,78 +2067,6 @@ table _Measures
 		dataCategory: ImageUrl
 		displayFolder: 11 KPI Cards
 		lineageTag: f09aa58e-4f90-552b-924d-fff3f6dcb321
-
-	/// SVG pacing bar: progress to the full-year budget; the thin tick marks how much of the year has elapsed. Above 100% the scale extends (to 300% at most), a dark line marks the budget and the excess is drawn green.
-	measure 'SVG Bar Revenue' =
-			// SVG pattern: the measure returns an image as text (data category Image URL); # is written %23 so colours survive URL encoding.
-			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR p = [Revenue FY Progress] VAR e = [Year Elapsed %]
-			VAR s = MAX ( 1, MIN ( p, 3 ) )                       -- scale: 100% of the bar = s x budget
-			VAR w = MIN ( MAX ( p, 0 ), 3 ) / s * 300             -- filled width
-			VAR b = 300 / s                                       -- where 100% of budget sits
-			RETURN IF ( NOT ISBLANK ( p ), SUBSTITUTE ( "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 12' preserveAspectRatio='none'>"
-			    & "<rect x='0' y='3' width='300' height='6' rx='3' fill='" & [Col Track] & "'/>"
-			    & "<rect x='0' y='3' width='" & FORMAT ( MIN ( w, b ), "0" ) & "' height='6' rx='3' fill='" & [Col Accent] & "'/>"
-			    & IF ( w > b, "<rect x='" & FORMAT ( b, "0" ) & "' y='3' width='" & FORMAT ( w - b, "0" ) & "' height='6' rx='3' fill='" & [Col Good] & "'/>"
-			        & "<rect x='" & FORMAT ( b - 1, "0" ) & "' y='0' width='2' height='12' fill='" & [Col Title] & "'/>", "" )
-			    & "<rect x='" & FORMAT ( MIN ( e, 1 ) * b - 1, "0" ) & "' y='0' width='2' height='12' fill='" & [Col Muted] & "'/></svg>", "#", "%23" ) )
-		dataCategory: ImageUrl
-		displayFolder: 11 KPI Cards
-		lineageTag: 00d9d871-7b62-5950-aae8-2997350a1384
-
-	/// SVG pacing bar: progress to the full-year budget; the thin tick marks how much of the year has elapsed. Above 100% the scale extends (to 300% at most), a dark line marks the budget and the excess is drawn green.
-	measure 'SVG Bar EBITDA' =
-			// SVG pattern: the measure returns an image as text (data category Image URL); # is written %23 so colours survive URL encoding.
-			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR p = [EBITDA FY Progress] VAR e = [Year Elapsed %]
-			VAR s = MAX ( 1, MIN ( p, 3 ) )                       -- scale: 100% of the bar = s x budget
-			VAR w = MIN ( MAX ( p, 0 ), 3 ) / s * 300             -- filled width
-			VAR b = 300 / s                                       -- where 100% of budget sits
-			RETURN IF ( NOT ISBLANK ( p ), SUBSTITUTE ( "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 12' preserveAspectRatio='none'>"
-			    & "<rect x='0' y='3' width='300' height='6' rx='3' fill='" & [Col Track] & "'/>"
-			    & "<rect x='0' y='3' width='" & FORMAT ( MIN ( w, b ), "0" ) & "' height='6' rx='3' fill='" & [Col Accent] & "'/>"
-			    & IF ( w > b, "<rect x='" & FORMAT ( b, "0" ) & "' y='3' width='" & FORMAT ( w - b, "0" ) & "' height='6' rx='3' fill='" & [Col Good] & "'/>"
-			        & "<rect x='" & FORMAT ( b - 1, "0" ) & "' y='0' width='2' height='12' fill='" & [Col Title] & "'/>", "" )
-			    & "<rect x='" & FORMAT ( MIN ( e, 1 ) * b - 1, "0" ) & "' y='0' width='2' height='12' fill='" & [Col Muted] & "'/></svg>", "#", "%23" ) )
-		dataCategory: ImageUrl
-		displayFolder: 11 KPI Cards
-		lineageTag: 5f2aedea-6686-5a25-b2a7-11624d9c2b4b
-
-	/// SVG pacing bar: progress to the full-year budget; the thin tick marks how much of the year has elapsed. Above 100% the scale extends (to 300% at most), a dark line marks the budget and the excess is drawn green.
-	measure 'SVG Bar Net Income' =
-			// SVG pattern: the measure returns an image as text (data category Image URL); # is written %23 so colours survive URL encoding.
-			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR p = [Net Income FY Progress] VAR e = [Year Elapsed %]
-			VAR s = MAX ( 1, MIN ( p, 3 ) )                       -- scale: 100% of the bar = s x budget
-			VAR w = MIN ( MAX ( p, 0 ), 3 ) / s * 300             -- filled width
-			VAR b = 300 / s                                       -- where 100% of budget sits
-			RETURN IF ( NOT ISBLANK ( p ), SUBSTITUTE ( "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 12' preserveAspectRatio='none'>"
-			    & "<rect x='0' y='3' width='300' height='6' rx='3' fill='" & [Col Track] & "'/>"
-			    & "<rect x='0' y='3' width='" & FORMAT ( MIN ( w, b ), "0" ) & "' height='6' rx='3' fill='" & [Col Accent] & "'/>"
-			    & IF ( w > b, "<rect x='" & FORMAT ( b, "0" ) & "' y='3' width='" & FORMAT ( w - b, "0" ) & "' height='6' rx='3' fill='" & [Col Good] & "'/>"
-			        & "<rect x='" & FORMAT ( b - 1, "0" ) & "' y='0' width='2' height='12' fill='" & [Col Title] & "'/>", "" )
-			    & "<rect x='" & FORMAT ( MIN ( e, 1 ) * b - 1, "0" ) & "' y='0' width='2' height='12' fill='" & [Col Muted] & "'/></svg>", "#", "%23" ) )
-		dataCategory: ImageUrl
-		displayFolder: 11 KPI Cards
-		lineageTag: 2e438274-3e99-585a-ada1-fea806796175
-
-	/// SVG pacing bar: progress to the full-year budget; the thin tick marks how much of the year has elapsed. Above 100% the scale extends (to 300% at most), a dark line marks the budget and the excess is drawn green.
-	measure 'SVG Bar Metric' =
-			// SVG pattern: the measure returns an image as text (data category Image URL); # is written %23 so colours survive URL encoding.
-			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR p = [Metric FY Progress] VAR e = [Year Elapsed %]
-			VAR s = MAX ( 1, MIN ( p, 3 ) )                       -- scale: 100% of the bar = s x budget
-			VAR w = MIN ( MAX ( p, 0 ), 3 ) / s * 300             -- filled width
-			VAR b = 300 / s                                       -- where 100% of budget sits
-			RETURN IF ( NOT ISBLANK ( p ), SUBSTITUTE ( "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 12' preserveAspectRatio='none'>"
-			    & "<rect x='0' y='3' width='300' height='6' rx='3' fill='" & [Col Track] & "'/>"
-			    & "<rect x='0' y='3' width='" & FORMAT ( MIN ( w, b ), "0" ) & "' height='6' rx='3' fill='" & [Col Accent] & "'/>"
-			    & IF ( w > b, "<rect x='" & FORMAT ( b, "0" ) & "' y='3' width='" & FORMAT ( w - b, "0" ) & "' height='6' rx='3' fill='" & [Col Good] & "'/>"
-			        & "<rect x='" & FORMAT ( b - 1, "0" ) & "' y='0' width='2' height='12' fill='" & [Col Title] & "'/>", "" )
-			    & "<rect x='" & FORMAT ( MIN ( e, 1 ) * b - 1, "0" ) & "' y='0' width='2' height='12' fill='" & [Col Muted] & "'/></svg>", "#", "%23" ) )
-		dataCategory: ImageUrl
-		displayFolder: 11 KPI Cards
-		lineageTag: 0d63fef1-4394-5077-a28c-8aeb67135b81
 
 	/// SVG pacing bar: progress to the full-year budget; the thin tick marks how much of the year has elapsed. Above 100% the scale extends (to 300% at most), a dark line marks the budget and the excess is drawn green.
 	measure 'SVG Bar Net Income Outlook' =
@@ -2779,18 +2232,6 @@ table _Measures
 		formatString: 0.00\x
 		displayFolder: 4 Balance Sheet KPIs\Year-end comparatives
 		lineageTag: 62ad9804-a60f-556c-90f0-14cbd5e8747f
-
-	/// Change in DSO (days) since the previous fiscal year end.
-	measure 'DSO Change Text' = VAR d = [DSO (days)] - [DSO (year end)] RETURN IF ( NOT ISBLANK ( [DSO (year end)] ), FORMAT ( d, "▲ #,0;▼ #,0;#,0" ) & " days vs " & [Year-End Label] )
-		displayFolder: 4 Balance Sheet KPIs\Year-end comparatives
-		lineageTag: 65dbd9b9-104c-50c2-8811-0c207eb42536
-
-	/// Green when DSO (days) moved in the favourable direction since the year end.
-	measure 'DSO Change Color' =
-			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR g = IF ( NOT ISBLANK ( [DSO (year end)] ), [DSO (days)] <= [DSO (year end)] ) RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
-		displayFolder: 8 Formatting
-		lineageTag: 8ee16055-9780-5c62-9aaa-60dac7e71f64
 
 	/// Change in DIO (days) since the previous fiscal year end.
 	measure 'DIO Change Text' = VAR d = [DIO (days)] - [DIO (year end)] RETURN IF ( NOT ISBLANK ( [DIO (year end)] ), FORMAT ( d, "▲ #,0;▼ #,0;#,0" ) & " days vs " & [Year-End Label] )
@@ -2978,13 +2419,6 @@ table _Measures
 	measure 'EBITDA FX Effect' = [EBITDA] - [EBITDA at Budget Rate]
 		displayFolder: 3 KPIs\Currency effect
 		lineageTag: dd1fe87c-7ac5-5bdd-9134-0a4ea3484cd9
-
-		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
-
-	/// EBITDA variance to budget with the currency effect removed: the trading variance.
-	measure 'EBITDA Var vs Budget (constant currency)' = [EBITDA at Budget Rate] - [EBITDA Budget]
-		displayFolder: 3 KPIs\Currency effect
-		lineageTag: fa755655-335c-5b79-9c1a-726b54c589b2
 
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
@@ -4115,6 +3549,32 @@ table _Measures
 	measure 'IS Net Income Card PY' = SUBSTITUTE ( [IS Net Income PY Text], "PY   ", "Prior year " )
 		displayFolder: 11 KPI Cards
 		lineageTag: 30494bbe-9868-5484-ba8b-6b5625df50ac
+
+	/// Ledger scenario that [Actual] reads: Budget under the Budget and Budget FY comparisons, otherwise Actual.
+	measure 'Scenario Code' = IF ( SELECTEDVALUE ( Comparison[Comparison] ) IN { "Budget", "Budget FY" }, "Budget", "Actual" )
+		displayFolder: 0 Base
+		lineageTag: 269b78e5-f534-512a-8a56-648b58007bce
+
+	/// Period window for [Actual (Period)]: the Period slicer (YTD, QTD, MTD), or FY / OUTLOOK under the full-year comparisons.
+	measure 'Period Code' = SWITCH ( SELECTEDVALUE ( Comparison[Comparison] ), "Budget FY", "FY", "Outlook FY", "OUTLOOK", SELECTEDVALUE ( 'Period View'[View], "YTD" ) )
+		displayFolder: 0 Base
+		lineageTag: d1f81d68-741f-530b-867f-2600e4df2c19
+
+	/// Full fiscal year of the selected month (used by the Budget FY comparison).
+	measure 'Actual FY' =
+			VAR m = [Selected Month] VAR fy = ( YEAR ( m ) + IF ( MONTH ( m ) >= 4, 1, 0 ) )
+			RETURN CALCULATE ( [Actual], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy )
+		formatString: #,0;(#,0);-
+		displayFolder: 1 Period (fiscal)
+		lineageTag: 36a7340e-42e9-5061-85cc-acc568e220fa
+
+	/// Budget for the months after the selected month in its fiscal year (the outlook assumption).
+	measure 'Budget Rest of Year' =
+			VAR m = [Selected Month] VAR fy = ( YEAR ( m ) + IF ( MONTH ( m ) >= 4, 1, 0 ) )
+			RETURN CALCULATE ( [Budget], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy && 'Date'[Month] > m )
+		formatString: #,0;(#,0);-
+		displayFolder: 1 Period (fiscal)
+		lineageTag: 7d48db86-43f4-570c-bed3-32774b7dfa4c
 
 	/// Empty column: a table needs one column to exist.
 	column Placeholder

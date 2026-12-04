@@ -2,28 +2,28 @@
 // 0: default (no selection)
 EVALUATE SUMMARIZECOLUMNS (
     "Scenario", 0,
-    "Revenue", [Revenue], "Revenue Budget", [Revenue Budget], "Revenue PY", [Revenue PY], "Gross Profit", [Gross Profit], "Operating Expenses", [Operating Expenses], "EBITDA", [EBITDA], "Net Income", [Net Income], "Revenue Budget FY", [Revenue Budget FY], "Revenue Outlook FY", [Revenue Outlook FY], "Cash", [Cash],
+    "Revenue", [Revenue], "Revenue Budget", [Revenue Budget], "Revenue PY", [Revenue PY], "Gross Profit", [Gross Profit], "Operating Expenses", [Operating Expenses], "EBITDA", [EBITDA], "Net Income", [Net Income], "Revenue Budget FY", CALCULATE ( [Revenue], Comparison[Comparison] = "Budget FY" ), "Revenue Outlook FY", CALCULATE ( [Revenue], Comparison[Comparison] = "Outlook FY" ), "Cash", [Cash],
     "Selected Month", FORMAT ( [Selected Month], "yyyy-mm" )
 )
 // 1: FY2027
 EVALUATE SUMMARIZECOLUMNS (
     TREATAS ( {"FY2027"}, 'Date'[Fiscal Year] ),
     "Scenario", 1,
-    "Revenue", [Revenue], "Revenue Budget", [Revenue Budget], "Revenue PY", [Revenue PY], "Gross Profit", [Gross Profit], "Operating Expenses", [Operating Expenses], "EBITDA", [EBITDA], "Net Income", [Net Income], "Revenue Budget FY", [Revenue Budget FY], "Revenue Outlook FY", [Revenue Outlook FY], "Cash", [Cash],
+    "Revenue", [Revenue], "Revenue Budget", [Revenue Budget], "Revenue PY", [Revenue PY], "Gross Profit", [Gross Profit], "Operating Expenses", [Operating Expenses], "EBITDA", [EBITDA], "Net Income", [Net Income], "Revenue Budget FY", CALCULATE ( [Revenue], Comparison[Comparison] = "Budget FY" ), "Revenue Outlook FY", CALCULATE ( [Revenue], Comparison[Comparison] = "Outlook FY" ), "Cash", [Cash],
     "Selected Month", FORMAT ( [Selected Month], "yyyy-mm" )
 )
 // 2: FY2026 (closed year)
 EVALUATE SUMMARIZECOLUMNS (
     TREATAS ( {"FY2026"}, 'Date'[Fiscal Year] ),
     "Scenario", 2,
-    "Revenue", [Revenue], "Revenue Budget", [Revenue Budget], "Revenue PY", [Revenue PY], "Gross Profit", [Gross Profit], "Operating Expenses", [Operating Expenses], "EBITDA", [EBITDA], "Net Income", [Net Income], "Revenue Budget FY", [Revenue Budget FY], "Revenue Outlook FY", [Revenue Outlook FY], "Cash", [Cash],
+    "Revenue", [Revenue], "Revenue Budget", [Revenue Budget], "Revenue PY", [Revenue PY], "Gross Profit", [Gross Profit], "Operating Expenses", [Operating Expenses], "EBITDA", [EBITDA], "Net Income", [Net Income], "Revenue Budget FY", CALCULATE ( [Revenue], Comparison[Comparison] = "Budget FY" ), "Revenue Outlook FY", CALCULATE ( [Revenue], Comparison[Comparison] = "Outlook FY" ), "Cash", [Cash],
     "Selected Month", FORMAT ( [Selected Month], "yyyy-mm" )
 )
 // 3: FY2025
 EVALUATE SUMMARIZECOLUMNS (
     TREATAS ( {"FY2025"}, 'Date'[Fiscal Year] ),
     "Scenario", 3,
-    "Revenue", [Revenue], "Revenue Budget", [Revenue Budget], "Revenue PY", [Revenue PY], "Gross Profit", [Gross Profit], "Operating Expenses", [Operating Expenses], "EBITDA", [EBITDA], "Net Income", [Net Income], "Revenue Budget FY", [Revenue Budget FY], "Revenue Outlook FY", [Revenue Outlook FY], "Cash", [Cash],
+    "Revenue", [Revenue], "Revenue Budget", [Revenue Budget], "Revenue PY", [Revenue PY], "Gross Profit", [Gross Profit], "Operating Expenses", [Operating Expenses], "EBITDA", [EBITDA], "Net Income", [Net Income], "Revenue Budget FY", CALCULATE ( [Revenue], Comparison[Comparison] = "Budget FY" ), "Revenue Outlook FY", CALCULATE ( [Revenue], Comparison[Comparison] = "Outlook FY" ), "Cash", [Cash],
     "Selected Month", FORMAT ( [Selected Month], "yyyy-mm" )
 )
 // 4: FY2027 + Jun
@@ -31,7 +31,7 @@ EVALUATE SUMMARIZECOLUMNS (
     TREATAS ( {"FY2027"}, 'Date'[Fiscal Year] ),
     TREATAS ( {"Jun"}, 'Date'[Month Name] ),
     "Scenario", 4,
-    "Revenue", [Revenue], "Revenue Budget", [Revenue Budget], "Revenue PY", [Revenue PY], "Gross Profit", [Gross Profit], "Operating Expenses", [Operating Expenses], "EBITDA", [EBITDA], "Net Income", [Net Income], "Revenue Budget FY", [Revenue Budget FY], "Revenue Outlook FY", [Revenue Outlook FY], "Cash", [Cash],
+    "Revenue", [Revenue], "Revenue Budget", [Revenue Budget], "Revenue PY", [Revenue PY], "Gross Profit", [Gross Profit], "Operating Expenses", [Operating Expenses], "EBITDA", [EBITDA], "Net Income", [Net Income], "Revenue Budget FY", CALCULATE ( [Revenue], Comparison[Comparison] = "Budget FY" ), "Revenue Outlook FY", CALCULATE ( [Revenue], Comparison[Comparison] = "Outlook FY" ), "Cash", [Cash],
     "Selected Month", FORMAT ( [Selected Month], "yyyy-mm" )
 )
 // 5: FY2026 + Dec
@@ -39,7 +39,7 @@ EVALUATE SUMMARIZECOLUMNS (
     TREATAS ( {"FY2026"}, 'Date'[Fiscal Year] ),
     TREATAS ( {"Dec"}, 'Date'[Month Name] ),
     "Scenario", 5,
-    "Revenue", [Revenue], "Revenue Budget", [Revenue Budget], "Revenue PY", [Revenue PY], "Gross Profit", [Gross Profit], "Operating Expenses", [Operating Expenses], "EBITDA", [EBITDA], "Net Income", [Net Income], "Revenue Budget FY", [Revenue Budget FY], "Revenue Outlook FY", [Revenue Outlook FY], "Cash", [Cash],
+    "Revenue", [Revenue], "Revenue Budget", [Revenue Budget], "Revenue PY", [Revenue PY], "Gross Profit", [Gross Profit], "Operating Expenses", [Operating Expenses], "EBITDA", [EBITDA], "Net Income", [Net Income], "Revenue Budget FY", CALCULATE ( [Revenue], Comparison[Comparison] = "Budget FY" ), "Revenue Outlook FY", CALCULATE ( [Revenue], Comparison[Comparison] = "Outlook FY" ), "Cash", [Cash],
     "Selected Month", FORMAT ( [Selected Month], "yyyy-mm" )
 )
 // 6: FY2027 + Apr,May (multi)
@@ -47,35 +47,35 @@ EVALUATE SUMMARIZECOLUMNS (
     TREATAS ( {"FY2027"}, 'Date'[Fiscal Year] ),
     TREATAS ( {"Apr", "May"}, 'Date'[Month Name] ),
     "Scenario", 6,
-    "Revenue", [Revenue], "Revenue Budget", [Revenue Budget], "Revenue PY", [Revenue PY], "Gross Profit", [Gross Profit], "Operating Expenses", [Operating Expenses], "EBITDA", [EBITDA], "Net Income", [Net Income], "Revenue Budget FY", [Revenue Budget FY], "Revenue Outlook FY", [Revenue Outlook FY], "Cash", [Cash],
+    "Revenue", [Revenue], "Revenue Budget", [Revenue Budget], "Revenue PY", [Revenue PY], "Gross Profit", [Gross Profit], "Operating Expenses", [Operating Expenses], "EBITDA", [EBITDA], "Net Income", [Net Income], "Revenue Budget FY", CALCULATE ( [Revenue], Comparison[Comparison] = "Budget FY" ), "Revenue Outlook FY", CALCULATE ( [Revenue], Comparison[Comparison] = "Outlook FY" ), "Cash", [Cash],
     "Selected Month", FORMAT ( [Selected Month], "yyyy-mm" )
 )
 // 7: Jun only (no year)
 EVALUATE SUMMARIZECOLUMNS (
     TREATAS ( {"Jun"}, 'Date'[Month Name] ),
     "Scenario", 7,
-    "Revenue", [Revenue], "Revenue Budget", [Revenue Budget], "Revenue PY", [Revenue PY], "Gross Profit", [Gross Profit], "Operating Expenses", [Operating Expenses], "EBITDA", [EBITDA], "Net Income", [Net Income], "Revenue Budget FY", [Revenue Budget FY], "Revenue Outlook FY", [Revenue Outlook FY], "Cash", [Cash],
+    "Revenue", [Revenue], "Revenue Budget", [Revenue Budget], "Revenue PY", [Revenue PY], "Gross Profit", [Gross Profit], "Operating Expenses", [Operating Expenses], "EBITDA", [EBITDA], "Net Income", [Net Income], "Revenue Budget FY", CALCULATE ( [Revenue], Comparison[Comparison] = "Budget FY" ), "Revenue Outlook FY", CALCULATE ( [Revenue], Comparison[Comparison] = "Outlook FY" ), "Cash", [Cash],
     "Selected Month", FORMAT ( [Selected Month], "yyyy-mm" )
 )
 // 8: Nov only (after close in FY2027)
 EVALUATE SUMMARIZECOLUMNS (
     TREATAS ( {"Nov"}, 'Date'[Month Name] ),
     "Scenario", 8,
-    "Revenue", [Revenue], "Revenue Budget", [Revenue Budget], "Revenue PY", [Revenue PY], "Gross Profit", [Gross Profit], "Operating Expenses", [Operating Expenses], "EBITDA", [EBITDA], "Net Income", [Net Income], "Revenue Budget FY", [Revenue Budget FY], "Revenue Outlook FY", [Revenue Outlook FY], "Cash", [Cash],
+    "Revenue", [Revenue], "Revenue Budget", [Revenue Budget], "Revenue PY", [Revenue PY], "Gross Profit", [Gross Profit], "Operating Expenses", [Operating Expenses], "EBITDA", [EBITDA], "Net Income", [Net Income], "Revenue Budget FY", CALCULATE ( [Revenue], Comparison[Comparison] = "Budget FY" ), "Revenue Outlook FY", CALCULATE ( [Revenue], Comparison[Comparison] = "Outlook FY" ), "Cash", [Cash],
     "Selected Month", FORMAT ( [Selected Month], "yyyy-mm" )
 )
 // 9: QTD
 EVALUATE SUMMARIZECOLUMNS (
     TREATAS ( {"QTD"}, 'Period View'[View] ),
     "Scenario", 9,
-    "Revenue", [Revenue], "Revenue Budget", [Revenue Budget], "Revenue PY", [Revenue PY], "Gross Profit", [Gross Profit], "Operating Expenses", [Operating Expenses], "EBITDA", [EBITDA], "Net Income", [Net Income], "Revenue Budget FY", [Revenue Budget FY], "Revenue Outlook FY", [Revenue Outlook FY], "Cash", [Cash],
+    "Revenue", [Revenue], "Revenue Budget", [Revenue Budget], "Revenue PY", [Revenue PY], "Gross Profit", [Gross Profit], "Operating Expenses", [Operating Expenses], "EBITDA", [EBITDA], "Net Income", [Net Income], "Revenue Budget FY", CALCULATE ( [Revenue], Comparison[Comparison] = "Budget FY" ), "Revenue Outlook FY", CALCULATE ( [Revenue], Comparison[Comparison] = "Outlook FY" ), "Cash", [Cash],
     "Selected Month", FORMAT ( [Selected Month], "yyyy-mm" )
 )
 // 10: MTD
 EVALUATE SUMMARIZECOLUMNS (
     TREATAS ( {"MTD"}, 'Period View'[View] ),
     "Scenario", 10,
-    "Revenue", [Revenue], "Revenue Budget", [Revenue Budget], "Revenue PY", [Revenue PY], "Gross Profit", [Gross Profit], "Operating Expenses", [Operating Expenses], "EBITDA", [EBITDA], "Net Income", [Net Income], "Revenue Budget FY", [Revenue Budget FY], "Revenue Outlook FY", [Revenue Outlook FY], "Cash", [Cash],
+    "Revenue", [Revenue], "Revenue Budget", [Revenue Budget], "Revenue PY", [Revenue PY], "Gross Profit", [Gross Profit], "Operating Expenses", [Operating Expenses], "EBITDA", [EBITDA], "Net Income", [Net Income], "Revenue Budget FY", CALCULATE ( [Revenue], Comparison[Comparison] = "Budget FY" ), "Revenue Outlook FY", CALCULATE ( [Revenue], Comparison[Comparison] = "Outlook FY" ), "Cash", [Cash],
     "Selected Month", FORMAT ( [Selected Month], "yyyy-mm" )
 )
 // 11: FY2026 + Dec + QTD
@@ -84,14 +84,14 @@ EVALUATE SUMMARIZECOLUMNS (
     TREATAS ( {"Dec"}, 'Date'[Month Name] ),
     TREATAS ( {"QTD"}, 'Period View'[View] ),
     "Scenario", 11,
-    "Revenue", [Revenue], "Revenue Budget", [Revenue Budget], "Revenue PY", [Revenue PY], "Gross Profit", [Gross Profit], "Operating Expenses", [Operating Expenses], "EBITDA", [EBITDA], "Net Income", [Net Income], "Revenue Budget FY", [Revenue Budget FY], "Revenue Outlook FY", [Revenue Outlook FY], "Cash", [Cash],
+    "Revenue", [Revenue], "Revenue Budget", [Revenue Budget], "Revenue PY", [Revenue PY], "Gross Profit", [Gross Profit], "Operating Expenses", [Operating Expenses], "EBITDA", [EBITDA], "Net Income", [Net Income], "Revenue Budget FY", CALCULATE ( [Revenue], Comparison[Comparison] = "Budget FY" ), "Revenue Outlook FY", CALCULATE ( [Revenue], Comparison[Comparison] = "Outlook FY" ), "Cash", [Cash],
     "Selected Month", FORMAT ( [Selected Month], "yyyy-mm" )
 )
 // 12: USD
 EVALUATE SUMMARIZECOLUMNS (
     TREATAS ( {"USD"}, 'Reporting Currency'[Currency] ),
     "Scenario", 12,
-    "Revenue", [Revenue], "Revenue Budget", [Revenue Budget], "Revenue PY", [Revenue PY], "Gross Profit", [Gross Profit], "Operating Expenses", [Operating Expenses], "EBITDA", [EBITDA], "Net Income", [Net Income], "Revenue Budget FY", [Revenue Budget FY], "Revenue Outlook FY", [Revenue Outlook FY], "Cash", [Cash],
+    "Revenue", [Revenue], "Revenue Budget", [Revenue Budget], "Revenue PY", [Revenue PY], "Gross Profit", [Gross Profit], "Operating Expenses", [Operating Expenses], "EBITDA", [EBITDA], "Net Income", [Net Income], "Revenue Budget FY", CALCULATE ( [Revenue], Comparison[Comparison] = "Budget FY" ), "Revenue Outlook FY", CALCULATE ( [Revenue], Comparison[Comparison] = "Outlook FY" ), "Cash", [Cash],
     "Selected Month", FORMAT ( [Selected Month], "yyyy-mm" )
 )
 // 13: USD + FY2026 + MTD
@@ -100,21 +100,21 @@ EVALUATE SUMMARIZECOLUMNS (
     TREATAS ( {"MTD"}, 'Period View'[View] ),
     TREATAS ( {"USD"}, 'Reporting Currency'[Currency] ),
     "Scenario", 13,
-    "Revenue", [Revenue], "Revenue Budget", [Revenue Budget], "Revenue PY", [Revenue PY], "Gross Profit", [Gross Profit], "Operating Expenses", [Operating Expenses], "EBITDA", [EBITDA], "Net Income", [Net Income], "Revenue Budget FY", [Revenue Budget FY], "Revenue Outlook FY", [Revenue Outlook FY], "Cash", [Cash],
+    "Revenue", [Revenue], "Revenue Budget", [Revenue Budget], "Revenue PY", [Revenue PY], "Gross Profit", [Gross Profit], "Operating Expenses", [Operating Expenses], "EBITDA", [EBITDA], "Net Income", [Net Income], "Revenue Budget FY", CALCULATE ( [Revenue], Comparison[Comparison] = "Budget FY" ), "Revenue Outlook FY", CALCULATE ( [Revenue], Comparison[Comparison] = "Outlook FY" ), "Cash", [Cash],
     "Selected Month", FORMAT ( [Selected Month], "yyyy-mm" )
 )
 // 14: Region Europe
 EVALUATE SUMMARIZECOLUMNS (
     TREATAS ( {"Europe"}, Entity[Region] ),
     "Scenario", 14,
-    "Revenue", [Revenue], "Revenue Budget", [Revenue Budget], "Revenue PY", [Revenue PY], "Gross Profit", [Gross Profit], "Operating Expenses", [Operating Expenses], "EBITDA", [EBITDA], "Net Income", [Net Income], "Revenue Budget FY", [Revenue Budget FY], "Revenue Outlook FY", [Revenue Outlook FY], "Cash", [Cash],
+    "Revenue", [Revenue], "Revenue Budget", [Revenue Budget], "Revenue PY", [Revenue PY], "Gross Profit", [Gross Profit], "Operating Expenses", [Operating Expenses], "EBITDA", [EBITDA], "Net Income", [Net Income], "Revenue Budget FY", CALCULATE ( [Revenue], Comparison[Comparison] = "Budget FY" ), "Revenue Outlook FY", CALCULATE ( [Revenue], Comparison[Comparison] = "Outlook FY" ), "Cash", [Cash],
     "Selected Month", FORMAT ( [Selected Month], "yyyy-mm" )
 )
 // 15: Region Pacific
 EVALUATE SUMMARIZECOLUMNS (
     TREATAS ( {"Pacific"}, Entity[Region] ),
     "Scenario", 15,
-    "Revenue", [Revenue], "Revenue Budget", [Revenue Budget], "Revenue PY", [Revenue PY], "Gross Profit", [Gross Profit], "Operating Expenses", [Operating Expenses], "EBITDA", [EBITDA], "Net Income", [Net Income], "Revenue Budget FY", [Revenue Budget FY], "Revenue Outlook FY", [Revenue Outlook FY], "Cash", [Cash],
+    "Revenue", [Revenue], "Revenue Budget", [Revenue Budget], "Revenue PY", [Revenue PY], "Gross Profit", [Gross Profit], "Operating Expenses", [Operating Expenses], "EBITDA", [EBITDA], "Net Income", [Net Income], "Revenue Budget FY", CALCULATE ( [Revenue], Comparison[Comparison] = "Budget FY" ), "Revenue Outlook FY", CALCULATE ( [Revenue], Comparison[Comparison] = "Outlook FY" ), "Cash", [Cash],
     "Selected Month", FORMAT ( [Selected Month], "yyyy-mm" )
 )
 // 16: Region North America + USD
@@ -122,21 +122,21 @@ EVALUATE SUMMARIZECOLUMNS (
     TREATAS ( {"USD"}, 'Reporting Currency'[Currency] ),
     TREATAS ( {"North America"}, Entity[Region] ),
     "Scenario", 16,
-    "Revenue", [Revenue], "Revenue Budget", [Revenue Budget], "Revenue PY", [Revenue PY], "Gross Profit", [Gross Profit], "Operating Expenses", [Operating Expenses], "EBITDA", [EBITDA], "Net Income", [Net Income], "Revenue Budget FY", [Revenue Budget FY], "Revenue Outlook FY", [Revenue Outlook FY], "Cash", [Cash],
+    "Revenue", [Revenue], "Revenue Budget", [Revenue Budget], "Revenue PY", [Revenue PY], "Gross Profit", [Gross Profit], "Operating Expenses", [Operating Expenses], "EBITDA", [EBITDA], "Net Income", [Net Income], "Revenue Budget FY", CALCULATE ( [Revenue], Comparison[Comparison] = "Budget FY" ), "Revenue Outlook FY", CALCULATE ( [Revenue], Comparison[Comparison] = "Outlook FY" ), "Cash", [Cash],
     "Selected Month", FORMAT ( [Selected Month], "yyyy-mm" )
 )
 // 17: Entity France
 EVALUATE SUMMARIZECOLUMNS (
     TREATAS ( {"France"}, Entity[EntityName] ),
     "Scenario", 17,
-    "Revenue", [Revenue], "Revenue Budget", [Revenue Budget], "Revenue PY", [Revenue PY], "Gross Profit", [Gross Profit], "Operating Expenses", [Operating Expenses], "EBITDA", [EBITDA], "Net Income", [Net Income], "Revenue Budget FY", [Revenue Budget FY], "Revenue Outlook FY", [Revenue Outlook FY], "Cash", [Cash],
+    "Revenue", [Revenue], "Revenue Budget", [Revenue Budget], "Revenue PY", [Revenue PY], "Gross Profit", [Gross Profit], "Operating Expenses", [Operating Expenses], "EBITDA", [EBITDA], "Net Income", [Net Income], "Revenue Budget FY", CALCULATE ( [Revenue], Comparison[Comparison] = "Budget FY" ), "Revenue Outlook FY", CALCULATE ( [Revenue], Comparison[Comparison] = "Outlook FY" ), "Cash", [Cash],
     "Selected Month", FORMAT ( [Selected Month], "yyyy-mm" )
 )
 // 18: Entities Canadian Division, Central Division
 EVALUATE SUMMARIZECOLUMNS (
     TREATAS ( {"Canadian Division", "Central Division"}, Entity[EntityName] ),
     "Scenario", 18,
-    "Revenue", [Revenue], "Revenue Budget", [Revenue Budget], "Revenue PY", [Revenue PY], "Gross Profit", [Gross Profit], "Operating Expenses", [Operating Expenses], "EBITDA", [EBITDA], "Net Income", [Net Income], "Revenue Budget FY", [Revenue Budget FY], "Revenue Outlook FY", [Revenue Outlook FY], "Cash", [Cash],
+    "Revenue", [Revenue], "Revenue Budget", [Revenue Budget], "Revenue PY", [Revenue PY], "Gross Profit", [Gross Profit], "Operating Expenses", [Operating Expenses], "EBITDA", [EBITDA], "Net Income", [Net Income], "Revenue Budget FY", CALCULATE ( [Revenue], Comparison[Comparison] = "Budget FY" ), "Revenue Outlook FY", CALCULATE ( [Revenue], Comparison[Comparison] = "Outlook FY" ), "Cash", [Cash],
     "Selected Month", FORMAT ( [Selected Month], "yyyy-mm" )
 )
 // 19: Region Europe + Entity Germany
@@ -144,7 +144,7 @@ EVALUATE SUMMARIZECOLUMNS (
     TREATAS ( {"Europe"}, Entity[Region] ),
     TREATAS ( {"Germany"}, Entity[EntityName] ),
     "Scenario", 19,
-    "Revenue", [Revenue], "Revenue Budget", [Revenue Budget], "Revenue PY", [Revenue PY], "Gross Profit", [Gross Profit], "Operating Expenses", [Operating Expenses], "EBITDA", [EBITDA], "Net Income", [Net Income], "Revenue Budget FY", [Revenue Budget FY], "Revenue Outlook FY", [Revenue Outlook FY], "Cash", [Cash],
+    "Revenue", [Revenue], "Revenue Budget", [Revenue Budget], "Revenue PY", [Revenue PY], "Gross Profit", [Gross Profit], "Operating Expenses", [Operating Expenses], "EBITDA", [EBITDA], "Net Income", [Net Income], "Revenue Budget FY", CALCULATE ( [Revenue], Comparison[Comparison] = "Budget FY" ), "Revenue Outlook FY", CALCULATE ( [Revenue], Comparison[Comparison] = "Outlook FY" ), "Cash", [Cash],
     "Selected Month", FORMAT ( [Selected Month], "yyyy-mm" )
 )
 // 20: Region Europe + Entity Canadian Division (empty)
@@ -152,14 +152,14 @@ EVALUATE SUMMARIZECOLUMNS (
     TREATAS ( {"Europe"}, Entity[Region] ),
     TREATAS ( {"Canadian Division"}, Entity[EntityName] ),
     "Scenario", 20,
-    "Revenue", [Revenue], "Revenue Budget", [Revenue Budget], "Revenue PY", [Revenue PY], "Gross Profit", [Gross Profit], "Operating Expenses", [Operating Expenses], "EBITDA", [EBITDA], "Net Income", [Net Income], "Revenue Budget FY", [Revenue Budget FY], "Revenue Outlook FY", [Revenue Outlook FY], "Cash", [Cash],
+    "Revenue", [Revenue], "Revenue Budget", [Revenue Budget], "Revenue PY", [Revenue PY], "Gross Profit", [Gross Profit], "Operating Expenses", [Operating Expenses], "EBITDA", [EBITDA], "Net Income", [Net Income], "Revenue Budget FY", CALCULATE ( [Revenue], Comparison[Comparison] = "Budget FY" ), "Revenue Outlook FY", CALCULATE ( [Revenue], Comparison[Comparison] = "Outlook FY" ), "Cash", [Cash],
     "Selected Month", FORMAT ( [Selected Month], "yyyy-mm" )
 )
 // 21: Department Corporate
 EVALUATE SUMMARIZECOLUMNS (
     TREATAS ( {"Corporate"}, Department[DepartmentName] ),
     "Scenario", 21,
-    "Revenue", [Revenue], "Revenue Budget", [Revenue Budget], "Revenue PY", [Revenue PY], "Gross Profit", [Gross Profit], "Operating Expenses", [Operating Expenses], "EBITDA", [EBITDA], "Net Income", [Net Income], "Revenue Budget FY", [Revenue Budget FY], "Revenue Outlook FY", [Revenue Outlook FY],
+    "Revenue", [Revenue], "Revenue Budget", [Revenue Budget], "Revenue PY", [Revenue PY], "Gross Profit", [Gross Profit], "Operating Expenses", [Operating Expenses], "EBITDA", [EBITDA], "Net Income", [Net Income], "Revenue Budget FY", CALCULATE ( [Revenue], Comparison[Comparison] = "Budget FY" ), "Revenue Outlook FY", CALCULATE ( [Revenue], Comparison[Comparison] = "Outlook FY" ),
     "Selected Month", FORMAT ( [Selected Month], "yyyy-mm" )
 )
 // 22: Department Sales and Marketing + Europe + QTD
@@ -168,6 +168,6 @@ EVALUATE SUMMARIZECOLUMNS (
     TREATAS ( {"Europe"}, Entity[Region] ),
     TREATAS ( {"Sales and Marketing"}, Department[DepartmentName] ),
     "Scenario", 22,
-    "Revenue", [Revenue], "Revenue Budget", [Revenue Budget], "Revenue PY", [Revenue PY], "Gross Profit", [Gross Profit], "Operating Expenses", [Operating Expenses], "EBITDA", [EBITDA], "Net Income", [Net Income], "Revenue Budget FY", [Revenue Budget FY], "Revenue Outlook FY", [Revenue Outlook FY],
+    "Revenue", [Revenue], "Revenue Budget", [Revenue Budget], "Revenue PY", [Revenue PY], "Gross Profit", [Gross Profit], "Operating Expenses", [Operating Expenses], "EBITDA", [EBITDA], "Net Income", [Net Income], "Revenue Budget FY", CALCULATE ( [Revenue], Comparison[Comparison] = "Budget FY" ), "Revenue Outlook FY", CALCULATE ( [Revenue], Comparison[Comparison] = "Outlook FY" ),
     "Selected Month", FORMAT ( [Selected Month], "yyyy-mm" )
 )

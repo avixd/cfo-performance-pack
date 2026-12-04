@@ -34,12 +34,12 @@ L += ['```', '',
       '2. **Amounts.** `[Amount]` picks the CAD or USD column; `[Actual]` and `[Budget]` split it by scenario. Everything else builds on these three.',
       '3. **Periods.** `[Selected Month]` is the reporting month. Period measures (`... MTD/QTD/YTD`, `... (Period)`) replace the date slicer with an explicit fiscal window.',
       '4. **Report lines.** A P&L or balance-sheet line is a row in `Report Line`; `Report Line Map` lists its accounts. Measures apply that list with `TREATAS`.',
-      '5. **KPIs.** Folder `3 KPIs` has one sub-folder per KPI with the same eight measures (actual, budget, PY, variance, variance %, growth %, outlook, FY budget).',
+      '5. **Comparisons.** The `Comparison` calculation group defines budget, prior year, variance, variance %, growth %, FY budget and FY outlook once for every KPI; KPI-specific measures (e.g. `Revenue Budget`) are one-line wrappers over it.',
       '6. **Text, colour and layout.** Folders 6 and 8 to 11 only format: titles, narrative sentences, theme colours and KPI card text. They never change a number.',
       '7. **Number format.** Money text: $ with one decimal in millions, whole thousands below 1M; tables in thousands; percentages to one decimal.', '',
       '## Tables', '']
 for t in M.TABLES:
-    kind = 'calculated (DAX)' if 'dax' in t else 'Power Query'
+    kind = 'calculation group' if t.get('calc_group') else 'calculated (DAX)' if 'dax' in t else 'Power Query'
     L += [f"### {t['name']}" + (' (hidden)' if t.get('hidden') else ''), '', f"{t.get('desc', '')} *Source: {kind}.*", '',
           '| Column | Type | Notes |', '|---|---|---|']
     for cn, dt, p in t['cols']:
@@ -50,6 +50,11 @@ for t in M.TABLES:
         if p.get('desc'): notes.append(p['desc'])
         L.append(f"| {cn} | {dt} | {'; '.join(notes)} |")
     L.append('')
+    if t.get('calc_group'):
+        L += ['| Calculation item | Expression |', '|---|---|']
+        L += [f"| {n} | `{' '.join(e.split())}` |" for n, e, _ in t['calc_group']['items']]
+        L.append('')
+        continue
     src, lang = (t['dax'], 'dax') if 'dax' in t else (t['m'], 'powerquery')
     L += ['<details><summary>' + ('DAX' if lang == 'dax' else f"Power Query (group: {t.get('group', '')})") + '</summary>', '', f'```{lang}', src, '```', '', '</details>', '']
     if t['name'] == 'Report Line':
