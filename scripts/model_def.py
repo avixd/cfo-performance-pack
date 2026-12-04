@@ -1985,3 +1985,24 @@ add('Selection Note', "VAR picked = CALCULATE ( MAX ( 'Date'[Month] ), ALLSELECT
     "VAR anyClosed = NOT ISBLANK ( CALCULATE ( MAX ( 'Date'[Month] ), ALLSELECTED ( 'Date' ), 'Date'[Month] <= asOf ) )\n"
     'RETURN IF ( NOT anyClosed && picked > asOf, "Selected months are not closed yet: showing " & FORMAT ( asOf, "mmm yyyy" ), "" )',
     '10 Layout', None, 'Header note when the date slicers select only months after the close.')
+
+
+# ==============================================================================================================================
+# v15 (4 Dec 2026): dynamic row-level security. One role reads a mapping table (user -> region, or "All"), so access is data,
+# not one role per region. The four static roles stay for the "View as" demo. Sample users are fictitious (example.com).
+# In the Power BI service: add people to the "Regional access" role and maintain 'User Access' (here an inline table; in
+# production a governed source such as an HR or Entra group export).
+# ==============================================================================================================================
+USER_ACCESS = [('cfo@example.com', 'All'), ('controller.na@example.com', 'North America'),
+               ('controller.eu@example.com', 'Europe'), ('controller.apac@example.com', 'Pacific'),
+               ('fpa.analyst@example.com', 'North America'), ('fpa.analyst@example.com', 'Europe')]
+TABLES.insert(len(TABLES) - 1, dict(name='User Access', hidden=1, group='Security',
+    desc='Row-level security mapping: which regions each user may see ("All" = whole group, including eliminations). Sample users are fictitious.',
+    m=m_table([('UserPrincipalName', 'text'), ('Region', 'text')], USER_ACCESS),
+    cols=[('UserPrincipalName', 'string', {'desc': 'Sign-in name (UPN) as returned by USERPRINCIPALNAME().'}),
+          ('Region', 'string', {'desc': 'Region the user may see, or "All".'})]))
+DIAGRAM['User Access'] = (880, 1280, 220, 100)
+if 'Security' not in QUERY_GROUPS:
+    QUERY_GROUPS.append('Security')
+DYNAMIC_RLS = ('Regional access', """VAR allowed = CALCULATETABLE ( VALUES ( 'User Access'[Region] ), 'User Access'[UserPrincipalName] = USERPRINCIPALNAME () )
+RETURN "All" IN allowed || Entity[Region] IN allowed""")

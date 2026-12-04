@@ -1,0 +1,35 @@
+/// Row-level security mapping: which regions each user may see ("All" = whole group, including eliminations). Sample users are fictitious.
+table 'User Access'
+	lineageTag: 9c78d942-96d5-586d-afaf-287960d57c7d
+	isHidden
+
+	/// Sign-in name (UPN) as returned by USERPRINCIPALNAME().
+	column UserPrincipalName
+		dataType: string
+		lineageTag: 8f6eb5b2-644f-5d6a-bfc9-fda5063d68f3
+		sourceColumn: UserPrincipalName
+
+	/// Region the user may see, or "All".
+	column Region
+		dataType: string
+		lineageTag: 44707426-8bfd-537a-83b6-70f1cbfb451f
+		sourceColumn: Region
+
+	partition 'User Access' = m
+		mode: import
+		queryGroup: Security
+		source =
+				let
+				    Source = #table(type table [UserPrincipalName = text, Region = text], {
+				        {"cfo@example.com", "All"},
+				        {"controller.na@example.com", "North America"},
+				        {"controller.eu@example.com", "Europe"},
+				        {"controller.apac@example.com", "Pacific"},
+				        {"fpa.analyst@example.com", "North America"},
+				        {"fpa.analyst@example.com", "Europe"}
+				    })
+				in
+				    Source
+
+	annotation PBI_ResultType = Table
+

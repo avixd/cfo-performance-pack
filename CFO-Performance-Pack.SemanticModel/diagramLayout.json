@@ -358,6 +358,19 @@
             "width": 200
           },
           "zIndex": 26
+        },
+        {
+          "location": {
+            "x": 880,
+            "y": 1280
+          },
+          "nodeIndex": "User Access",
+          "nodeLineageTag": "9c78d942-96d5-586d-afaf-287960d57c7d",
+          "size": {
+            "height": 100,
+            "width": 220
+          },
+          "zIndex": 27
         }
       ],
       "name": "All tables",

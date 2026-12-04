@@ -1,0 +1,7 @@
+role 'Regional access'
+	modelPermission: read
+
+	tablePermission Entity =
+			VAR allowed = CALCULATETABLE ( VALUES ( 'User Access'[Region] ), 'User Access'[UserPrincipalName] = USERPRINCIPALNAME () )
+			RETURN "All" IN allowed || Entity[Region] IN allowed
+

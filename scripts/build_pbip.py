@@ -231,6 +231,12 @@ def build_model(data_root):
         if region:
             L += [f'\ttablePermission Entity = Entity[Region] = "{region}"', '']
         write(os.path.join(SM, 'roles', f'{name}.tmdl'), '\n'.join(L) + '\n')
+    if getattr(M, 'DYNAMIC_RLS', None):   # one data-driven role: the filter reads the 'User Access' mapping table
+        name, expr = M.DYNAMIC_RLS
+        L = [f'role {q(name)}', '\tmodelPermission: read', '', '\ttablePermission Entity =']
+        L += ['\t\t\t' + ln for ln in expr.split('\n')]
+        L += ['']   # (no row filter on 'User Access' itself: the Entity filter must be able to read the mapping)
+        write(os.path.join(SM, 'roles', f'{name}.tmdl'), '\n'.join(L) + '\n')
     # model-view layout: fact in the middle, dimensions around it, helper tables in rows below (positions in model_def.DIAGRAM)
     nodes = [{'location': {'x': x, 'y': y}, 'nodeIndex': name, 'nodeLineageTag': tag(name), 'size': {'height': h, 'width': w}, 'zIndex': i}
              for i, (name, (x, y, w, h)) in enumerate(M.DIAGRAM.items())]
