@@ -2338,3 +2338,15 @@ STORY_ROWS.append(('Notes', 22, 'Audit trail', 'Right-click a statement line or 
 for _t in TABLES:
     if _t['name'] == 'Story':
         _t['m'] = m_table([('Page', 'text'), ('Sort', 'Int64.Type'), ('Section', 'text'), ('Text', 'text')], STORY_ROWS)
+# v19b: regions sort North America, Europe, Pacific, then Eliminations last (legends and axes used to show Eliminations first).
+# Region Sort repeats the hierarchy lookup instead of reading Entity[Region]: a sort column derived from the column it sorts
+# is a circular dependency in Power BI.
+for _t in TABLES:
+    if _t['name'] == 'Entity':
+        for _i, _c in enumerate(_t['cols']):
+            if _c[0] == 'Region':
+                _t['cols'][_i] = (_c[0], _c[1], dict(_c[2], sortBy='Region Sort'))
+        _t['cols'].append(('Region Sort', 'int64', {'hidden': 1, 'desc': 'Display order of regions: North America, Europe, Pacific, other, Eliminations last.',
+                                                     'expr': 'VAR p = PATH ( Entity[EntityKey], Entity[ParentEntityKey] )\n'
+                                                             'VAR r = IF ( PATHLENGTH ( p ) >= 2, LOOKUPVALUE ( Entity[EntityName], Entity[EntityKey], PATHITEM ( p, 2, INTEGER ) ), Entity[EntityName] )\n'
+                                                             'RETURN SWITCH ( r, "North America Operations", 1, "European Operations", 2, "Pacific Operations", 3, "Group Eliminations", 9, 5 )'}))

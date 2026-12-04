@@ -125,8 +125,9 @@ Reporting entities with local currency and ownership %. *Source: Power Query.*
 | OwnershipPct | double | Share of this entity owned by its direct parent. |
 | CurrencyCode | string | Local (functional) currency of the entity. |
 | Effective Ownership | double | calculated; Group economic interest: product of ownership % along the entity hierarchy. |
-| Region | string | calculated; Operating region (level 2 of the entity hierarchy); "Eliminations" holds the intercompany eliminations. |
+| Region | string | calculated; sorted by Region Sort; Operating region (level 2 of the entity hierarchy); "Eliminations" holds the intercompany eliminations. |
 | Has Postings | boolean | calculated; hidden; True for entities with ledger rows; slicers hide the others (holding levels). |
+| Region Sort | int64 | calculated; hidden; Display order of regions: North America, Europe, Pacific, other, Eliminations last. |
 
 <details><summary>Power Query (group: Dimensions)</summary>
 
