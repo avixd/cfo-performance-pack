@@ -16,11 +16,13 @@ The whole Power BI project (semantic model **and** report pages) is generated fr
 
 | I want to… | Read | Needs |
 |---|---|---|
+| Read the findings on one page | [Executive brief](docs/executive-brief.md) ([one-page PDF](docs/CFO-Executive-Brief.pdf)) | |
 | See the report without installing anything | [PDF](docs/CFO-Performance-Pack.pdf) and the images below | A PDF reader |
 | Open and explore it in Power BI | [docs/05-download-zip-guide.md](docs/05-download-zip-guide.md) (about 10 minutes) | Windows, free Power BI Desktop |
 | Understand each page | [docs/03-page-guide.md](docs/03-page-guide.md), then [docs/00-company-and-thesis.md](docs/00-company-and-thesis.md) | |
 | Review, collaborate or share it securely | [docs/07-review-and-share.md](docs/07-review-and-share.md) | A GitHub account to comment |
 | Use an AI assistant or a real data source safely | [docs/06-ai-safe-workflow.md](docs/06-ai-safe-workflow.md) | |
+| See how it would run in production (Dev/Test/Prod, refresh, security, BCBS 239) | [docs/09-production-architecture.md](docs/09-production-architecture.md) | |
 | Change measures, pages or data | [Rebuild everything from source](#rebuild-everything-from-source) below | Python 3.10+ |
 
 New to the project? Open the report first (row 2), then read the page guide with the report open beside it.
@@ -82,6 +84,8 @@ docs/02-startup-guide.md                optional: free-to-start tenant and its s
 docs/03-page-guide.md                   what each page shows and what to click
 docs/04-methodology.md                  method, assumptions and limits of the deep-dive pages (incl. the forecast backtest)
 docs/08-performance.md                  performance baseline, what changed and what is still slow
+docs/09-production-architecture.md      production design: Git and deployment pipelines, incremental refresh, security, BCBS 239 lineage
+docs/executive-brief.md                 one-page executive brief (also docs/CFO-Executive-Brief.pdf)
 docs/05-download-zip-guide.md           open and refresh the report from a GitHub ZIP download (no Git or Python)
 docs/06-ai-safe-workflow.md             fictitious-data proof; anonymise, fake data, swap source, schema-only sharing
 docs/07-review-and-share.md             how to review and share securely (GitHub, ZIP, PDF; no Python needed)
@@ -95,6 +99,7 @@ scripts/eda.py                          data-quality checks and EDA -> docs/eda/
 scripts/model_def.py                    the semantic model: Power Query, tables, 544 measures
 scripts/build_pbip.py                   writes the TMDL model and PBIR report from model_def.py
 scripts/document_model.py               writes docs/01-semantic-model.md
+scripts/build_brief.py                  rebuilds the executive brief charts and PDF
 scripts/privacy_check.sh                blocks commits containing local paths, tenant domains or personal e-mail addresses
 tests/test_model.py                     model, report, privacy and data checks (also run by CI)
 tests/live_checks.dax                   reconciliation checks to paste into Desktop's DAX query view
