@@ -35,10 +35,10 @@ Adventure Works Group (fictional; Canadian parent, reports in CAD, fiscal year 1
 
 | Question | What the pack shows (FY2027 YTD, CAD) |
 |---|---|
-| **Is growth organic or bought?** | Revenue +29.8% vs prior year, of which **+23.1% organic**. CAD 1.9M comes from an Australian joint venture that has **no budget**; on budgeted entities only, revenue is +15.8% vs budget. |
-| **Is cost growth eating the upside?** | Operating expenses ran **CAD 3.3M over budget**, absorbing 83% of the gross-profit upside. EBITDA beat budget by only 6.9%, and gross margin is 2.0 pts below budget. |
+| **Is growth organic or bought?** | Revenue +29.5% vs prior year (consolidated, after intercompany eliminations), of which **+22.4% organic**. CAD 1.9M comes from an Australian joint venture that has **no budget**; on budgeted entities only, revenue is +15.2% vs budget. |
+| **Is cost growth eating the upside?** | Operating expenses ran **CAD 3.3M over budget**, absorbing 83% of the gross-profit upside. EBITDA beat budget by only 6.9%, and gross margin is 1.9 pts below budget. |
 | **Where will the year land?** | Rolling outlook (7 months actual + 5 months budget): net income **CAD 11.1M vs 10.5M budget**. |
-| **Is the balance sheet funding growth?** | Not yet in cash: cash **fell CAD 1.2M** since the March year end while receivables **rose CAD 1.7M**, so growth is being financed through customer credit (DSO 53 days). Liquidity is not at risk: current ratio 3.0x, debt/equity 0.12x. |
+| **Is the balance sheet funding growth?** | Not yet in cash: cash **fell CAD 1.2M** since the March year end while receivables **rose CAD 1.7M**, so growth is being financed through customer credit (DSO 56 days, up from 52 at the year end). Operating cash flow is still healthy (CAD 8.4M, 80% of EBITDA); the cash fall comes from capex, an unexplained CAD 9.3M retained-earnings movement in the source data and working capital. Liquidity is not at risk: current ratio 3.6x, debt/equity 0.12x. |
 
 Full narrative: [docs/00-company-and-thesis.md](docs/00-company-and-thesis.md).
 
@@ -67,7 +67,7 @@ Every page responds to **fiscal year, month, MTD/QTD/YTD and CAD/USD** selectors
 | ![Data Quality](docs/images/06-data-quality.png) **Data Quality** | ![Data Dictionary](docs/images/07-data-dictionary.png) **Data Dictionary** |
 | ![Notes](docs/images/08-notes.png) **Notes** | ![Executive Summary](docs/images/02-executive-summary.png) **Executive Summary** |
 
-Images are rendered from the PDF export of the current report at the October 2026 close (YTD, CAD, light mode); the viewer greeting is anonymised to "Hello".
+These images and the PDF are from 17 Nov 2026, before intercompany eliminations and the Cash Flow page, so their revenue figures are pre-consolidation; the walkthrough GIF at the top shows the current report (4 Dec 2026). The viewer greeting is anonymised in all of them.
 
 ## What is in the repo
 
