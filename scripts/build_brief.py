@@ -116,16 +116,17 @@ FINDINGS = [
      '(+6.9%) ahead. EBITDA margin is 30.5% against 34.8% budgeted. In North America, Northwest opex is 61% over budget '
      'and Northeast revenue is 27% under.',
      'brief-2-bridge.png'),
-    ('3. Inventory was released, but cash still fell.',
-     'Inventory days fell from 123 to 84 and the cash cycle from 121 to 80 days since March. Receivable days rose from '
-     '52 to 56. Cash is CAD 3.7M, down CAD 1.2M since March, and the current ratio eased from 4.7x to 3.6x.',
+    ('3. Operations made cash, yet cash fell.',
+     'Operations generated CAD 8.4M (80% of EBITDA) and inventory days fell from 123 to 84, yet cash is down CAD 1.2M '
+     'since March. Receivables absorbed CAD 1.7M (days 52 to 56), and a CAD 9.3M fall in retained earnings that the '
+     'source ledger does not explain outweighs the rest.',
      'brief-3-working-capital.png'),
 ]
 ACTIONS = [
     'Present the beat by region to the board: North America +1.3% on revenue and below budget on EBITDA, not "+22% vs budget".',
     'Rebase Europe and set an Australia budget in the FY2028 cycle, so next year\'s variance measures performance, not perimeter.',
     'Open a cost review in Northwest (opex CAD +0.73M) and a revenue review in Northeast (CAD -1.27M) before the November close.',
-    'Explain the CAD 1.2M cash fall from the Cash Flow page before the board meets, and hold receivable days at 52 or below.',
+    'Have the ledger owner explain the CAD 9.3M retained-earnings movement before the board meets, and hold receivable days at 52 or below.',
 ]
 OUTLOOK = ('Net income is forecast at CAD 11.1M for FY2027 against a CAD 10.5M budget (+0.6M), using actuals plus the '
            'remaining budget. In a backtest on FY2026 revenue that method came in 11.6% low; the best method, average month, '
