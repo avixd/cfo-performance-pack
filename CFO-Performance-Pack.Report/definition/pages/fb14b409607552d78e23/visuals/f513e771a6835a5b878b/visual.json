@@ -4,10 +4,10 @@
   "position": {
     "x": 208.0,
     "y": 133.6,
-    "z": 46000,
+    "z": 37000,
     "height": 123.0,
     "width": 1060.0,
-    "tabOrder": 46000
+    "tabOrder": 37000
   },
   "visual": {
     "visualType": "cardVisual",
@@ -2010,6 +2010,19 @@
               "expr": {
                 "Literal": {
                   "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Shows: Revenue, Gross Profit Margin %, EBITDA, Net Income, Net Income Outlook FY, Cash'"
                 }
               }
             }

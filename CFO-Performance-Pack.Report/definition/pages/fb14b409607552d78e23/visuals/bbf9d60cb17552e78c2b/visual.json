@@ -4,10 +4,10 @@
   "position": {
     "x": 489.5,
     "y": 166.2,
-    "z": 48000,
+    "z": 39000,
     "height": 25.3,
     "width": 71.2,
-    "tabOrder": 48000
+    "tabOrder": 39000
   },
   "visual": {
     "visualType": "image",
@@ -132,6 +132,19 @@
               "expr": {
                 "Literal": {
                   "Value": "0D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Chart: Tile Gross Profit Margin %'"
                 }
               }
             }

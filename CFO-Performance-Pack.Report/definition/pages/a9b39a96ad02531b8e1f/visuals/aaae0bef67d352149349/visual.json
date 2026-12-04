@@ -4,10 +4,10 @@
   "position": {
     "x": 208.0,
     "y": 562.5,
-    "z": 41000,
+    "z": 32000,
     "height": 99.5,
     "width": 1060.0,
-    "tabOrder": 41000
+    "tabOrder": 32000
   },
   "visual": {
     "visualType": "cardVisual",
@@ -1438,6 +1438,19 @@
               "expr": {
                 "Literal": {
                   "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Shows: Revenue, Gross Profit Margin %, EBITDA, Net Income'"
                 }
               }
             }

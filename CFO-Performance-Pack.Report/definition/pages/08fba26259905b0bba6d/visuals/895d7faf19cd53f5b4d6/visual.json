@@ -4,10 +4,10 @@
   "position": {
     "x": 208.0,
     "y": 263.9,
-    "z": 43000,
+    "z": 33000,
     "height": 204.5,
     "width": 526.6,
-    "tabOrder": 43000
+    "tabOrder": 33000
   },
   "visual": {
     "visualType": "lineClusteredColumnComboChart",
@@ -542,6 +542,24 @@
               "expr": {
                 "Literal": {
                   "Value": "10D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Title BvA Trend"
                 }
               }
             }

@@ -4,10 +4,10 @@
   "position": {
     "x": 1195,
     "y": 7,
-    "z": 33000,
+    "z": 23000,
     "height": 26,
     "width": 70,
-    "tabOrder": 33000
+    "tabOrder": 23000
   },
   "visual": {
     "visualType": "advancedSlicerVisual",
@@ -557,6 +557,19 @@
               "expr": {
                 "Literal": {
                   "Value": "0D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Filter: Mode'"
                 }
               }
             }

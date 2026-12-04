@@ -4,10 +4,10 @@
   "position": {
     "x": 726.1,
     "y": 198.8,
-    "z": 43000,
+    "z": 34000,
     "height": 99.5,
     "width": 550.4,
-    "tabOrder": 43000
+    "tabOrder": 34000
   },
   "visual": {
     "visualType": "cardVisual",
@@ -1174,6 +1174,19 @@
               "expr": {
                 "Literal": {
                   "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Shows: DSO (days), DIO (days), DPO (days), DQ Balance Sheet Difference'"
                 }
               }
             }

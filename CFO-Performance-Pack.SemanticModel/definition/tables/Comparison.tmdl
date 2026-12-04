@@ -1,0 +1,66 @@
+/// Calculation group: one definition of every comparison (budget, prior year, variance, growth, full-year budget and outlook), applied to any KPI. Data-changing items are read by [Scenario Code], [Period Code] and [Selected Month].
+table Comparison
+	lineageTag: b99c497f-08ef-542d-bf20-03b213ffa3b5
+
+	calculationGroup
+		precedence: 10
+
+		calculationItem Actual = SELECTEDMEASURE ()
+			ordinal: 0
+
+		calculationItem Budget = SELECTEDMEASURE ()
+			ordinal: 1
+
+		calculationItem 'Prior Year' = SELECTEDMEASURE ()
+			ordinal: 2
+
+		calculationItem 'Var vs Budget' = CALCULATE ( SELECTEDMEASURE (), Comparison[Comparison] = "Actual" ) - CALCULATE ( SELECTEDMEASURE (), Comparison[Comparison] = "Budget" )
+			ordinal: 3
+
+		calculationItem 'Var % vs Budget' =
+				VAR a = CALCULATE ( SELECTEDMEASURE (), Comparison[Comparison] = "Actual" )
+				VAR b = CALCULATE ( SELECTEDMEASURE (), Comparison[Comparison] = "Budget" )
+				RETURN IF ( a * b > 0, DIVIDE ( a - b, ABS ( b ) ) )
+
+			ordinal: 4
+
+			formatStringDefinition = "0.0%;-0.0%;-"
+
+		calculationItem 'Var vs PY' = CALCULATE ( SELECTEDMEASURE (), Comparison[Comparison] = "Actual" ) - CALCULATE ( SELECTEDMEASURE (), Comparison[Comparison] = "Prior Year" )
+			ordinal: 5
+
+		calculationItem 'Growth %' =
+				VAR a = CALCULATE ( SELECTEDMEASURE (), Comparison[Comparison] = "Actual" )
+				VAR p = CALCULATE ( SELECTEDMEASURE (), Comparison[Comparison] = "Prior Year" )
+				RETURN IF ( a * p > 0, DIVIDE ( a - p, ABS ( p ) ) )
+
+			ordinal: 6
+
+			formatStringDefinition = "0.0%;-0.0%;-"
+
+		calculationItem 'Budget FY' = SELECTEDMEASURE ()
+			ordinal: 7
+
+		calculationItem 'Outlook FY' = SELECTEDMEASURE ()
+			ordinal: 8
+
+	/// Comparison to apply: Actual, Budget, Prior Year, variances, growth, FY budget, FY outlook.
+	column Comparison
+		dataType: string
+		lineageTag: f48de902-962e-5f2e-b947-dde5dc94ddd5
+		summarizeBy: none
+		sourceColumn: Name
+		sortByColumn: Ordinal
+
+	/// Display order of the comparisons.
+	column Ordinal
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 5251b76c-2b50-5248-95fc-2680a6a6fe50
+		summarizeBy: none
+		sourceColumn: Ordinal
+
+	partition Comparison = calculationGroup
+		mode: import
+

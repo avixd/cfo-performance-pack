@@ -4,10 +4,10 @@
   "position": {
     "x": 363.1,
     "y": 595.0,
-    "z": 42000,
+    "z": 33000,
     "height": 25.3,
     "width": 108.6,
-    "tabOrder": 42000
+    "tabOrder": 33000
   },
   "visual": {
     "visualType": "image",
@@ -132,6 +132,19 @@
               "expr": {
                 "Literal": {
                   "Value": "0D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Chart: Tile Revenue'"
                 }
               }
             }

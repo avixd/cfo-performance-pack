@@ -4,10 +4,10 @@
   "position": {
     "x": 728,
     "y": 673,
-    "z": 41000,
+    "z": 31000,
     "height": 44,
     "width": 540,
-    "tabOrder": 41000
+    "tabOrder": 31000
   },
   "visual": {
     "visualType": "actionButton",
@@ -237,6 +237,24 @@
               "expr": {
                 "Literal": {
                   "Value": "0D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Footer BvA"
                 }
               }
             }

@@ -3,11 +3,11 @@
   "name": "f98bff8b47985f2db72c",
   "position": {
     "x": 6,
-    "y": 327,
-    "z": 15000,
+    "y": 351,
+    "z": 8000,
     "height": 54,
     "width": 184,
-    "tabOrder": 15000
+    "tabOrder": 8000
   },
   "visual": {
     "visualType": "slicer",
@@ -164,7 +164,7 @@
                           "Entity": "_Measures"
                         }
                       },
-                      "Property": "Col Sidebar Text"
+                      "Property": "Col Sidebar Muted"
                     }
                   }
                 }
@@ -173,7 +173,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "10.5D"
+                  "Value": "8D"
                 }
               }
             },
@@ -254,6 +254,19 @@
               "expr": {
                 "Literal": {
                   "Value": "4D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Currency'"
                 }
               }
             }

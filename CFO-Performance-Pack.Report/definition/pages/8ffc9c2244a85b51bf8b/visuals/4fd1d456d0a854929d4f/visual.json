@@ -4,10 +4,10 @@
   "position": {
     "x": 208.0,
     "y": 504.6,
-    "z": 46000,
+    "z": 37000,
     "height": 157.4,
     "width": 399.2,
-    "tabOrder": 46000
+    "tabOrder": 37000
   },
   "visual": {
     "visualType": "lineChart",
@@ -512,6 +512,24 @@
               "expr": {
                 "Literal": {
                   "Value": "10D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "VT Focus Trend"
                 }
               }
             }

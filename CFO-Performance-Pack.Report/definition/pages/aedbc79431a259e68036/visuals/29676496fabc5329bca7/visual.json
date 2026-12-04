@@ -4,10 +4,10 @@
   "position": {
     "x": 868,
     "y": 10,
-    "z": 28000,
+    "z": 18000,
     "height": 20,
     "width": 88,
-    "tabOrder": 28000
+    "tabOrder": 18000
   },
   "visual": {
     "visualType": "actionButton",
@@ -326,6 +326,19 @@
               "expr": {
                 "Literal": {
                   "Value": "'Opens a GitHub issue for this report'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Report an issue'"
                 }
               }
             }

@@ -4,10 +4,10 @@
   "position": {
     "x": 743.1,
     "y": 475.6,
-    "z": 46000,
+    "z": 36000,
     "height": 186.4,
     "width": 524.9,
-    "tabOrder": 46000
+    "tabOrder": 36000
   },
   "visual": {
     "visualType": "clusteredBarChart",
@@ -448,6 +448,24 @@
               "expr": {
                 "Literal": {
                   "Value": "10D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Title Variance by Department"
                 }
               }
             }

@@ -4,10 +4,10 @@
   "position": {
     "x": 1195,
     "y": 7,
-    "z": 20000,
+    "z": 13000,
     "height": 26,
     "width": 70,
-    "tabOrder": 20000
+    "tabOrder": 13000
   },
   "visual": {
     "visualType": "image",
@@ -132,6 +132,19 @@
               "expr": {
                 "Literal": {
                   "Value": "0D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Chart: Theme Toggle Icons'"
                 }
               }
             }

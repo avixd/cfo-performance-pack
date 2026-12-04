@@ -1,0 +1,38 @@
+/// Rows of the forecast-method comparison on the Rolling Forecast page.
+table 'Forecast Method'
+	lineageTag: 2a1d7a38-92ff-5c51-956c-e1734602d278
+
+	column MethodKey
+		dataType: int64
+		isHidden
+		lineageTag: 104f0698-42eb-5a31-905d-82f2c9ab8645
+		summarizeBy: none
+		sourceColumn: MethodKey
+
+	column Method
+		dataType: string
+		lineageTag: 9c6f2d9e-758b-5db3-8cef-e1318d433b49
+		sourceColumn: Method
+		sortByColumn: MethodKey
+
+	column How
+		dataType: string
+		lineageTag: 6a9c8259-1100-5e5d-9e6d-4a620973618a
+		sourceColumn: How
+
+	partition 'Forecast Method' = m
+		mode: import
+		source =
+				let
+				    Source = #table(type table [MethodKey = Int64.Type, Method = text, How = text], {
+				        {1, "Budget only (static plan)", "The full-year budget, ignoring actuals."},
+				        {2, "Actual + remaining budget", "Actual to the cut-off plus budget for the remaining months (the outlook used across the report)."},
+				        {3, "Budget-phased run rate", "Actual to the cut-off plus the remaining budget scaled by year-to-date attainment (actual / budget): keeps the budget's seasonality."},
+				        {4, "Prior-year seasonal", "Actual to the cut-off plus the prior year's remaining months scaled by year-to-date growth (actual / prior year): keeps last year's seasonality."},
+				        {5, "Average month", "Actual to the cut-off plus the year-to-date average month for each remaining month: no seasonality."}
+				    })
+				in
+				    Source
+
+	annotation PBI_ResultType = Table
+

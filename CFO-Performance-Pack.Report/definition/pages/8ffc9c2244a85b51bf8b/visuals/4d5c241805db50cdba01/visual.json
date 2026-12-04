@@ -4,10 +4,10 @@
   "position": {
     "x": 214.0,
     "y": 409.1,
-    "z": 42000,
+    "z": 33000,
     "height": 22,
     "width": 387.2,
-    "tabOrder": 42000
+    "tabOrder": 33000
   },
   "visual": {
     "visualType": "actionButton",
@@ -237,6 +237,24 @@
               "expr": {
                 "Literal": {
                   "Value": "0D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Focus Bullet 1"
                 }
               }
             }

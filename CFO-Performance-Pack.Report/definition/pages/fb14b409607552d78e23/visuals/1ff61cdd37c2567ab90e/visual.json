@@ -4,10 +4,10 @@
   "position": {
     "x": 559.6,
     "y": 265.7,
-    "z": 42000,
+    "z": 33000,
     "height": 171.9,
     "width": 343.1,
-    "tabOrder": 42000
+    "tabOrder": 33000
   },
   "visual": {
     "visualType": "waterfallChart",
@@ -467,6 +467,24 @@
               "expr": {
                 "Literal": {
                   "Value": "10D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Title EBITDA Bridge"
                 }
               }
             }

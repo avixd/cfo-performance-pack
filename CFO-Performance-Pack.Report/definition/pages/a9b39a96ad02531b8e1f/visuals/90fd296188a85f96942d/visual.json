@@ -4,10 +4,10 @@
   "position": {
     "x": 1164.5,
     "y": 595.0,
-    "z": 45000,
+    "z": 36000,
     "height": 25.3,
     "width": 108.6,
-    "tabOrder": 45000
+    "tabOrder": 36000
   },
   "visual": {
     "visualType": "image",
@@ -132,6 +132,19 @@
               "expr": {
                 "Literal": {
                   "Value": "0D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Chart: Tile Net Income'"
                 }
               }
             }

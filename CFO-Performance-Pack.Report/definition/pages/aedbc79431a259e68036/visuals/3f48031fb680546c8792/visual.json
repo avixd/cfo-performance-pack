@@ -4,10 +4,10 @@
   "position": {
     "x": 726.1,
     "y": 307.3,
-    "z": 40000,
+    "z": 31000,
     "height": 157.4,
     "width": 541.9,
-    "tabOrder": 40000
+    "tabOrder": 31000
   },
   "visual": {
     "visualType": "waterfallChart",
@@ -467,6 +467,24 @@
               "expr": {
                 "Literal": {
                   "Value": "10D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "VT Cash Bridge"
                 }
               }
             }

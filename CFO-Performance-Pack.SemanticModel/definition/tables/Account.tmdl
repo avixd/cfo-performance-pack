@@ -61,9 +61,11 @@ table Account
 				// Chart of accounts (parent-child) with statement type.
 				let
 				    Src = fnReadCsv("reference", "Account.csv"),
-				    Typed = Table.TransformColumnTypes(Src, {{"AccountKey", Int64.Type}, {"ParentAccountKey", Int64.Type}, {"AccountCode", type text}, {"AccountName", type text}, {"AccountType", type text}, {"UnaryOperator", type text}, {"Statement", type text}}, "en-US")
+				    Typed = Table.TransformColumnTypes(Src, {{"AccountKey", Int64.Type}, {"ParentAccountKey", Int64.Type}, {"AccountCode", type text}, {"AccountName", type text}, {"AccountType", type text}, {"UnaryOperator", type text}, {"Statement", type text}}, "en-US"),
+				    // Consolidation: suspense account for intercompany receivables and payables that do not agree.
+				    WithSuspense = Table.InsertRows(Typed, Table.RowCount(Typed), {[AccountKey = 1999, ParentAccountKey = 27, AccountCode = "2399", AccountName = "Intercompany Difference (suspense)", AccountType = "Liabilities", UnaryOperator = "+", Statement = "Balance Sheet"]})
 				in
-				    Typed
+				    WithSuspense
 
 	annotation PBI_ResultType = Table
 

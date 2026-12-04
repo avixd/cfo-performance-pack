@@ -4,10 +4,10 @@
   "position": {
     "x": 1022.1,
     "y": 173.4,
-    "z": 51000,
+    "z": 42000,
     "height": 10.9,
     "width": 50.9,
-    "tabOrder": 51000
+    "tabOrder": 42000
   },
   "visual": {
     "visualType": "image",
@@ -132,6 +132,19 @@
               "expr": {
                 "Literal": {
                   "Value": "0D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Chart: Bar Net Income Outlook'"
                 }
               }
             }

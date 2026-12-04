@@ -4,10 +4,10 @@
   "position": {
     "x": 980.9,
     "y": 184.3,
-    "z": 44000,
+    "z": 35000,
     "height": 88.7,
     "width": 287.1,
-    "tabOrder": 44000
+    "tabOrder": 35000
   },
   "visual": {
     "visualType": "cardVisual",
@@ -514,6 +514,19 @@
               "expr": {
                 "Literal": {
                   "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Shows: EBITDA Margin %'"
                 }
               }
             }

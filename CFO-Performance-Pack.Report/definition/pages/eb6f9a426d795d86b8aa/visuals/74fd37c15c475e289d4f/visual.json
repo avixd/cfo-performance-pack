@@ -3,11 +3,11 @@
   "name": "74fd37c15c475e289d4f",
   "position": {
     "x": 10,
-    "y": 503,
-    "z": 18000,
+    "y": 527,
+    "z": 11000,
     "height": 22,
     "width": 176,
-    "tabOrder": 18000
+    "tabOrder": 11000
   },
   "visual": {
     "visualType": "actionButton",
@@ -50,13 +50,8 @@
               "solid": {
                 "color": {
                   "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
-                      "Property": "Col Sidebar Text"
+                    "Literal": {
+                      "Value": "'#E8EDF4'"
                     }
                   }
                 }
@@ -142,13 +137,8 @@
               "solid": {
                 "color": {
                   "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
-                      "Property": "Col Sidebar Active"
+                    "Literal": {
+                      "Value": "'#23497A'"
                     }
                   }
                 }
@@ -289,6 +279,19 @@
               "expr": {
                 "Literal": {
                   "Value": "'Clear the slicers on this page'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'↺  Reset all filters'"
                 }
               }
             }

@@ -4,10 +4,10 @@
   "position": {
     "x": 208.0,
     "y": 92.0,
-    "z": 40000,
+    "z": 31000,
     "height": 57.9,
     "width": 594.6,
-    "tabOrder": 40000
+    "tabOrder": 31000
   },
   "visual": {
     "visualType": "slicer",
@@ -174,7 +174,7 @@
                           "Entity": "_Measures"
                         }
                       },
-                      "Property": "Col Title"
+                      "Property": "Col Muted"
                     }
                   }
                 }
@@ -183,7 +183,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "10.5D"
+                  "Value": "8D"
                 }
               }
             },
@@ -323,6 +323,19 @@
               "expr": {
                 "Literal": {
                   "Value": "6D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Focus (drives the summary and the trend)'"
                 }
               }
             }

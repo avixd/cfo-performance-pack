@@ -92,6 +92,21 @@ with tempfile.TemporaryDirectory() as _tmp:
                         os.path.join(_tmp, 'masked'), '--seed', '1'], capture_output=True, text=True)
     check(r.returncode == 0, 'anonymiser validation failed:\n' + r.stdout[-600:])
 
+# 10 no unused measures: every measure is shown by a visual or used by another measure (keeps generated families lean)
+import glob as _glob, re as _re
+_vis = ''.join(open(f, encoding='utf-8').read() for f in _glob.glob(os.path.join(ROOT, 'CFO-Performance-Pack.Report', 'definition', '**', '*.json'), recursive=True))
+_all = '\n'.join(m['expr'] for m in M.MEAS)
+_unused = [m['name'] for m in M.MEAS if f'"Property": "{m["name"]}"' not in _vis and f'[{m["name"]}]' not in _all]
+check(not _unused, f'{len(_unused)} unused measures (drop them in model_def.DROPPED): {_unused[:12]}')
+
+# 11 accessibility: every visual except decorative shapes (empty text boxes) has alt text for screen readers
+_noalt = []
+for _f in _glob.glob(os.path.join(ROOT, 'CFO-Performance-Pack.Report', 'definition', 'pages', '*', 'visuals', '*', 'visual.json')):
+    _v = json.load(open(_f, encoding='utf-8'))['visual']
+    if _v['visualType'] != 'textbox' and not _v.get('visualContainerObjects', {}).get('general', [{}])[0].get('properties', {}).get('altText'):
+        _noalt.append(f"{_v['visualType']} {_f.split(os.sep)[-2]}")
+check(not _noalt, f'{len(_noalt)} visuals without alt text: {_noalt[:6]}')
+
 FAIL = [f for f in FAIL if f]
 print(f'{len(measures)} measures, {len(M.TABLES)} tables checked')
 if FAIL:

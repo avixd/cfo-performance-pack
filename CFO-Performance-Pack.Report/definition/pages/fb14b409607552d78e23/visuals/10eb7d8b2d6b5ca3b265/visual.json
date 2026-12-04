@@ -4,10 +4,10 @@
   "position": {
     "x": 667.6,
     "y": 166.2,
-    "z": 49000,
+    "z": 40000,
     "height": 25.3,
     "width": 71.2,
-    "tabOrder": 49000
+    "tabOrder": 40000
   },
   "visual": {
     "visualType": "image",
@@ -132,6 +132,19 @@
               "expr": {
                 "Literal": {
                   "Value": "0D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Chart: Tile EBITDA'"
                 }
               }
             }

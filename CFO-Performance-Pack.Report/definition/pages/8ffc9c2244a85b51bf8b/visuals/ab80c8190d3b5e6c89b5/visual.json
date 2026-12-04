@@ -4,10 +4,10 @@
   "position": {
     "x": 208.0,
     "y": 267.5,
-    "z": 51000,
+    "z": 42000,
     "height": 108.6,
     "width": 399.2,
-    "tabOrder": 51000
+    "tabOrder": 42000
   },
   "visual": {
     "visualType": "cardVisual",
@@ -1152,6 +1152,19 @@
               "expr": {
                 "Literal": {
                   "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Shows: EBITDA, EBIT, Net Income'"
                 }
               }
             }

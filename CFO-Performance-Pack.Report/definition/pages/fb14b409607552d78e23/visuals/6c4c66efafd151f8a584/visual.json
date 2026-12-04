@@ -4,10 +4,10 @@
   "position": {
     "x": 208.0,
     "y": 446.7,
-    "z": 44000,
+    "z": 35000,
     "height": 215.3,
     "width": 526.6,
-    "tabOrder": 44000
+    "tabOrder": 35000
   },
   "visual": {
     "visualType": "tableEx",
@@ -699,6 +699,24 @@
               "expr": {
                 "Literal": {
                   "Value": "10D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "VT Exceptions"
                 }
               }
             }

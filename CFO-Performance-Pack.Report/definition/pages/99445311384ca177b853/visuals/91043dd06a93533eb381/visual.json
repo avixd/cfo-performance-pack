@@ -4,10 +4,10 @@
   "position": {
     "x": 557.9,
     "y": 475.6,
-    "z": 43000,
+    "z": 34000,
     "height": 186.4,
     "width": 326.2,
-    "tabOrder": 43000
+    "tabOrder": 34000
   },
   "visual": {
     "visualType": "tableEx",
@@ -485,6 +485,24 @@
               "expr": {
                 "Literal": {
                   "Value": "10D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "VT Insights"
                 }
               }
             }

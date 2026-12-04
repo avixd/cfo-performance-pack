@@ -4,10 +4,10 @@
   "position": {
     "x": 557.9,
     "y": 92.0,
-    "z": 44000,
+    "z": 35000,
     "height": 123.0,
     "width": 711.8,
-    "tabOrder": 44000
+    "tabOrder": 35000
   },
   "visual": {
     "visualType": "cardVisual",
@@ -1152,6 +1152,19 @@
               "expr": {
                 "Literal": {
                   "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Shows: Revenue, Organic Growth %, Revenue New Entities, Entities Reporting'"
                 }
               }
             }

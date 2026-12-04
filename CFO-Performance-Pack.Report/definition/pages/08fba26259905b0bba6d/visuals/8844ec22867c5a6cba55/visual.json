@@ -4,10 +4,10 @@
   "position": {
     "x": 414.7,
     "y": 169.8,
-    "z": 48000,
+    "z": 38000,
     "height": 25.3,
     "width": 146.0,
-    "tabOrder": 48000
+    "tabOrder": 38000
   },
   "visual": {
     "visualType": "image",
@@ -132,6 +132,19 @@
               "expr": {
                 "Literal": {
                   "Value": "0D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Chart: Tile Metric Actual'"
                 }
               }
             }

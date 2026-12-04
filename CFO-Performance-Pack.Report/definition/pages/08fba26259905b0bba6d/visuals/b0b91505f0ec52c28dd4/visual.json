@@ -4,10 +4,10 @@
   "position": {
     "x": 1146.7,
     "y": 177.0,
-    "z": 50000,
+    "z": 40000,
     "height": 10.9,
     "width": 104.3,
-    "tabOrder": 50000
+    "tabOrder": 40000
   },
   "visual": {
     "visualType": "image",
@@ -132,6 +132,19 @@
               "expr": {
                 "Literal": {
                   "Value": "0D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Chart: Bar Metric Outlook'"
                 }
               }
             }

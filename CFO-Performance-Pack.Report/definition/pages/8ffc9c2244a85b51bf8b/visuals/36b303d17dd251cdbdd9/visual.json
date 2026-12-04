@@ -4,10 +4,10 @@
   "position": {
     "x": 208.0,
     "y": 155.3,
-    "z": 50000,
+    "z": 41000,
     "height": 108.6,
     "width": 399.2,
-    "tabOrder": 50000
+    "tabOrder": 41000
   },
   "visual": {
     "visualType": "cardVisual",
@@ -1152,6 +1152,19 @@
               "expr": {
                 "Literal": {
                   "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Shows: Revenue, Cost of Sales, Gross Profit'"
                 }
               }
             }

@@ -4,10 +4,10 @@
   "position": {
     "x": 770.9,
     "y": 169.8,
-    "z": 49000,
+    "z": 39000,
     "height": 25.3,
     "width": 146.0,
-    "tabOrder": 49000
+    "tabOrder": 39000
   },
   "visual": {
     "visualType": "image",
@@ -132,6 +132,19 @@
               "expr": {
                 "Literal": {
                   "Value": "0D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Chart: Spark Metric PY'"
                 }
               }
             }

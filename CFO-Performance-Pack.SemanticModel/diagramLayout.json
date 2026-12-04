@@ -345,6 +345,32 @@
             "width": 200
           },
           "zIndex": 25
+        },
+        {
+          "location": {
+            "x": 660,
+            "y": 1220
+          },
+          "nodeIndex": "Comparison",
+          "nodeLineageTag": "b99c497f-08ef-542d-bf20-03b213ffa3b5",
+          "size": {
+            "height": 120,
+            "width": 200
+          },
+          "zIndex": 26
+        },
+        {
+          "location": {
+            "x": 880,
+            "y": 1280
+          },
+          "nodeIndex": "User Access",
+          "nodeLineageTag": "9c78d942-96d5-586d-afaf-287960d57c7d",
+          "size": {
+            "height": 100,
+            "width": 220
+          },
+          "zIndex": 27
         }
       ],
       "name": "All tables",

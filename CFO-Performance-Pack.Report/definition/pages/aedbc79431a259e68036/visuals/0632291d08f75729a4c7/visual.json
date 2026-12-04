@@ -4,10 +4,10 @@
   "position": {
     "x": 726.1,
     "y": 92.0,
-    "z": 42000,
+    "z": 33000,
     "height": 99.5,
     "width": 550.4,
-    "tabOrder": 42000
+    "tabOrder": 33000
   },
   "visual": {
     "visualType": "cardVisual",
@@ -1174,6 +1174,19 @@
               "expr": {
                 "Literal": {
                   "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Shows: Cash, Current Ratio, Debt to Equity, Cash Conversion Cycle (days)'"
                 }
               }
             }

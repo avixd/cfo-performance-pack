@@ -4,10 +4,10 @@
   "position": {
     "x": 980.9,
     "y": 276.6,
-    "z": 45000,
+    "z": 36000,
     "height": 88.7,
     "width": 287.1,
-    "tabOrder": 45000
+    "tabOrder": 36000
   },
   "visual": {
     "visualType": "cardVisual",
@@ -514,6 +514,19 @@
               "expr": {
                 "Literal": {
                   "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Shows: OpEx % of Revenue'"
                 }
               }
             }

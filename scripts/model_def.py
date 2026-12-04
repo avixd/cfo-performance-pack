@@ -501,7 +501,7 @@ STORY_ROWS = [
     ('DQ', 2, 'Correlation', 'Revenue and cost of sales move almost one-for-one (Spearman 0.94); operating expenses less so (0.66), so margin is decided below gross profit.'),
     ('DQ', 3, 'Integrity', 'Every injected issue was detected and treated; the balance sheet balances in every month; no rows lack an FX rate.'),
     ('DQ', 4, 'Benford', 'First-digit distribution conforms (Nigrini MAD 0.0068, acceptable).'),
-    ('DQ', 5, 'Known gaps', 'Equity roll-forward does not reconcile in the source data (retained earnings vs net income); intercompany balances are not eliminated.'),
+    ('DQ', 5, 'Known gaps', 'Intercompany sales and balances are eliminated on consolidation; receivables and payables do not agree (see Intercompany diff.). The source never closes the year into retained earnings (see Equity roll-forward).'),
 ]
 M_STORY = m_table([('Page', 'text'), ('Sort', 'Int64.Type'), ('Section', 'text'), ('Text', 'text')], STORY_ROWS)
 for t in TABLES:
@@ -967,7 +967,7 @@ NOTES = [
     ('Notes', 11, 'Organic growth', 'Like-for-like revenue counts only entities that also traded in the same period last year. New-entity revenue is the rest.'),
     ('Notes', 12, 'Ownership', 'Entities are consolidated at 100%. Effective ownership (multiplied down the hierarchy) splits net income between the group and non-controlling interests.'),
     ('Notes', 13, 'Cash bridge', 'Balance-sheet method: each step is the change in a balance since the year end, signed by cash effect, so the steps tie to the cash change. It is not a statutory cash-flow statement.'),
-    ('Notes', 14, 'Known gaps', 'Retained earnings do not roll forward from net income in the source data; intercompany balances are not eliminated; revenue and cost of sales post to one department.'),
+    ('Notes', 14, 'Consolidation', 'Group figures eliminate intercompany sales (with an equal cost of sales, so profit is unchanged) and intercompany balances; the mismatch sits in a suspense account. Region and entity views are before eliminations. The source does not close the year into retained earnings: the gap is shown on Data Quality. Revenue and cost of sales post to one department.'),
     ('Notes', 15, 'Data is fictitious', 'Every company figure is fictitious: Microsoft\'s AdventureWorksDW sample (MIT licence), re-dated, plus seeded synthetic budgets and seeded source issues. Anyone can rebuild data/ byte for byte (scripts/build_data.py, seed 20261111; scripts/verify_data.py). FX rates are real public Bank of Canada rates.'),
     ('Defs', 1, 'Net revenue', 'Gross sales less returns and discounts.'),
     ('Defs', 2, 'Gross margin', 'Gross profit (net revenue less cost of sales) / net revenue.'),
@@ -1797,3 +1797,601 @@ def _hoist_colours(expr, min_refs=6):
 for _m in MEAS:
     _m['expr'] = _hoist_colours(_m['expr'])
 
+
+
+# ==============================================================================================================================
+# v12 (4 Dec 2026): Comparison calculation group. Every comparison rule (budget, prior year, variance, variance %, growth %,
+# full-year budget, full-year outlook) is defined ONCE, in a calculation item, instead of once per KPI. The KPI-specific
+# measures that visuals and narrative use ("Revenue Budget", "EBITDA Growth %", ...) become one-line CALCULATE wrappers, and
+# generated combinations that nothing used are dropped.
+# How it works: calculation items transform only the measure they are applied to, not the measures nested inside it, so the
+# items that change the data (Budget, Prior Year, Budget FY, Outlook FY) are identity items and three base measures read the
+# selected item instead: [Scenario Code] (which ledger scenario [Actual] reads), [Period Code] (which window [Actual (Period)]
+# uses) and [Selected Month] (moved back 12 months for Prior Year). The arithmetic items (Var, Var %, Growth %) re-evaluate the
+# measure under two items. Verified equal to the previous per-KPI measures on the live model before this change was written.
+# ==============================================================================================================================
+CG = 'Comparison'
+def _cg(item):
+    return f'Comparison[Comparison] = "{item}"'
+_A, _B, _P = (f'CALCULATE ( SELECTEDMEASURE (), {_cg(i)} )' for i in ('Actual', 'Budget', 'Prior Year'))
+CG_ITEMS = [  # (name, expression, format-string expression or None)
+    ('Actual', 'SELECTEDMEASURE ()', None),
+    ('Budget', 'SELECTEDMEASURE ()', None),
+    ('Prior Year', 'SELECTEDMEASURE ()', None),
+    ('Var vs Budget', f'{_A} - {_B}', None),
+    ('Var % vs Budget', f'VAR a = {_A}\nVAR b = {_B}\nRETURN IF ( a * b > 0, DIVIDE ( a - b, ABS ( b ) ) )', '"0.0%;-0.0%;-"'),
+    ('Var vs PY', f'{_A} - {_P}', None),
+    ('Growth %', f'VAR a = {_A}\nVAR p = {_P}\nRETURN IF ( a * p > 0, DIVIDE ( a - p, ABS ( p ) ) )', '"0.0%;-0.0%;-"'),
+    ('Budget FY', 'SELECTEDMEASURE ()', None),
+    ('Outlook FY', 'SELECTEDMEASURE ()', None),
+]
+TABLES.insert(len(TABLES) - 1, dict(
+    name=CG, calc_group=dict(precedence=10, items=CG_ITEMS),
+    desc='Calculation group: one definition of every comparison (budget, prior year, variance, growth, full-year budget and outlook), '
+         'applied to any KPI. Data-changing items are read by [Scenario Code], [Period Code] and [Selected Month].',
+    cols=[('Comparison', 'string', {'sortBy': 'Ordinal', 'desc': 'Comparison to apply: Actual, Budget, Prior Year, variances, growth, FY budget, FY outlook.'}),
+          ('Ordinal', 'int64', {'hidden': 1, 'desc': 'Display order of the comparisons.'})]))
+DIAGRAM[CG] = (660, 1220, 200, 120)
+
+FYV = FYN('m')
+redefine('Selected Month', 'VAR picked = CALCULATE ( MAX ( \'Date\'[Month] ), ALLSELECTED ( \'Date\' ) )\nVAR asOf = [As Of Month]\n'
+         'VAR m = IF ( ISBLANK ( picked ) || picked > asOf, asOf, picked )\n'
+         f'RETURN IF ( SELECTEDVALUE ( Comparison[Comparison] ) = "Prior Year", EDATE ( m, -12 ), m )')
+add('Scenario Code', 'IF ( SELECTEDVALUE ( Comparison[Comparison] ) IN { "Budget", "Budget FY" }, "Budget", "Actual" )', '0 Base', None,
+    'Ledger scenario that [Actual] reads: Budget under the Budget and Budget FY comparisons, otherwise Actual.')
+add('Period Code', 'SWITCH ( SELECTEDVALUE ( Comparison[Comparison] ), "Budget FY", "FY", "Outlook FY", "OUTLOOK", SELECTEDVALUE ( \'Period View\'[View], "YTD" ) )',
+    '0 Base', None, 'Period window for [Actual (Period)]: the Period slicer (YTD, QTD, MTD), or FY / OUTLOOK under the full-year comparisons.')
+redefine('Actual', 'VAR s = [Scenario Code]\nRETURN CALCULATE ( [Amount], GL[Scenario] = s )')
+add('Actual FY', f"VAR m = [Selected Month] VAR fy = {FYV}\nRETURN CALCULATE ( [Actual], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy )",
+    '1 Period (fiscal)', F, 'Full fiscal year of the selected month (used by the Budget FY comparison).')
+add('Budget Rest of Year', f"VAR m = [Selected Month] VAR fy = {FYV}\nRETURN CALCULATE ( [Budget], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy && 'Date'[Month] > m )",
+    '1 Period (fiscal)', F, 'Budget for the months after the selected month in its fiscal year (the outlook assumption).')
+redefine('Actual (Period)', 'SWITCH ( [Period Code], "MTD", [Actual MTD], "QTD", [Actual QTD], "FY", [Actual FY], "OUTLOOK", [Actual YTD] + [Budget Rest of Year], [Actual YTD] )')
+via = lambda base, item: f'CALCULATE ( {base}, {_cg(item)} )'
+redefine('Budget (Period)', via('[Actual (Period)]', 'Budget')); redefine('Prior Year (Period)', via('[Actual (Period)]', 'Prior Year'))
+redefine('Budget FY', via('[Actual (Period)]', 'Budget FY')); redefine('Outlook FY', via('[Actual (Period)]', 'Outlook FY'))
+SUFFIX_ITEM = {'Budget': 'Budget', 'PY': 'Prior Year', 'Var vs Budget': 'Var vs Budget', 'Var % vs Budget': 'Var % vs Budget',
+               'Growth %': 'Growth %', 'Outlook FY': 'Outlook FY', 'Budget FY': 'Budget FY'}
+for n in KPI:
+    for suf, item in SUFFIX_ITEM.items():
+        redefine(f'{n} {suf}', via(f'[{n}]', item))
+for suf, item in {'Budget': 'Budget', 'Prior Year': 'Prior Year', 'Var vs Budget': 'Var vs Budget', 'Var % vs Budget': 'Var % vs Budget',
+                  'Var vs Prior Year': 'Var vs PY', 'Growth %': 'Growth %', 'Outlook FY': 'Outlook FY', 'Budget FY': 'Budget FY'}.items():
+    redefine(f'Line {suf}', via('[Line Actual]', item))
+for suf, item in SUFFIX_ITEM.items():
+    redefine(f'Metric {suf}', via('[Metric Actual]', item))
+
+# drop helpers the calculation group replaced, and generated combinations that no visual or measure uses (re-derived by
+# tests/test_model.py "no unused measures", so the list cannot silently go stale)
+redefine('Budget YTD', via('[Actual YTD]', 'Budget'))   # still used by the run-rate outlook
+DROPPED = ['Budget MTD', 'Budget QTD', 'Prior Year MTD', 'Prior Year QTD', 'Prior Year YTD',
+           'Line Var vs Prior Year', 'Revenue Outlook FY', 'Revenue Budget FY', 'Cost of Sales Var % vs Budget', 'Cost of Sales Growth %',
+           'Cost of Sales Outlook FY', 'Cost of Sales Budget FY', 'Gross Profit Var % vs Budget', 'Gross Profit Growth %', 'Gross Profit Outlook FY',
+           'Gross Profit Budget FY', 'Operating Expenses Var % vs Budget', 'Operating Expenses Growth %', 'Operating Expenses Outlook FY',
+           'Operating Expenses Budget FY', 'EBITDA Outlook FY', 'EBITDA Budget FY', 'EBIT Var vs Budget', 'EBIT Var % vs Budget', 'EBIT Growth %',
+           'EBIT Outlook FY', 'EBIT Budget FY', 'Net Income Margin pts vs Budget', 'Total Assets', 'Total Equity', 'DQ Unmapped Accounts With Activity',
+           'EBITDA Var % Core', 'Revenue Progress Text', 'EBITDA Progress Text', 'Net Income Progress Text', 'Metric Progress Text',
+           'Gross Margin Progress Text', 'Metric Budget FY Text', 'SVG Spark Metric Budget', 'SVG Bar Revenue', 'SVG Bar EBITDA', 'SVG Bar Net Income',
+           'SVG Bar Metric', 'DSO Change Text', 'DSO Change Color', 'EBITDA Var vs Budget (constant currency)',
+           'Budget FY',
+           'Outlook FY', 'Cost of Sales Budget', 'Operating Expenses PY', 'EBIT Budget', 'Net Income Margin %', 'Net Income Margin % Budget', 'Revenue FY Progress', 'EBITDA FY Progress', 'Net Income FY Progress', 'Metric FY Progress']
+MEAS[:] = [m for m in MEAS if m['name'] not in set(DROPPED)]
+
+
+# ==============================================================================================================================
+# v13 (4 Dec 2026): consolidation integrity.
+# 1. Intercompany eliminations. The source posts Intercompany Sales (account 52) inside gross sales and carries intercompany
+#    receivables (15) and payables (34), with no counterparty detail. Power Query adds a "Group Eliminations" entity (key 99)
+#    whose rows mirror every intercompany row in the seller's own currency:
+#      sales:    Intercompany Sales -x and Standard Cost of Sales -x   (no counterparty margin data: revenue and cost of sales
+#                                                                       fall by the same amount, profit is unchanged)
+#      balances: Intercompany Receivables -r, Intercompany Payables -p, and the mismatch (p - r) to account 1999
+#                "Intercompany Difference (suspense)", so the balance sheet still balances and the gap is visible.
+#    Group totals are consolidated; a region or entity selection shows the entities before eliminations, as a consolidation
+#    schedule does (the Eliminations entity is its own region).
+# 2. Reconciliation exceptions on the Data Quality page: the intercompany difference, and the retained-earnings roll-forward gap
+#    (the source never closes current-year earnings into prior-year retained earnings at year end).
+# ==============================================================================================================================
+ELIM_KEY, SUSPENSE_ACCT = 99, 1999
+for _t in TABLES:
+    if _t['name'] == 'Entity':
+        _t['m'] = _t['m'].replace(
+            '    Root = List.First(',
+            '    // Consolidation: a reporting entity that holds the intercompany eliminations (rows generated in the GL query).\n'
+            f'    WithElim = Table.InsertRows(Typed, Table.RowCount(Typed), {{[EntityKey = {ELIM_KEY}, ParentEntityKey = List.First(Table.SelectRows(Typed, each [ParentEntityKey] = null)[EntityKey]), '
+            'EntityName = "Group Eliminations", OwnershipPct = 1, CurrencyCode = "CAD"]}),\n    Root = List.First(').replace(
+            'Named = Table.AddColumn(Typed,', 'Named = Table.AddColumn(WithElim,').replace(
+            'if [ParentEntityKey] = null then "Group" else if [ParentEntityKey] = Root then',
+            'if [ParentEntityKey] = null then "Group" else if [ParentEntityKey] = Root or [EntityKey] = ' + str(ELIM_KEY) + ' then').replace(
+            'Masked = if MaskData then Swapped else Typed', 'Masked = if MaskData then Swapped else WithElim')
+        assert 'WithElim' in _t['m'] and 'else WithElim' in _t['m'], 'Entity query changed'
+        for i, c in enumerate(_t['cols']):
+            if c[0] == 'Region':
+                _t['cols'][i] = (c[0], c[1], dict(c[2], expr=c[2]['expr'].replace('"Pacific Operations", "Pacific",', '"Pacific Operations", "Pacific", "Group Eliminations", "Eliminations",'),
+                                                  desc='Operating region (level 2 of the entity hierarchy); "Eliminations" holds the intercompany eliminations.'))
+    if _t['name'] == 'Account':
+        _t['m'] = _t['m'].replace('"en-US")\nin\n    Typed', '"en-US"),\n    // Consolidation: suspense account for intercompany receivables and payables that do not agree.\n'
+                                  f'    WithSuspense = Table.InsertRows(Typed, Table.RowCount(Typed), {{[AccountKey = {SUSPENSE_ACCT}, ParentAccountKey = 27, AccountCode = "2399", '
+                                  'AccountName = "Intercompany Difference (suspense)", AccountType = "Liabilities", UnaryOperator = "+", Statement = "Balance Sheet"]})\nin\n    WithSuspense')
+        assert 'WithSuspense' in _t['m'], 'Account query changed'
+    if _t['name'] == 'GL':
+        _t['m'] = _t['m'].replace('else Typed\nin\n    Scaled', '''else Typed,
+    // Consolidation: intercompany eliminations as rows of the Group Eliminations entity, in the seller's currency.
+    Currencies = Table.SelectColumns(Entity, {"EntityKey", "CurrencyCode"}),
+    WithCcy = Table.ExpandTableColumn(Table.NestedJoin(Scaled, {"EntityKey"}, Currencies, {"EntityKey"}, "E", JoinKind.LeftOuter), "E", {"CurrencyCode"}),
+    IC = Table.SelectRows(WithCcy, each List.Contains({52, 15, 34}, [AccountKey])),
+    Elims = Table.TransformColumns(Table.AddColumn(Table.Combine({
+            Table.TransformColumns(Table.SelectRows(IC, each [AccountKey] = 52), {{"AmountLC", each -_, type number}}),
+            Table.TransformColumns(Table.ReplaceValue(Table.SelectRows(IC, each [AccountKey] = 52), 52, 56, Replacer.ReplaceValue, {"AccountKey"}), {{"AmountLC", each -_, type number}}),
+            Table.TransformColumns(Table.SelectRows(IC, each [AccountKey] = 15), {{"AmountLC", each -_, type number}}),
+            Table.TransformColumns(Table.ReplaceValue(Table.SelectRows(IC, each [AccountKey] = 15), 15, ''' + str(SUSPENSE_ACCT) + ''', Replacer.ReplaceValue, {"AccountKey"}), {{"AmountLC", each -_, type number}}),
+            Table.TransformColumns(Table.SelectRows(IC, each [AccountKey] = 34), {{"AmountLC", each -_, type number}}),
+            Table.ReplaceValue(Table.SelectRows(IC, each [AccountKey] = 34), 34, ''' + str(SUSPENSE_ACCT) + ''', Replacer.ReplaceValue, {"AccountKey"})}),
+        "Layer", each "Elimination", type text), {{"EntityKey", each ''' + str(ELIM_KEY) + ''', Int64.Type}, {"SourceFile", each "Eliminations (generated)", type text}}),
+    Consolidated = Table.Combine({Table.AddColumn(WithCcy, "Layer", each "Entity", type text), Elims})
+in
+    Consolidated''')
+        assert 'Consolidated' in _t['m'], 'GL query changed'
+        _t['cols'] += [('CurrencyCode', 'string', {'hidden': 1, 'desc': "Currency of the posting: the entity's currency; eliminations keep the seller's currency."}),
+                       ('Layer', 'string', {'desc': 'Entity = ledger as reported by the entity; Elimination = intercompany elimination generated on consolidation.'})]
+        for i, c in enumerate(_t['cols']):
+            if 'expr' in c[2] and 'RELATED ( Entity[CurrencyCode] )' in c[2]['expr']:
+                _t['cols'][i] = (c[0], c[1], dict(c[2], expr=c[2]['expr'].replace('RELATED ( Entity[CurrencyCode] )', 'GL[CurrencyCode]')))
+# the suspense account sits in "Other current liabilities (incl. intercompany)" and every total above it
+for _i, (_k, _n, _s, _ty, _st, _a) in enumerate(LINES):
+    if 34 in _a:
+        LINES[_i] = (_k, _n, _s, _ty, _st, _a + [SUSPENSE_ACCT])
+for _t in TABLES:
+    if _t['name'] == 'Report Line Map':
+        _head = _t['m'].split('let')[0]
+        _t['m'] = _head + m_table([('LineKey', 'Int64.Type'), ('AccountKey', 'Int64.Type')], [(l[0], a) for l in LINES for a in l[5]])
+
+add('Intercompany Difference', f"VAR m = [Selected Month]\nRETURN CALCULATE ( [Actual], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = m, Account[AccountKey] = {SUSPENSE_ACCT} )",
+    '9 Data Quality', F, 'Intercompany payables minus receivables that did not agree on elimination (suspense balance at the selected month). Zero when the group reconciles.')
+add('IC Check Text', 'IF ( ROUND ( [Intercompany Difference], 0 ) = 0, "Reconciled", "To investigate: receivables and payables differ" )', '9 Data Quality', None, 'Status line under the intercompany-difference tile.')
+add('IC Check Color', 'IF ( ROUND ( [Intercompany Difference], 0 ) = 0, [Col Good], [Col Warn] )', '8 Formatting', None, 'Green when intercompany balances reconcile, amber otherwise.')
+add('Equity Roll-forward Gap', f"""VAR m = [Selected Month]
+VAR ye = DATE ( {FYN('m')} - 1, 3, 1 )
+VAR re = CALCULATETABLE ( VALUES ( Account[AccountKey] ), Account[AccountKey] IN {{ 45, 46 }} )
+VAR closing = CALCULATE ( [Actual], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = m, TREATAS ( re, Account[AccountKey] ) )
+VAR opening = CALCULATE ( [Actual], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = ye, TREATAS ( re, Account[AccountKey] ) )
+VAR ni = CALCULATE ( {LINE(20, '[Actual YTD]')}, REMOVEFILTERS ( 'Period View' ) )
+RETURN closing - ( opening + ni )""", '9 Data Quality', F,
+    'Retained earnings at the selected month minus (prior year-end retained earnings + net income to date). Non-zero: earnings were not closed into retained earnings at year end in the source (includes translation differences).')
+add('Equity Check Text', 'IF ( ROUND ( [Equity Roll-forward Gap], -3 ) = 0, "Reconciled", "Source does not close the year: see Notes" )', '9 Data Quality', None, 'Status line under the equity roll-forward tile.')
+add('Equity Check Color', 'IF ( ROUND ( [Equity Roll-forward Gap], -3 ) = 0, [Col Good], [Col Warn] )', '8 Formatting', None, 'Green when retained earnings roll forward, amber otherwise.')
+redefine('Entities Reporting', 'VAR m = [Selected Month] RETURN CALCULATE ( DISTINCTCOUNT ( GL[EntityKey] ), GL[Scenario] = "Actual", GL[Layer] = "Entity", REMOVEFILTERS ( \'Date\' ), \'Date\'[Month] = m )')
+
+
+# ==============================================================================================================================
+# v14 (4 Dec 2026): slicer behaviour.
+# 1. Entity and Region dropdowns list only entities with ledger postings (holding entities and the group root have none, so
+#    picking them used to blank the page). "Group Eliminations" stays: it is a real consolidation line.
+# 2. A month after the close (e.g. Nov while the books are closed at Oct 2026, with no fiscal year picked) now means the latest
+#    CLOSED November (Nov 2025), not silently the close month. If the selection holds no closed month at all (FY2027 + Nov),
+#    the close month is used, and [Selection Note] says so in the header.
+# ==============================================================================================================================
+for _t in TABLES:
+    if _t['name'] == 'Entity':
+        _t['cols'].append(('Has Postings', 'boolean', {'hidden': 1, 'expr': 'NOT ISEMPTY ( RELATEDTABLE ( GL ) )',
+                                                        'desc': 'True for entities with ledger rows; slicers hide the others (holding levels).'}))
+# NB: never filter 'Date'[Month] inside CALCULATE here: on a table marked as a date table that silently removes every other
+# date filter (fiscal year, month name). Filter the list of selected months instead.
+_SEL = "VAR selected = CALCULATETABLE ( VALUES ( 'Date'[Month] ), ALLSELECTED ( 'Date' ) )\n"
+redefine('Selected Month', 'VAR asOf = [As Of Month]\n' + _SEL +
+         "VAR closedPick = MAXX ( FILTER ( selected, 'Date'[Month] <= asOf ), 'Date'[Month] )\n"
+         'VAR m = IF ( ISBLANK ( closedPick ), asOf, closedPick )\n'
+         'RETURN IF ( SELECTEDVALUE ( Comparison[Comparison] ) = "Prior Year", EDATE ( m, -12 ), m )',
+         desc='Reporting month: the latest CLOSED month allowed by the date slicers (a month after the close means its latest closed '
+              'occurrence); the close month when the selection holds none. Moved back 12 months under the Prior Year comparison.')
+add('Selection Note', 'VAR asOf = [As Of Month]\n' + _SEL + "VAR picked = MAXX ( selected, 'Date'[Month] )\n"
+    "VAR anyClosed = NOT ISEMPTY ( FILTER ( selected, 'Date'[Month] <= asOf ) )\n"
+    'RETURN IF ( NOT anyClosed && picked > asOf, "Selected months are not closed yet: showing " & FORMAT ( asOf, "mmm yyyy" ), "" )',
+    '10 Layout', None, 'Header note when the date slicers select only months after the close.')
+
+
+# ==============================================================================================================================
+# v15 (4 Dec 2026): dynamic row-level security. One role reads a mapping table (user -> region, or "All"), so access is data,
+# not one role per region. The four static roles stay for the "View as" demo. Sample users are fictitious (example.com).
+# In the Power BI service: add people to the "Regional access" role and maintain 'User Access' (here an inline table; in
+# production a governed source such as an HR or Entra group export).
+# ==============================================================================================================================
+USER_ACCESS = [('cfo@example.com', 'All'), ('controller.na@example.com', 'North America'),
+               ('controller.eu@example.com', 'Europe'), ('controller.apac@example.com', 'Pacific'),
+               ('fpa.analyst@example.com', 'North America'), ('fpa.analyst@example.com', 'Europe')]
+TABLES.insert(len(TABLES) - 1, dict(name='User Access', hidden=1, group='Security',
+    desc='Row-level security mapping: which regions each user may see ("All" = whole group, including eliminations). Sample users are fictitious.',
+    m=m_table([('UserPrincipalName', 'text'), ('Region', 'text')], USER_ACCESS),
+    cols=[('UserPrincipalName', 'string', {'desc': 'Sign-in name (UPN) as returned by USERPRINCIPALNAME().'}),
+          ('Region', 'string', {'desc': 'Region the user may see, or "All".'})]))
+DIAGRAM['User Access'] = (880, 1280, 220, 100)
+if 'Security' not in QUERY_GROUPS:
+    QUERY_GROUPS.append('Security')
+DYNAMIC_RLS = ('Regional access', """VAR allowed = CALCULATETABLE ( VALUES ( 'User Access'[Region] ), 'User Access'[UserPrincipalName] = USERPRINCIPALNAME () )
+RETURN "All" IN allowed || Entity[Region] IN allowed""")
+
+
+# v13b: the Eliminations "region"/entity is a consolidation line, not a region or a reporting entity, in narrative counts
+_meas = {m['name']: m for m in MEAS}
+_ce = _meas['Core Region']['expr']
+redefine('Core Region', _ce.replace('FILTER ( t, NOT ISBLANK ( [@f] ) )', 'FILTER ( t, NOT ISBLANK ( [@f] ) && Entity[Region] <> "Eliminations" )'))
+_ps = _meas['PS Overview']['expr']
+assert 'FILTER ( VALUES ( Entity[Region] ), NOT ISBLANK ( [Revenue] ) )' in _ps
+redefine('PS Overview', _ps.replace('FILTER ( VALUES ( Entity[Region] ), NOT ISBLANK ( [Revenue] ) )',
+                                    'FILTER ( VALUES ( Entity[Region] ), NOT ISBLANK ( [Revenue] ) && Entity[Region] <> "Eliminations" )'))
+_se = _meas['Sub Entities']['expr']
+redefine('Sub Entities', _se.replace('NOT ISBLANK ( [@s] ) )', 'NOT ISBLANK ( [@s] ) && Entity[EntityName] <> "Group Eliminations" )', 1))
+
+
+# v16 performance (4 Dec 2026): Performance Analyzer showed ~46 visuals and ~40 queries per page, 27 of them buttons whose
+# theme colours are measures, queueing behind each other (warm: a 10 ms colour query waited 4.9 s). The sidebar now uses a
+# native page navigator and fixed colours, and the header filter chips are one SVG per page instead of one button per chip.
+BRAND = 'CFO Performance Pack'
+TAGLINE = 'Every number traces to the ledger.'
+MEAS[:] = [m for m in MEAS if m['name'] not in {'Brand', 'Tagline', 'Lbl Filters', 'Col Sidebar'}]
+
+CHIP_ORDER = [('Period', 's_m', 132), ('Currency', 's_c', 92), ('Region', 's_r', 128), ('Entity', 's_e', 128), ('Department', 's_d', 150)]
+CHIP_GAP = 6
+
+
+def chip_set(page_key, keep):
+    """The header chips a page shows: one per sidebar filter it has (the balance sheet shows its 'As at' month)."""
+    out = []
+    for k, slicer, wdt in CHIP_ORDER:
+        if slicer in keep:
+            out.append(('As At' if (k == 'Period' and page_key in ('BS', 'CF')) else k, wdt))
+    return tuple(out)
+
+
+def chips_width(chips):
+    return sum(w for _, w in chips) + CHIP_GAP * (len(chips) - 1)
+
+
+_CHIP_MEASURES = {}
+
+
+def chips_measure(chips):
+    return _CHIP_MEASURES[chips]
+
+
+def _xml(e):
+    return f'SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( {e}, "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" )'
+
+
+def _add_chips(name, keys, desc):
+    chips = tuple((k, dict((c, w) for c, _, w in CHIP_ORDER)['Period' if k == 'As At' else k]) for k in keys)
+    total, x, parts = chips_width(chips), 0, []
+    for k, w in chips:
+        parts.append(f"<rect x='{x + 8}' y='4' width='{w - 16}' height='16' rx='8' fill='\" & bg & \"'/>"
+                     f"<text x='{x + w / 2:g}' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='10' fill='\" & fg & \"'>\" & "
+                     + _xml(f'[Ctx Line {k}]') + ' & "</text>')
+        x += w + CHIP_GAP
+    body = ''.join(parts)
+    expr = (f'VAR bg = [Col Accent Soft]\nVAR fg = [Col Accent]\n'
+            f'RETURN "data:image/svg+xml;utf8," & SUBSTITUTE ( "<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 {total} 24\'>'
+            + body + '</svg>", "#", "%23" )')
+    add(name, expr, '10 Layout', None, desc)
+    MEAS[-1]['cat'] = 'ImageUrl'
+    _CHIP_MEASURES[chips] = name
+
+
+_add_chips('Filter Chips', ('Period', 'Currency', 'Region', 'Entity'), 'Header filter chips (period, currency, region, entity) drawn as one SVG, so the header sends one query instead of one per chip.')
+_add_chips('Filter Chips BvA', ('Period', 'Currency', 'Region', 'Entity', 'Department'), 'Header filter chips of the Budget vs Actual page (adds department), as one SVG.')
+_add_chips('Filter Chips BS', ('As At', 'Currency', 'Region', 'Entity'), 'Header filter chips of the balance-sheet page (as-at month), as one SVG.')
+_add_chips('Filter Chips RF', ('Currency', 'Region', 'Entity'), 'Header filter chips of the rolling-forecast page (no month filter), as one SVG.')
+
+
+# v17 (4 Dec 2026) improvement #4: cash-flow statement (indirect method) and working-capital bridge.
+# Fiscal year to date to [Selected Month] (whatever the Period slicer says: a cash-flow statement is cumulative).
+# Built from the income statement (net income, D&A) and balance-sheet movements since the previous fiscal year end, so it
+# ties to the change in cash by the balance-sheet identity; the 'Check' row proves it. The retained-earnings movement the
+# source data does not explain ([Equity Roll-forward Gap]) is shown on its own row, not buried in financing.
+CF_LINES = [  # key, line, section, type
+    (1, 'Net income', 'Operating', 'Detail'),
+    (2, 'Depreciation & amortization (non-cash)', 'Operating', 'Detail'),
+    (3, '(Increase) / decrease in receivables', 'Operating', 'Detail'),
+    (4, '(Increase) / decrease in inventory', 'Operating', 'Detail'),
+    (5, '(Increase) / decrease in other current assets', 'Operating', 'Detail'),
+    (6, 'Increase / (decrease) in payables', 'Operating', 'Detail'),
+    (7, 'Increase / (decrease) in accrued and other current liabilities', 'Operating', 'Detail'),
+    (8, 'Increase / (decrease) in pension and other long-term liabilities', 'Operating', 'Detail'),
+    (9, 'Cash from operating activities', 'Operating', 'Subtotal'),
+    (10, 'Capital expenditure (change in net PP&E + D&A)', 'Investing', 'Detail'),
+    (11, '(Increase) / decrease in other long-term assets', 'Investing', 'Detail'),
+    (12, 'Cash from investing activities', 'Investing', 'Subtotal'),
+    (13, 'Debt drawn / (repaid)', 'Financing', 'Detail'),
+    (14, 'Paid-in capital', 'Financing', 'Detail'),
+    (15, 'Cash from financing activities', 'Financing', 'Subtotal'),
+    (16, 'Retained-earnings movement not explained by net income (source data)', 'Reconciliation', 'Detail'),
+    (17, 'Net change in cash', 'Total', 'Total'),
+    (18, 'Cash at the previous fiscal year end', 'Memo', 'Memo'),
+    (19, 'Cash at the selected month end', 'Memo', 'Memo'),
+    (20, 'Check: net change minus balance-sheet change in cash (must be 0)', 'Memo', 'Memo'),
+]
+TABLES.insert(len(TABLES) - 1, dict(name='Cash Flow Line', desc='Rows of the cash-flow statement (indirect method) on the Cash Flow page.',
+                                    m=m_table([('LineKey', 'Int64.Type'), ('LineName', 'text'), ('Section', 'text'), ('LineType', 'text')], CF_LINES),
+                                    cols=[('LineKey', 'int64', {'hidden': 1}), ('LineName', 'string', {'sortBy': 'LineKey'}), ('Section', 'string', {}), ('LineType', 'string', {})]))
+CFF = '4 Balance Sheet KPIs\\Cash flow'
+_mv = lambda keys: ' + '.join(f'( {LINE(k, "[Closing Balance]")} - {LINE(k, "[Prior Year-End Balance]")} )' for k in keys)
+add('CF Net Income YTD', LINE(20, '[Actual YTD]'), CFF, F, 'Net income, fiscal year to date to the selected month.')
+add('CF D&A YTD', '- ' + LINE(14, '[Actual YTD]'), CFF, F, 'Depreciation and amortization added back (an expense with no cash outflow), fiscal year to date.')
+add('CF Operating Working Capital', f'- ( {_mv([102, 103, 104])} ) + {_mv([109, 110, 112, 115])}', CFF, F,
+    'Cash effect of operating balance-sheet movements since the year end: an increase in an asset uses cash, an increase in a liability provides it.')
+add('Cash from Operations', '[CF Net Income YTD] + [CF D&A YTD] + [CF Operating Working Capital]', CFF, F,
+    'Cash from operating activities (indirect method), fiscal year to date: net income + D&A + operating balance-sheet movements.')
+add('Capital Expenditure', f'- ( {_mv([106])} ) - [CF D&A YTD]', CFF, F,
+    'Capital expenditure derived from the balance sheet: change in net PP&E plus D&A (negative = cash spent). The source has no fixed-asset register, so disposals are included.')
+add('Cash from Investing', f'[Capital Expenditure] - ( {_mv([107])} )', CFF, F, 'Cash from investing activities: capital expenditure and other long-term assets, fiscal year to date.')
+add('Cash from Financing', f'{_mv([111, 114, 117])}', CFF, F, 'Cash from financing activities: debt drawn or repaid and paid-in capital, fiscal year to date.')
+add('Free Cash Flow', '[Cash from Operations] + [Capital Expenditure]', CFF, F, 'Free cash flow: cash from operations less capital expenditure, fiscal year to date.')
+add('CF Unreconciled Equity', f'{_mv([118])} - [CF Net Income YTD]', CFF, F,
+    'Retained-earnings movement since the year end minus net income: distributions, FX translation and the movement the source data does not explain (same figure as the Data Quality check).')
+add('Cash Change YTD', f'{_mv([101])}', CFF, F, 'Change in cash since the previous fiscal year end (balance sheet).')
+add('CF Value', f'''VAR k = SELECTEDVALUE ( 'Cash Flow Line'[LineKey] )
+RETURN SWITCH ( k,
+    1, [CF Net Income YTD],
+    2, [CF D&A YTD],
+    3, - ( {_mv([102])} ),
+    4, - ( {_mv([103])} ),
+    5, - ( {_mv([104])} ),
+    6, {_mv([109])},
+    7, {_mv([110, 112])},
+    8, {_mv([115])},
+    9, [Cash from Operations],
+    10, [Capital Expenditure],
+    11, - ( {_mv([107])} ),
+    12, [Cash from Investing],
+    13, {_mv([111, 114])},
+    14, {_mv([117])},
+    15, [Cash from Financing],
+    16, [CF Unreconciled Equity],
+    17, [Cash from Operations] + [Cash from Investing] + [Cash from Financing] + [CF Unreconciled Equity],
+    18, {LINE(101, "[Prior Year-End Balance]")},
+    19, {LINE(101, "[Closing Balance]")},
+    20, [Cash from Operations] + [Cash from Investing] + [Cash from Financing] + [CF Unreconciled Equity] - [Cash Change YTD] )''', CFF, F,
+    'Cash-flow statement value for the row in context (indirect method, fiscal year to date). Rows 18-20 are memo lines; row 20 must be 0.')
+add('CF Value Prior Year', 'CALCULATE ( [CF Value], Comparison[Comparison] = "Prior Year" )', CFF, F, 'The same cash-flow row for the prior fiscal year to the same month.')
+add('CF Value Change', "IF ( SELECTEDVALUE ( 'Cash Flow Line'[Section] ) <> \"Memo\", [CF Value] - [CF Value Prior Year] )", CFF, F, 'Year-to-date cash-flow row minus the prior year to date (not shown for memo rows).')
+add('CF Row Background', "SWITCH ( SELECTEDVALUE ( 'Cash Flow Line'[LineType] ), \"Subtotal\", [Col Subtotal], \"Total\", [Col Total], [Col Panel] )", '8 Formatting',
+    None, 'Row shading of the cash-flow statement: subtotals and the total are tinted.')
+add('CF Row Font Color', "IF ( SELECTEDVALUE ( 'Cash Flow Line'[LineKey] ) = 20, IF ( ROUND ( [CF Value], 0 ) = 0, [Col Good], [Col Bad] ), IF ( SELECTEDVALUE ( 'Cash Flow Line'[Section] ) = \"Memo\", [Col Muted], [Col Text] ) )",
+    '8 Formatting', None, 'Font colour of the cash-flow statement: memo rows muted; the check row green when it is 0, red otherwise.')
+add('CF Change Color', "VAR d = [CF Value Change] RETURN IF ( ISBLANK ( d ), [Col Muted], IF ( d >= 0, [Col Good], [Col Bad] ) )", '8 Formatting', None,
+    'Green when the cash-flow row improved on the prior year to date, red when it worsened.')
+
+# KPIs and their second lines
+_ytd = '" vs prior YTD"'
+add('CFO vs PY Text', 'VAR p = CALCULATE ( [Cash from Operations], Comparison[Comparison] = "Prior Year" ) RETURN IF ( NOT ISBLANK ( p ), ' + money('[Cash from Operations] - p', 'arrow') + f' & {_ytd} )', '11 KPI Cards')
+add('CFO vs PY Color', 'VAR p = CALCULATE ( [Cash from Operations], Comparison[Comparison] = "Prior Year" ) RETURN IF ( ISBLANK ( p ), [Col Muted], IF ( [Cash from Operations] >= p, [Col Good], [Col Bad] ) )', '8 Formatting')
+add('Cash Conversion %', f'DIVIDE ( [Cash from Operations], {LINE(13, "[Actual YTD]")} )', CFF, P, 'Cash conversion: cash from operations / EBITDA, fiscal year to date. Above about 80% is healthy for a distributor.')
+add('Cash Conversion Text', '"EBITDA " & ' + money(LINE(13, '[Actual YTD]')) + ' & " YTD"', '11 KPI Cards')
+add('FCF Text', '"Capex " & ' + money('- [Capital Expenditure]') + ' & " · " & FORMAT ( DIVIDE ( [Free Cash Flow], [CF Net Income YTD] ), "0%" ) & " of net income"', '11 KPI Cards')
+add('Neutral Color', '[Col Muted]', '8 Formatting', None, 'Muted text colour for neutral KPI second lines.')
+add('Unreconciled Equity Text', '"Shown on its own row · see Data Quality"', '11 KPI Cards')
+
+# working-capital bridge: each trade balance = days x TTM activity / 365, so its change splits exactly into an activity effect
+# (TTM revenue or cost of sales moved at the year-end days) and a days effect (days moved at today's activity)
+WC_STEPS = [('Receivables: sales growth', 'Receivables', 'Activity', 1, 1), ('Receivables: collection days', 'Receivables', 'Days', 2, 1),
+            ('Inventory: activity', 'Inventory', 'Activity', 3, 2), ('Inventory: stock days', 'Inventory', 'Days', 4, 2),
+            ('Payables: activity', 'Payables', 'Activity', 5, 3), ('Payables: payment days', 'Payables', 'Days', 6, 3)]
+TABLES.insert(len(TABLES) - 1, dict(name='WC Bridge', desc='Axis for the working-capital bridge on the Cash Flow page: activity and days effect per trade balance.',
+                                    m=m_table([('Step', 'text'), ('Item', 'text'), ('Effect', 'text'), ('Sort', 'Int64.Type'), ('ItemSort', 'Int64.Type')], WC_STEPS),
+                                    cols=[('Step', 'string', {'sortBy': 'Sort'}), ('Item', 'string', {'sortBy': 'ItemSort'}), ('Effect', 'string', {}),
+                                          ('Sort', 'int64', {'hidden': 1}), ('ItemSort', 'int64', {'hidden': 1})]))
+add('WC Days Now', "SWITCH ( SELECTEDVALUE ( 'WC Bridge'[Item] ), \"Receivables\", [DSO (days)], \"Inventory\", [DIO (days)], \"Payables\", [DPO (days)] )", CFF, '0.0',
+    'Receivable, inventory or payable days at the selected month end, for the working-capital item in context.')
+add('WC Days Year End', "SWITCH ( SELECTEDVALUE ( 'WC Bridge'[Item] ), \"Receivables\", [DSO (year end)], \"Inventory\", [DIO (year end)], \"Payables\", [DPO (year end)] )", CFF, '0.0',
+    'The same days at the previous fiscal year end.')
+add('WC Bridge Value', '''SUMX ( VALUES ( 'WC Bridge'[Step] ),
+    VAR wcItem = CALCULATE ( SELECTEDVALUE ( 'WC Bridge'[Item] ) )
+    VAR wcEffect = CALCULATE ( SELECTEDVALUE ( 'WC Bridge'[Effect] ) )
+    VAR actNow = IF ( wcItem = "Receivables", [Revenue TTM], - [Cost of Sales TTM] )
+    VAR actYe = IF ( wcItem = "Receivables", [Revenue TTM (year end)], - [Cost of Sales TTM (year end)] )
+    VAR dNow = SWITCH ( wcItem, "Receivables", [DSO (days)], "Inventory", [DIO (days)], [DPO (days)] )
+    VAR dYe = SWITCH ( wcItem, "Receivables", [DSO (year end)], "Inventory", [DIO (year end)], [DPO (year end)] )
+    VAR balanceChange = IF ( wcEffect = "Activity", ( actNow - actYe ) * dYe / 365, ( dNow - dYe ) * actNow / 365 )
+    -- cash effect: more receivables or inventory uses cash; more payables provides it
+    RETURN IF ( wcItem = "Payables", balanceChange, - balanceChange ) )''', CFF, F,
+    'Cash effect of trade working capital since the year end, split per balance into an activity effect (TTM revenue or cost of sales changed at the year-end days) and a days effect (days changed at current activity). The steps add up exactly to the balance changes.')
+add('VT Cash Flow', '"Cash-flow statement (indirect) · " & [Selected Fiscal Year] & " to " & FORMAT ( [Selected Month], "mmm yyyy" ) & " · " & [Currency Label]', VT)
+add('Sub Cash Flow', '"Operating cash " & ' + money('[Cash from Operations]') + ' & " (" & FORMAT ( [Cash Conversion %], "0%" ) & " of EBITDA), free cash flow " & ' + money('[Free Cash Flow]')
+    + ' & ". Ties to the balance-sheet change in cash; the unexplained retained-earnings movement has its own row."', SB)
+add('VT WC Bridge', '"Trade working capital since " & [Year-End Label] & ": " & ' + money("CALCULATE ( [WC Bridge Value], REMOVEFILTERS ( 'WC Bridge' ) )", 'signed') + ' & " cash effect"', VT)
+add('Sub WC Bridge', '"Activity = sales or cost growth at year-end days; days = collection, stock and payment speed. Green releases cash, red ties it up."', SB)
+add('VT WC Drivers', '"Working-capital drivers: days and cash effect"', VT)
+add('Sub WC Drivers', '"Days = balance / trailing-12-month revenue (receivables) or cost of sales (inventory, payables) x 365."', SB)
+add('PT CF', '"Cash Flow · " & [Selected Fiscal Year] & " to " & FORMAT ( [Selected Month], "mmm yyyy" ) & " · " & [Currency Label]', '6 Narrative\\Page headers')
+add('PS CF', '"Cash from operations " & ' + money('[Cash from Operations]') + ' & " · free cash flow " & ' + money('[Free Cash Flow]') + ' & " · cash " & ' + money('[Cash Change YTD]', 'signed') + ' & " since " & [Year-End Label]',
+    '6 Narrative\\Page headers')
+add('Footer CF', '"Indirect method from the income statement and balance-sheet movements since the fiscal year end · balances at month-end FX rates, so movements include translation · Closed " & FORMAT ( [As Of Month], "mmm yyyy" )', '10 Layout')
+STORY_ROWS.append(('Notes', 20, 'Cash-flow statement', 'Indirect method, fiscal year to date: net income + D&A + balance-sheet movements since the year end, grouped into operating, investing and financing. It ties to the change in cash (check row = 0). Capex is derived (change in net PP&E + D&A). The retained-earnings movement the source does not explain has its own row. Not a statutory statement: FX translation is inside the movements.'))
+STORY_ROWS[:] = [(a, b, c, d.replace('It is not a statutory cash-flow statement.', 'The full cash-flow statement (indirect method) is on the Cash Flow page.')) for a, b, c, d in STORY_ROWS]
+add('WC Activity Effect', "CALCULATE ( [WC Bridge Value], 'WC Bridge'[Effect] = \"Activity\" )", CFF, F, 'Activity part of the working-capital cash effect (growth in TTM revenue or cost of sales at year-end days).')
+add('WC Days Effect', "CALCULATE ( [WC Bridge Value], 'WC Bridge'[Effect] = \"Days\" )", CFF, F, 'Days part of the working-capital cash effect (collection, stock and payment speed at current activity).')
+for _n, _d in {
+        'CFO vs PY Text': 'Card text: cash from operations minus the prior year to date.',
+        'CFO vs PY Color': 'Green when cash from operations is at or above the prior year to date, red when below.',
+        'Cash Conversion Text': 'Card text: EBITDA year to date, the denominator of cash conversion.',
+        'FCF Text': 'Card text: capital expenditure and free cash flow as a share of net income.',
+        'Unreconciled Equity Text': 'Card text: where the unexplained retained-earnings movement is shown.',
+        'VT Cash Flow': 'Title of the cash-flow statement: fiscal year, month and currency.',
+        'Sub Cash Flow': 'Subtitle of the cash-flow statement: operating cash, cash conversion and free cash flow.',
+        'VT WC Bridge': 'Title of the working-capital bridge: total cash effect since the year end.',
+        'Sub WC Bridge': 'Subtitle of the working-capital bridge: how to read activity and days effects.',
+        'VT WC Drivers': 'Title of the working-capital drivers table.',
+        'Sub WC Drivers': 'Subtitle of the working-capital drivers table: how days are calculated.',
+        'PT CF': 'Page title of the Cash Flow page.',
+        'PS CF': 'Page subtitle of the Cash Flow page: operating cash, free cash flow and the change in cash.',
+        'Footer CF': 'Source note of the Cash Flow page: method, FX caveat and close month.'}.items():
+    redefine(_n, desc=_d)
+
+
+# v18 (4 Dec 2026) improvement #5: credible forecast. Five full-year forecasting methods, evaluated at the cut-off of the
+# Rolling Forecast page, and BACKTESTED on the previous (complete) fiscal year: each method is replayed at every month-end
+# cut-off (1-11 months of actuals) and scored against that year's actual. MAPE = mean absolute % error, bias = mean signed
+# % error (negative = forecasts were too low). The method with the lowest MAPE is the recommended reforecast.
+FC_METHODS = [(1, 'Budget only (static plan)', 'The full-year budget, ignoring actuals.'),
+              (2, 'Actual + remaining budget', 'Actual to the cut-off plus budget for the remaining months (the outlook used across the report).'),
+              (3, 'Budget-phased run rate', 'Actual to the cut-off plus the remaining budget scaled by year-to-date attainment (actual / budget): keeps the budget\'s seasonality.'),
+              (4, 'Prior-year seasonal', 'Actual to the cut-off plus the prior year\'s remaining months scaled by year-to-date growth (actual / prior year): keeps last year\'s seasonality.'),
+              (5, 'Average month', 'Actual to the cut-off plus the year-to-date average month for each remaining month: no seasonality.')]
+TABLES.insert(len(TABLES) - 1, dict(name='Forecast Method', desc='Rows of the forecast-method comparison on the Rolling Forecast page.',
+                                    m=m_table([('MethodKey', 'Int64.Type'), ('Method', 'text'), ('How', 'text')], FC_METHODS),
+                                    cols=[('MethodKey', 'int64', {'hidden': 1}), ('Method', 'string', {'sortBy': 'MethodKey'}), ('How', 'string', {})]))
+
+
+def _fc_months(fy):
+    """DAX table: every entity x the 12 months of fiscal year `fy`, with actual (@a), budget (@b) and prior-year actual (@p) of
+    the metric in context. Forecasts are built bottom-up per entity, so an acquisition (no budget, no prior year) cannot distort
+    the ratios of the others: in FY2026 the new European entities made the group's April actual 4x budget."""
+    return (f"ADDCOLUMNS ( ADDCOLUMNS ( CROSSJOIN ( VALUES ( Entity[EntityKey] ), SELECTCOLUMNS ( GENERATESERIES ( 1, 12, 1 ), \"@m\", [Value] ) ), \"@d\", DATE ( {fy} - 1, 3 + [@m], 1 ) ),\n"
+            "        \"@a\", VAR d = [@d] RETURN CALCULATE ( [Metric Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = d ),\n"
+            "        \"@b\", VAR d = [@d] RETURN CALCULATE ( [Metric Budget (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = d ),\n"
+            "        \"@p\", VAR d = EDATE ( [@d], -12 ) RETURN CALCULATE ( [Metric Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = d ) )")
+
+
+def _fc_forecast(t, k, method):
+    """DAX expression: full-year forecast of `method` with `k` months of actuals from entity-month table `t`, summed over entities.
+    Ratio methods need a same-sign budget (3) or prior year (4) for the entity; without one the entity runs at its own average month."""
+    return (f"SUMX ( DISTINCT ( SELECTCOLUMNS ( {t}, \"@ent\", Entity[EntityKey] ) ), VAR e = [@ent] VAR te = FILTER ( {t}, Entity[EntityKey] = e )\n"
+            f"        VAR ak = SUMX ( FILTER ( te, [@m] <= {k} ), [@a] ) VAR bk = SUMX ( FILTER ( te, [@m] <= {k} ), [@b] ) VAR pk = SUMX ( FILTER ( te, [@m] <= {k} ), [@p] )\n"
+            f"        VAR br = SUMX ( FILTER ( te, [@m] > {k} ), [@b] ) VAR pr = SUMX ( FILTER ( te, [@m] > {k} ), [@p] ) VAR avgRest = DIVIDE ( ak, {k} ) * ( 12 - {k} )\n"
+            f"        RETURN SWITCH ( {method},\n"
+            "            1, bk + br,\n"
+            "            2, ak + br,\n"
+            "            3, IF ( ak * bk > 0, ak + br * DIVIDE ( ak, bk ), ak + avgRest ),\n"
+            "            4, IF ( ak * pk > 0 && pr <> 0, ak + pr * DIVIDE ( ak, pk ), ak + avgRest ),\n"
+            "            5, ak + avgRest ) )")
+
+
+_FY = 'VAR cut = [RF Cutoff] VAR fy = ' + FYN('cut') + '\n'
+add('FC Forecast', _FY + "VAR k = [RF Months Elapsed] VAR method = SELECTEDVALUE ( 'Forecast Method'[MethodKey], 2 )\nVAR t = " + _fc_months('fy') + '\nRETURN ' + _fc_forecast('t', 'k', 'method'),
+    RFF, F, 'Full-year forecast of the method in context (default: actual + remaining budget) at the Rolling Forecast cut-off, for the selected metric.')
+add('FC Gap to Target', "[FC Forecast] - [RF Target]", RFF, F, 'Method forecast minus the full-year budget (positive = above target, also for costs stored negative).')
+_BT = ("VAR cut = [RF Cutoff] VAR fy = " + FYN('cut') + " - 1      -- backtest year: the last complete fiscal year before the cut-off's year\n"
+       "VAR method = SELECTEDVALUE ( 'Forecast Method'[MethodKey] )\nVAR t = " + _fc_months('fy') + "\nVAR actualFY = SUMX ( t, [@a] )\n"
+       "VAR errs = ADDCOLUMNS ( SELECTCOLUMNS ( GENERATESERIES ( 1, 11, 1 ), \"@k\", [Value] ), \"@e\", VAR k = [@k] VAR f = " + _fc_forecast('t', 'k', 'method').replace('\n', '\n    ') + "\n    RETURN DIVIDE ( f - actualFY, ABS ( actualFY ) ) )\n")
+add('FC Backtest MAPE', _BT + 'RETURN IF ( NOT ISBLANK ( method ) && NOT ISBLANK ( actualFY ), AVERAGEX ( errs, ABS ( [@e] ) ) )', RFF, P,
+    'Backtest: mean absolute % error of the method\'s full-year forecast over the 11 month-end cut-offs of the previous fiscal year, against that year\'s actual. Lower is better.')
+add('FC Backtest Bias', _BT + 'RETURN IF ( NOT ISBLANK ( method ) && NOT ISBLANK ( actualFY ), AVERAGEX ( errs, [@e] ) )', RFF, PTS,
+    'Backtest: mean signed % error of the method (negative = its forecasts were too low, positive = too high).')
+add('FC Best Method Key', "VAR t = ADDCOLUMNS ( ALL ( 'Forecast Method'[MethodKey], 'Forecast Method'[Method] ), \"@e\", [FC Backtest MAPE] )\n"
+    "RETURN MAXX ( TOPN ( 1, FILTER ( t, NOT ISBLANK ( [@e] ) ), [@e], ASC, 'Forecast Method'[MethodKey], ASC ), 'Forecast Method'[MethodKey] )", RFF, '0',
+    'The method with the lowest backtest MAPE (ties: the simpler method).')
+add('FC Recommended Forecast', "VAR k = [FC Best Method Key] RETURN CALCULATE ( [FC Forecast], 'Forecast Method'[MethodKey] = k )", RFF, F,
+    'Reforecast: the full-year forecast of the method with the lowest backtest error.')
+add('FC Recommended Text', "VAR k = [FC Best Method Key]\nVAR nm = LOOKUPVALUE ( 'Forecast Method'[Method], 'Forecast Method'[MethodKey], k )\n"
+    "VAR e = CALCULATE ( [FC Backtest MAPE], 'Forecast Method'[MethodKey] = k )\nRETURN IF ( NOT ISBLANK ( k ), nm & \" · backtest error \" & FORMAT ( e, \"0.0%\" ) & \" · \" & "
+    + money("[FC Recommended Forecast] - [RF Target]", 'signed') + ' & " vs target" )', '11 KPI Cards', None,
+    'Card text: which method the reforecast uses, its backtest error and the gap to target.')
+add('FC Recommended Color', "VAR g = [FC Recommended Forecast] - [RF Target] RETURN IF ( ISBLANK ( [RF Target] ), [Col Muted], IF ( g >= 0, [Col Good], [Col Bad] ) )", '8 Formatting', None,
+    'Green when the recommended reforecast reaches the target, red when it falls short.')
+add('FC Row Font Color', "IF ( SELECTEDVALUE ( 'Forecast Method'[MethodKey] ) = [FC Best Method Key], [Col Good], [Col Text] )", '8 Formatting', None,
+    'Method table: the recommended method (lowest backtest error) in green.')
+add('VT FC Methods', '"Which forecast to trust? Five methods, backtested on " & "FY" & ( ' + FYN('[RF Cutoff]') + ' - 1 )', VT, None,
+    'Title of the forecast-method table: the backtest year.')
+add('Sub FC Methods', '"Each method replayed at the 11 month-ends of the backtest year and scored against its actual. MAPE = mean absolute % error; bias < 0 = too low. Green = lowest error."', SB, None,
+    'Subtitle of the forecast-method table: how the backtest works.')
+STORY_ROWS.append(('Notes', 21, 'Forecast accuracy', 'Five full-year forecasting methods are backtested on the last complete fiscal year: each is replayed at every month-end cut-off and scored by MAPE (mean absolute % error) and bias. The lowest-error method is the recommended reforecast on the Rolling Forecast page. Forecasts are built bottom-up per entity; an entity without a same-sign budget (or prior year) runs at its own average month, so acquisitions do not distort the ratios.'))
+# the average-month cross-check is now method 5 of the backtested method table; the static method notes are superseded by it
+STORY_ROWS[:] = [r for r in STORY_ROWS if r[0] != 'RF Method']
+_RETIRE_V18 = {'RF Run-Rate Color', 'RF Run-Rate Text', 'VT RF Method', 'Sub RF Method'}
+MEAS[:] = [m for m in MEAS if m['name'] not in _RETIRE_V18]
+
+
+# v19 (4 Dec 2026) improvement #6: drillthrough to the ledger and a report-page tooltip.
+# Right-click a statement line or an entity -> Drill through -> Ledger detail: the ledger rows behind the number, with local
+# currency, rate and source file. The total ties to the statement line. Without a line in context it shows net income.
+DRF = '12 Drillthrough'
+_DRILL = """VAR picked = VALUES ( 'Report Line'[LineKey] )
+VAR lines = FILTER ( ALL ( 'Report Line'[LineKey] ), IF ( ISFILTERED ( 'Report Line' ), 'Report Line'[LineKey] IN picked, 'Report Line'[LineKey] = 20 ) )
+VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), TREATAS ( lines, 'Report Line Map'[LineKey] ) )
+VAR isBS = ISFILTERED ( 'Report Line' ) && SELECTEDVALUE ( 'Report Line'[Statement] ) = "Balance Sheet"
+RETURN {body}"""
+add('Drill Amount', _DRILL.format(body="CALCULATE ( IF ( isBS, [Closing Balance], [Actual (Period)] ), TREATAS ( accts, Account[AccountKey] ) )"), DRF, F,
+    "Ledger detail: the statement line's amount (period actual for P&L lines, month-end balance for balance-sheet lines) in the reporting currency. Without a line in context: net income.")
+add('Drill Amount LC', "IF ( NOT ISBLANK ( [Drill Amount] ) && HASONEVALUE ( GL[Month] ) && HASONEVALUE ( Account[AccountKey] ) && HASONEVALUE ( GL[CurrencyCode] ),\n"
+    "    CALCULATE ( SUM ( GL[AmountLC] ), GL[Scenario] = \"Actual\", REMOVEFILTERS ( 'Date' ) ) )", DRF, F,
+    "Ledger detail: the row's amount in the entity's local currency, as booked (blank on totals, which mix currencies).")
+add('Drill Rate', "IF ( NOT ISBLANK ( [Drill Amount] ) && HASONEVALUE ( GL[Month] ) && HASONEVALUE ( Account[AccountKey] ),\n"
+    "    CALCULATE ( MAX ( GL[Rate to CAD] ), GL[Scenario] = \"Actual\", REMOVEFILTERS ( 'Date' ) ) )", DRF, '0.0000',
+    'Ledger detail: the exchange rate to CAD applied to the row (Bank of Canada; P&L monthly average, balance sheet month end).')
+add('Drill Rows', "COUNTROWS ( FILTER ( CALCULATETABLE ( SUMMARIZE ( GL, GL[Month], GL[EntityKey], GL[AccountKey], GL[DepartmentKey], GL[SourceFile] ), GL[Scenario] = \"Actual\", REMOVEFILTERS ( 'Date' ) ),\n"
+    "    NOT ISBLANK ( [Drill Amount] ) ) )", DRF, '#,0', 'Ledger detail: number of ledger rows behind the amount.')
+add('PT GL', "\"Ledger detail · \" & IF ( ISFILTERED ( 'Report Line' ), CONCATENATEX ( VALUES ( 'Report Line'[LineName] ), 'Report Line'[LineName], \", \" ), \"Net income (all P&L accounts)\" )"
+    " & \" · \" & [Ctx Entity] & \" · \" & IF ( ISFILTERED ( 'Report Line' ) && SELECTEDVALUE ( 'Report Line'[Statement] ) = \"Balance Sheet\", \"as at \" & FORMAT ( [Selected Month], \"mmm yyyy\" ), [Ctx Period] )",
+    '6 Narrative\\Page headers', None, 'Page title of the ledger-detail drillthrough: line, entity and period.')
+add('PS GL', '[Drill Rows] & " ledger rows · total " & ' + money('[Drill Amount]') + ' & " · ties to the statement line; each row names its source file"',
+    '6 Narrative\\Page headers', None, 'Page subtitle of the ledger-detail drillthrough: row count and total.')
+add('Footer GL', '"Reached by right-click > Drill through on a statement line or an entity · Actual scenario · amounts in the reporting currency at the rates shown · Closed " & FORMAT ( [As Of Month], "mmm yyyy" )',
+    '10 Layout', None, 'Source note of the ledger-detail drillthrough page.')
+add('VT GL Rows', '"Ledger rows behind the number"', VT, None, 'Title of the ledger-detail table.')
+add('Sub GL Rows', '"Month, entity, account and department as booked; local amount x rate = reporting amount. Use Back (top left) to return."', SB, None,
+    'Subtitle of the ledger-detail table.')
+# tooltip: hovering a P&L line shows which entities make up its actual and its budget
+add('TT Line Title', "SELECTEDVALUE ( 'Report Line'[LineName], \"Line\" ) & \" by entity · \" & [Ctx Period]", '6 Narrative', None, 'Tooltip title: the hovered line and the period.')
+add('TT Line Summary', '"Actual " & ' + money('[Line Actual]') + ' & " · budget " & ' + money('[Line Budget]') + ' & " · var " & IF ( ISBLANK ( [Line Var % vs Budget] ), "n.m.", FORMAT ( [Line Var % vs Budget], "+0.0%;-0.0%" ) )',
+    '6 Narrative', None, 'Tooltip line: actual, budget and variance of the hovered line.')
+add('TT Line Hint', '"Right-click > Drill through > Ledger detail for the ledger rows"', '6 Narrative', None, 'Tooltip hint: how to reach the ledger detail.')
+STORY_ROWS.append(('Notes', 22, 'Audit trail', 'Right-click a statement line or an entity > Drill through > Ledger detail: the ledger rows behind the number with local amount, rate and source file; the total ties to the statement. Hover a P&L line for its split by entity.'))
+# re-render the Story table after the v17-v19 additions (Cash Flow, forecast accuracy, audit trail notes)
+for _t in TABLES:
+    if _t['name'] == 'Story':
+        _t['m'] = m_table([('Page', 'text'), ('Sort', 'Int64.Type'), ('Section', 'text'), ('Text', 'text')], STORY_ROWS)
+# v19b: regions sort North America, Europe, Pacific, then Eliminations last (legends and axes used to show Eliminations first).
+# Region Sort repeats the hierarchy lookup instead of reading Entity[Region]: a sort column derived from the column it sorts
+# is a circular dependency in Power BI.
+for _t in TABLES:
+    if _t['name'] == 'Entity':
+        for _i, _c in enumerate(_t['cols']):
+            if _c[0] == 'Region':
+                _t['cols'][_i] = (_c[0], _c[1], dict(_c[2], sortBy='Region Sort'))
+        _t['cols'].append(('Region Sort', 'int64', {'hidden': 1, 'desc': 'Display order of regions: North America, Europe, Pacific, other, Eliminations last.',
+                                                     'expr': 'VAR p = PATH ( Entity[EntityKey], Entity[ParentEntityKey] )\n'
+                                                             'VAR r = IF ( PATHLENGTH ( p ) >= 2, LOOKUPVALUE ( Entity[EntityName], Entity[EntityKey], PATHITEM ( p, 2, INTEGER ) ), Entity[EntityName] )\n'
+                                                             'RETURN SWITCH ( r, "North America Operations", 1, "European Operations", 2, "Pacific Operations", 3, "Group Eliminations", 9, 5 )'}))
+
+# v19c (visual review 4 Dec): shorter cash-flow row names so every column fits; signs follow the cash effect (positive = cash in)
+_CF_SHORT = {1: 'Net income', 2: 'Depreciation & amortization', 3: 'Change in receivables', 4: 'Change in inventory', 5: 'Change in other current assets', 6: 'Change in payables', 7: 'Change in accrued & other current liabilities', 8: 'Change in pension & long-term liabilities', 9: 'Cash from operating activities', 10: 'Capital expenditure (derived)', 11: 'Change in other long-term assets', 12: 'Cash from investing activities', 13: 'Debt drawn / (repaid)', 14: 'Paid-in capital', 15: 'Cash from financing activities', 16: 'Unexplained retained-earnings movement', 17: 'Net change in cash', 18: 'Cash at previous fiscal year end', 19: 'Cash at selected month end', 20: 'Check (must be 0)'}
+CF_LINES[:] = [(k, _CF_SHORT[k], sec, typ) for k, _n, sec, typ in CF_LINES]
+for _t in TABLES:
+    if _t['name'] == 'Cash Flow Line':
+        _t['m'] = m_table([('LineKey', 'Int64.Type'), ('LineName', 'text'), ('Section', 'text'), ('LineType', 'text')], CF_LINES)
+_cfv = [m for m in MEAS if m['name'] == 'CF Value'][0]
+assert '20, [Cash from Operations]' in _cfv['expr']
+_cfv['expr'] = _cfv['expr'].replace('20, [Cash from Operations] + [Cash from Investing] + [Cash from Financing] + [CF Unreconciled Equity] - [Cash Change YTD] )',
+                                    '20, ROUND ( [Cash from Operations] + [Cash from Investing] + [Cash from Financing] + [CF Unreconciled Equity] - [Cash Change YTD], 0 ) )')
+redefine('Sub Cash Flow', '"Signs show the cash effect (positive = cash in). Operating cash " & ' + money('[Cash from Operations]') + ' & " (" & FORMAT ( [Cash Conversion %], "0%" ) & " of EBITDA); the check row ties to the balance-sheet change in cash."')
+redefine('FCF Text', '"Capex " & ' + money('- [Capital Expenditure]') + ' & " · " & FORMAT ( DIVIDE ( [Free Cash Flow], [CF Net Income YTD] ), "0%" ) & " of NI"')
+
+# v19d: money measures added after v7 get the same dynamic money format ($8.4M / $506K); ledger-detail amounts stay exact
+for _m in MEAS:
+    if _m.get('fmt') == F and not _m.get('dyn') and not _m['name'].startswith('Drill'):
+        _m['dyn'] = DYN_MONEY
+redefine('FCF Text', '"Capex " & ' + money('- [Capital Expenditure]') + ' & " · " & FORMAT ( DIVIDE ( [Free Cash Flow], [CF Net Income YTD] ), "0%" ) & " of NI"')
+
+# v19e (visual check 4 Dec): the report-page tooltip T1 did not appear on the P&L table in Power BI Desktop (Nov 2026), even when
+# set through the Format pane; it is removed rather than shipped unverified. The drillthrough (D1) is verified on screen.
+MEAS[:] = [m for m in MEAS if m['name'] not in {'TT Line Title', 'TT Line Summary', 'TT Line Hint'}]
+# ledger detail: show the local amount with the account sign applied, so local x rate = reporting amount holds on every row
+# (verified on all 30,367 actual rows: Amount CAD = AmountLC x Account[Sign] x Rate to CAD, 0 mismatches)
+redefine('Drill Amount LC', "IF ( NOT ISBLANK ( [Drill Amount] ) && HASONEVALUE ( GL[Month] ) && HASONEVALUE ( Account[AccountKey] ) && HASONEVALUE ( GL[CurrencyCode] ),\n"
+         "    CALCULATE ( SUMX ( GL, GL[AmountLC] * RELATED ( Account[Sign] ) ), GL[Scenario] = \"Actual\", REMOVEFILTERS ( 'Date' ) ) )",
+         desc="Ledger detail: the row's amount in the entity's local currency with the account sign applied (contra and cost accounts negative); local x rate = reporting amount. Blank on totals, which mix currencies.")
+redefine('Sub GL Rows', '"Month, entity, account and department as booked; signed local amount x rate = reporting amount. Use Back (top left) to return."')
+STORY_ROWS[:] = [(a, b, c, d.replace(' Hover a P&L line for its split by entity.', '')) for a, b, c, d in STORY_ROWS]
+for _t in TABLES:
+    if _t['name'] == 'Story':
+        _t['m'] = m_table([('Page', 'text'), ('Sort', 'Int64.Type'), ('Section', 'text'), ('Text', 'text')], STORY_ROWS)
+
+# v19f performance (visual check 4 Dec): CF Value re-evaluated [Selected Month] inside ~40 balance lookups per row; the statement
+# (20 rows x current, prior year, change) took 57 s and 3,499 storage-engine queries. Now every account's month-end and year-end
+# balance is computed once per evaluation and summed by statement line: 0.73 s, 83 queries, identical values on all 40 cells
+# (verified on the model). Statement cells show exact figures (no dynamic money format, which would evaluate each cell twice).
+_CF_FAST = 'VAR k = SELECTEDVALUE ( \'Cash Flow Line\'[LineKey] )\nVAR m = [Selected Month]\nVAR ye = DATE ( ( YEAR ( m ) + IF ( MONTH ( m ) >= 4, 1, 0 ) ) - 1, 3, 1 )\n-- every account\'s month-end balance and previous fiscal year-end balance, computed once\nVAR acc = CALCULATETABLE ( ADDCOLUMNS ( VALUES ( Account[AccountKey] ), "@c", CALCULATE ( [Actual], \'Date\'[Month] = m ), "@o", CALCULATE ( [Actual], \'Date\'[Month] = ye ) ), REMOVEFILTERS ( \'Date\' ) )\nVAR map = SELECTCOLUMNS ( \'Report Line Map\', "@l", \'Report Line Map\'[LineKey], "@a", \'Report Line Map\'[AccountKey] )\nVAR ni = [CF Net Income YTD]\nVAR da = [CF D&A YTD]\nVAR opWC = - ( SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 102, 103, 104 } ), "@a", [@a] ) ), [@c] - [@o] ) ) + SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 109, 110, 112, 115 } ), "@a", [@a] ) ), [@c] - [@o] )\nVAR cfo = ni + da + opWC\nVAR capex = - ( SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 106 } ), "@a", [@a] ) ), [@c] - [@o] ) ) - da\nVAR cfi = capex - ( SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 107 } ), "@a", [@a] ) ), [@c] - [@o] ) )\nVAR cff = SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 111, 114, 117 } ), "@a", [@a] ) ), [@c] - [@o] )\nVAR unrec = SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 118 } ), "@a", [@a] ) ), [@c] - [@o] ) - ni\nVAR dCash = SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 101 } ), "@a", [@a] ) ), [@c] - [@o] )\nRETURN SWITCH ( k,\n    1, ni, 2, da,\n    3, - ( SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 102 } ), "@a", [@a] ) ), [@c] - [@o] ) ), 4, - ( SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 103 } ), "@a", [@a] ) ), [@c] - [@o] ) ), 5, - ( SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 104 } ), "@a", [@a] ) ), [@c] - [@o] ) ),\n    6, SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 109 } ), "@a", [@a] ) ), [@c] - [@o] ), 7, SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 110, 112 } ), "@a", [@a] ) ), [@c] - [@o] ), 8, SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 115 } ), "@a", [@a] ) ), [@c] - [@o] ),\n    9, cfo, 10, capex,\n    11, - ( SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 107 } ), "@a", [@a] ) ), [@c] - [@o] ) ), 12, cfi,\n    13, SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 111, 114 } ), "@a", [@a] ) ), [@c] - [@o] ), 14, SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 117 } ), "@a", [@a] ) ), [@c] - [@o] ), 15, cff, 16, unrec,\n    17, cfo + cfi + cff + unrec,\n    18, SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 101 } ), "@a", [@a] ) ), [@o] ), 19, SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 101 } ), "@a", [@a] ) ), [@c] ),\n    20, ROUND ( cfo + cfi + cff + unrec - dCash, 0 ) )'
+redefine('CF Value', _CF_FAST)
+for _m in MEAS:
+    if _m['name'] in ('CF Value', 'CF Value Prior Year', 'CF Value Change'):
+        _m.pop('dyn', None)
+
+MEAS[:] = [m for m in MEAS if m['name'] not in {'Cash from Investing', 'Cash from Financing'}]   # folded into CF Value (v19f)

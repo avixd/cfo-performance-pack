@@ -4,10 +4,10 @@
   "position": {
     "x": 1201.9,
     "y": 166.2,
-    "z": 52000,
+    "z": 43000,
     "height": 25.3,
     "width": 71.2,
-    "tabOrder": 52000
+    "tabOrder": 43000
   },
   "visual": {
     "visualType": "image",
@@ -132,6 +132,19 @@
               "expr": {
                 "Literal": {
                   "Value": "0D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Chart: Spark Cash'"
                 }
               }
             }

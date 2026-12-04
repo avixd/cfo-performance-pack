@@ -1,12 +1,16 @@
 # CFO Performance Pack · Power BI financial reporting built as code
 
-An executive reporting pack for a fictional multi-currency group, built end to end in Power BI: reproducible source data with realistic data-quality problems, a documented star-schema model with 539 DAX measures, and eight report pages plus three deep-dive pages that answer the questions a CFO actually asks at month end.
+An executive reporting pack for a fictional multi-currency group, built end to end in Power BI: reproducible source data with realistic data-quality problems, a documented star-schema model with 544 DAX measures and a calculation group, and nine report pages plus three deep-dive pages and a ledger drillthrough that answer the questions a CFO actually asks at month end.
+
+Highlights: consolidation with intercompany eliminations · an indirect cash-flow statement that ties to the balance sheet, with a working-capital bridge · a rolling forecast whose method is chosen by a backtest (MAPE) · drillthrough from any statement line to the ledger rows and source files · dynamic row-level security · light and dark mode.
+
+![Walkthrough: Overview, P&L, drill through to the ledger, Cash Flow, Rolling Forecast, dark mode](docs/images/walkthrough.gif)
 
 The whole Power BI project (semantic model **and** report pages) is generated from Python (`scripts/build_pbip.py`) in the open PBIP format (TMDL + PBIR), so every measure, visual and colour is reviewable in a diff.
 
 > **All company data in this repository is fictitious.** It is Microsoft's AdventureWorksDW sample (a fictional bicycle company, MIT licence), re-dated, with seeded synthetic budgets and seeded data-quality issues. Anyone can rebuild `data/` byte for byte from the public sample (`scripts/build_data.py`, seed 20261111) and check it against `data/MANIFEST.sha256` (`scripts/verify_data.py`); CI does this on every push. Exchange rates are real public Bank of Canada rates. Details and the AI-safe workflow (anonymise, fake data, swap source, schema only): [docs/06-ai-safe-workflow.md](docs/06-ai-safe-workflow.md).
 
-> **Report preview:** [PDF of the eight main pages](docs/CFO-Performance-Pack.pdf) · page images below · page-by-page guide: [docs/03-page-guide.md](docs/03-page-guide.md). There is deliberately no public Publish-to-web link: anyone with such a link can see the report, and it needs a licence the project does not pay for ([docs/07-review-and-share.md](docs/07-review-and-share.md)).
+> **Report preview:** walkthrough above · [PDF of the main pages](docs/CFO-Performance-Pack.pdf) (exported 17 Nov 2026, before the Cash Flow page and the eliminations; figures in it are pre-consolidation) · page images below · page-by-page guide: [docs/03-page-guide.md](docs/03-page-guide.md). There is deliberately no public Publish-to-web link: anyone with such a link can see the report, and it needs a licence the project does not pay for ([docs/07-review-and-share.md](docs/07-review-and-share.md)).
 
 ## Start here
 
@@ -47,10 +51,12 @@ Full narrative: [docs/00-company-and-thesis.md](docs/00-company-and-thesis.md).
 | Budget vs Actual | Where are the variances? | Measure selector (revenue to net income), monthly actual / outlook / budget / PY, cumulative full-year outlook, variance by entity and by department |
 | Income Statement | Line-by-line performance | Dynamic P&L (Goodly template method): actual, budget, variance, growth, % of revenue, full-year outlook |
 | Balance Sheet & Cash | Liquidity and working capital | Closing vs year-end balances, current ratio, leverage, DSO/DIO/DPO and cash conversion cycle, cash by month |
+| Cash Flow | Did we generate cash, and where did it go? | Indirect cash-flow statement vs prior year with a check row that ties to the balance sheet, free cash flow, cash conversion, working-capital bridge split into activity and days effects |
 | Data Quality | Can I trust it? | Integrity checks, injected-vs-detected reconciliation, per-file profile, EDA findings |
 | Data Dictionary | What is in the model? | Every table, column, measure and relationship with its description and DAX, filterable by type, table, folder and name |
 | Notes | What do the numbers assume? | Policies, definitions, the fictitious-data statement and privacy mode |
-| H1-H3 (deep dives) | Where does revenue go; how does each line compare with last year; will we reach the target? | Sankey drawn by one DAX measure, income statement explorer, rolling forecast with an *Actuals until* selector |
+| H1-H3 (deep dives) | Where does revenue go; how does each line compare with last year; will we reach the target? | Sankey drawn by one DAX measure, income statement explorer, rolling forecast with an *Actuals until* selector and five forecast methods backtested on the last complete year (MAPE, bias) |
+| D1 Ledger detail (drillthrough) | Which ledger rows make up this number? | Right-click any statement line or entity: month, entity, account, signed local amount, rate, reporting amount and source file; the total ties to the statement |
 
 Every page responds to **fiscal year, month, MTD/QTD/YTD and CAD/USD** selectors; titles and narrative text are DAX measures, so they rewrite themselves for every selection. Colour is used only to carry meaning: dark = actual, grey dashed = budget, light blue = outlook, **green/red = favourable/unfavourable** (sign-normalised, so green is always good).
 
@@ -74,18 +80,19 @@ docs/00-company-and-thesis.md           company story and reporting thesis
 docs/01-semantic-model.md               model reference (generated: tables, relationships, every measure with DAX)
 docs/02-startup-guide.md                optional: free-to-start tenant and its security (reference only; not used to share)
 docs/03-page-guide.md                   what each page shows and what to click
-docs/04-methodology.md                  method, assumptions and limits of the three deep-dive pages
+docs/04-methodology.md                  method, assumptions and limits of the deep-dive pages (incl. the forecast backtest)
+docs/08-performance.md                  performance baseline, what changed and what is still slow
 docs/05-download-zip-guide.md           open and refresh the report from a GitHub ZIP download (no Git or Python)
 docs/06-ai-safe-workflow.md             fictitious-data proof; anonymise, fake data, swap source, schema-only sharing
 docs/07-review-and-share.md             how to review and share securely (GitHub, ZIP, PDF; no Python needed)
-docs/CFO-Performance-Pack.pdf           PDF export of the eight main pages
+docs/CFO-Performance-Pack.pdf           PDF export of the main pages (exported before the Cash Flow page; re-export pending)
 docs/images/                            page images used in this README
 docs/eda/                               data-quality and exploratory analysis report + charts
 scripts/build_data.py                   builds data/ from AdventureWorksDW (seeded, deterministic)
 scripts/verify_data.py                  proves data/ (or a rebuild) matches the seeded build: data/MANIFEST.sha256
 scripts/anonymise_data.py               masked copy of any source folder (pseudonyms, scaled amounts) + validation report
 scripts/eda.py                          data-quality checks and EDA -> docs/eda/
-scripts/model_def.py                    the semantic model: Power Query, tables, 539 measures
+scripts/model_def.py                    the semantic model: Power Query, tables, 544 measures
 scripts/build_pbip.py                   writes the TMDL model and PBIR report from model_def.py
 scripts/document_model.py               writes docs/01-semantic-model.md
 scripts/privacy_check.sh                blocks commits containing local paths, tenant domains or personal e-mail addresses
@@ -97,7 +104,7 @@ tests/live_checks.dax                   reconciliation checks to paste into Desk
 
 The model and report were never assembled by hand in the Power BI canvas. The workflow was:
 
-1. **Generate:** `scripts/model_def.py` defines the semantic model as data (Power Query, columns, 539 measures, display folders, descriptions); `scripts/build_pbip.py` renders it to TMDL and renders every page and visual to PBIR JSON (positions, fields, conditional colours, measure-driven titles, synced slicers, theme).
+1. **Generate:** `scripts/model_def.py` defines the semantic model as data (Power Query, columns, 544 measures, display folders, descriptions); `scripts/build_pbip.py` renders it to TMDL and renders every page and visual to PBIR JSON (positions, fields, conditional colours, measure-driven titles, synced slicers, theme).
 2. **Apply:** Power BI Desktop picks up the regenerated files with *Apply external changes* (or a reopen) and refreshes.
 3. **Validate:** DAX queries run against the live model through the Power BI Modeling MCP bridge reconcile every headline number to the independent pandas EDA, and the rendered pages are reviewed visually before each commit.
 
@@ -139,7 +146,7 @@ The generator injects realistic source-system problems (seeded and logged in `da
 | 1 file with reordered columns + extra column (ERP v2) | 1 | Columns matched by name |
 | New GL account mid-year (software subscriptions) | mapped | Added to chart and report-line map |
 
-Integrity: balance sheet balances in every month; no rows without an FX rate; no unmapped accounts. EDA ([report](docs/eda/eda_report.md)): monthly group revenue is normal (Shapiro-Wilk p = 0.52) but ledger lines are heavily skewed, so outliers use median/MAD; revenue and cost of sales correlate at Spearman 0.94; first digits conform to Benford's law (MAD 0.0068). The EDA reconciles to the model to the dollar (YTD revenue CAD 36,185,471; budget CAD 29,616,049).
+Integrity: balance sheet balances in every month; no rows without an FX rate; no unmapped accounts. EDA ([report](docs/eda/eda_report.md)): monthly group revenue is normal (Shapiro-Wilk p = 0.52) but ledger lines are heavily skewed, so outliers use median/MAD; revenue and cost of sales correlate at Spearman 0.94; first digits conform to Benford's law (MAD 0.0068). The EDA reconciles to the model's entity-level ledger to the dollar (YTD revenue CAD 36,185,471; budget CAD 29,616,049). The report shows consolidated figures after intercompany eliminations: revenue CAD 34,366,250, budget CAD 28,203,256 (checked 4 Dec 2026).
 
 ## Modelling decisions
 
@@ -155,6 +162,10 @@ Integrity: balance sheet balances in every month; no rows without an FX rate; no
 - Fictional company. The ledger is Microsoft's AdventureWorksDW finance sample, re-dated; FY2026-FY2028 budgets are synthetic (prior-year actual × growth × seeded noise) and tagged as such.
 - The source ledger posts all revenue and cost of sales to one department, so department analysis is shown for operating expenses only.
 - Germany's FY2027 budget is very small relative to its actuals (a feature of the source data), which inflates its variance.
+- Intercompany balances do not match in the source (difference CAD -0.92M, held in a suspense line), and retained earnings move CAD -9.3M more than net income explains; both are shown openly (Data Quality page, Cash Flow page) rather than forced to zero.
+- The cash-flow statement is not statutory: balances are translated at month-end rates, so movements include FX translation, and capex is derived (change in net PP&E + D&A) because there is no fixed-asset register.
+- The forecast backtest has one complete year to test on, so its error figures are indicative.
+- No mobile layout. A report-page tooltip for P&L lines was tried and removed because it did not render on the table in Power BI Desktop (Nov 2026).
 - FX rates come from the Bank of Canada Valet API. A sample of 33 month-end rates (every month Jun-Oct 2026 plus six earlier month ends, including the March year ends) was checked against the source on 2026-11-12 and matched exactly; months after the last published rate carry the last rate forward.
 
 ## Credits
