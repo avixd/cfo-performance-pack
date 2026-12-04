@@ -105,6 +105,8 @@ A typical sequence:
 | `DataRoot` swapped to a step-1 masked copy (seed 3, scale 0.738) | 26,703,597 | 69.32% | +22.2% | `Entity NN`, `Department NN` |
 | `DataRoot` and `MaskData` back to defaults | 36,185,471 | 69.32% | +22.2% | Sample names |
 
+These figures predate the intercompany eliminations added on 4 Dec 2026 (consolidated revenue is now CAD 34,366,250). The test is about masking: names change and amounts scale, while every ratio stays identical, and that has not changed.
+
 Masking happens inside Power Query, before rows reach the model. An assistant that queries the model (for example through the Power BI Modeling MCP server) then only ever receives masked names and scaled amounts. Power Query itself still reads the real files on your machine, so for the strictest setting use step 1 and never give the real folder to the AI at all.
 
 ## Step 4: Give the AI the real schema, not the rows

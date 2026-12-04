@@ -140,7 +140,7 @@ The generator injects realistic source-system problems (seeded and logged in `da
 | 1 file with reordered columns + extra column (ERP v2) | 1 | Columns matched by name |
 | New GL account mid-year (software subscriptions) | mapped | Added to chart and report-line map |
 
-Integrity: balance sheet balances in every month; no rows without an FX rate; no unmapped accounts. EDA ([report](docs/eda/eda_report.md)): monthly group revenue is normal (Shapiro-Wilk p = 0.52) but ledger lines are heavily skewed, so outliers use median/MAD; revenue and cost of sales correlate at Spearman 0.94; first digits conform to Benford's law (MAD 0.0068). The EDA reconciles to the model to the dollar (YTD revenue CAD 36,185,471; budget CAD 29,616,049).
+Integrity: balance sheet balances in every month; no rows without an FX rate; no unmapped accounts. EDA ([report](docs/eda/eda_report.md)): monthly group revenue is normal (Shapiro-Wilk p = 0.52) but ledger lines are heavily skewed, so outliers use median/MAD; revenue and cost of sales correlate at Spearman 0.94; first digits conform to Benford's law (MAD 0.0068). The EDA reconciles to the model's entity-level ledger to the dollar (YTD revenue CAD 36,185,471; budget CAD 29,616,049). The report shows consolidated figures after intercompany eliminations: revenue CAD 34,366,250, budget CAD 28,203,256 (checked 4 Dec 2026).
 
 ## Modelling decisions
 
