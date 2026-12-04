@@ -1006,8 +1006,10 @@ def cslicer(p, key, x, y, w, h, spec, title, mode='Dropdown', single=False, hori
            'items': [{'properties': {'textSize': L(9), 'fontColor': T('Text'), 'background': T('Panel')}}],     # follow Light / Dark
            'selection': [{'properties': {'singleSelect': L(False), 'strictSingleSelect': L(single), 'selectAllCheckboxEnabled': L(not single and mode != 'Basic')}}],
            'general': [{'properties': dict({'orientation': L(1)} if horizontal else {}, **({'selfFilterEnabled': L(True)} if search else {}))}]}
-    return p.add(key, 'slicer', x, y, w, h, roles={'Values': [spec]}, objects=obj, title=title, header=False, sort=sort,
-                 container={'padding': [{'properties': {'top': L(2), 'bottom': L(2), 'left': L(6), 'right': L(6)}}]})
+    vid = p.add(key, 'slicer', x, y, w, h, roles={'Values': [spec]}, objects=obj, title=title, header=False, sort=sort,
+                container={'padding': [{'properties': {'top': L(2), 'bottom': L(2), 'left': L(6), 'right': L(6)}}]})
+    dropdown_title(p.visuals[-1], sidebar=False)     # same label style as the in-page dropdowns
+    return vid
 
 
 def matrix_objects(p, value_fields, size=8.5, back=None, colours=None):
