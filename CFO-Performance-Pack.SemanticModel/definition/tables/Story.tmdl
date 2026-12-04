@@ -87,7 +87,7 @@ table Story
 				        {"Notes", 19, "Privacy mode", "Parameters MaskData and MaskScale pseudonymise entity and department names and scale every amount while loading; ratios, % and trends are unchanged. Use them before pointing the model at a real source, sharing screenshots or working with an AI assistant."},
 				        {"Notes", 20, "Cash-flow statement", "Indirect method, fiscal year to date: net income + D&A + balance-sheet movements since the year end, grouped into operating, investing and financing. It ties to the change in cash (check row = 0). Capex is derived (change in net PP&E + D&A). The retained-earnings movement the source does not explain has its own row. Not a statutory statement: FX translation is inside the movements."},
 				        {"Notes", 21, "Forecast accuracy", "Five full-year forecasting methods are backtested on the last complete fiscal year: each is replayed at every month-end cut-off and scored by MAPE (mean absolute % error) and bias. The lowest-error method is the recommended reforecast on the Rolling Forecast page. Forecasts are built bottom-up per entity; an entity without a same-sign budget (or prior year) runs at its own average month, so acquisitions do not distort the ratios."},
-				        {"Notes", 22, "Audit trail", "Right-click a statement line or an entity > Drill through > Ledger detail: the ledger rows behind the number with local amount, rate and source file; the total ties to the statement. Hover a P&L line for its split by entity."}
+				        {"Notes", 22, "Audit trail", "Right-click a statement line or an entity > Drill through > Ledger detail: the ledger rows behind the number with local amount, rate and source file; the total ties to the statement."}
 				    })
 				in
 				    Source

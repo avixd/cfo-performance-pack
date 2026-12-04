@@ -1028,7 +1028,7 @@ def page_income():
             ('Line Budget FY', 'FY budget')]
     p.statement('pl', 16, 74, 900, 630, 'Income Statement', cols,
                 [('Line Var vs Budget', 'Line Var Color'), ('Line Var % vs Budget', 'Line Var Color'), ('Line Growth %', 'Line Growth Color')],
-                '=VT PL', 'Sub PL', tooltip_page=TT_LINE)
+                '=VT PL', 'Sub PL')
     tiles = [('Gross Profit Margin %', 'Gross margin', 'Gross Margin Text', 'Gross Margin Var Color'),
              ('EBITDA Margin %', 'EBITDA margin', 'EBITDA Margin Text', 'EBITDA Margin Var Color'),
              ('OpEx % of Revenue', 'Opex % of revenue', 'OpEx Ratio Text', 'OpEx Ratio Var Color'),
@@ -1105,7 +1105,7 @@ def page_cashflow():
     return p
 
 
-TT_LINE, GL_PAGE = hexid('page', 'tt_line'), hexid('page', 'gl')
+GL_PAGE = hexid('page', 'gl')
 
 
 def page_gl():
@@ -1122,21 +1122,6 @@ def page_gl():
     obj['total'] = [{'properties': {'totals': L(True)}}]
     p.add('rows', 'tableEx', 16, 108, 1248, 596, roles={'Values': list(zip(fields, heads))}, objects=obj, title='=VT GL Rows', subtitle='Sub GL Rows',
           sort=[('GL[Month]', 'Ascending')], filters=[cat_filter(hexid(GL_PAGE, 'rows', 'f'), 'GL', 'Scenario', ['Actual'])])
-    return p
-
-
-def page_tt_line():
-    """Report-page tooltip (improvement #6): hovering a P&L line shows its actual and budget by entity."""
-    p = Page(TT_LINE, 'T1 · Line tooltip', 'TT', hidden=True, ptype='Tooltip', size=(320, 240))
-    p.rect('bg', 0, 0, 320, 240, 'Panel')
-    p.textline('title', 0, 4, 320, 22, 'TT Line Title', 9.5, 'Title', bold=True)
-    p.textline('summary', 0, 26, 320, 18, 'TT Line Summary', 8, 'Muted')
-    obj = p.axes({'dataPoint': [{'properties': {'fill': solid(SERIES['actual'])}, 'selector': {'metadata': '_Measures.Line Actual'}},
-                                {'properties': {'fill': solid(SERIES['budget'])}, 'selector': {'metadata': '_Measures.Line Budget'}}]})
-    p.add('by_entity', 'clusteredBarChart', 4, 46, 312, 172, roles={'Category': ['Entity[EntityName]'], 'Y': [('Line Actual', 'Actual'), ('Line Budget', 'Budget')]},
-          objects=obj, background=False, header=False, content=False, sort=[('Line Actual', 'Descending')],
-          filters=[cat_filter(hexid(TT_LINE, 'by_entity', 'f'), 'Entity', 'Has Postings', ['true'])])
-    p.textline('hint', 0, 220, 320, 18, 'TT Line Hint', 7, 'Muted')
     return p
 
 
@@ -1407,7 +1392,7 @@ def build_report():
     write(os.path.join(rdir, 'report.json'), json.dumps(rep, indent=2))
     write(os.path.join(RP, 'StaticResources', 'RegisteredResources', THEME_NAME), json.dumps(theme(), indent=2))
     pages = [page_overview(), page_executive(), page_bva(), page_income(), page_balance(), page_cashflow(), page_dq(), page_dictionary(), page_notes(),
-             page_sankey(), page_isx(), page_rf(), page_gl(), page_tt_line()]
+             page_sankey(), page_isx(), page_rf(), page_gl()]
     for i, pg in enumerate(pages):
         pg.write(i)
     prune(pages)

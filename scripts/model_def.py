@@ -2369,3 +2369,18 @@ for _m in MEAS:
     if _m.get('fmt') == F and not _m.get('dyn') and not _m['name'].startswith('Drill'):
         _m['dyn'] = DYN_MONEY
 redefine('FCF Text', '"Capex " & ' + money('- [Capital Expenditure]') + ' & " · " & FORMAT ( DIVIDE ( [Free Cash Flow], [CF Net Income YTD] ), "0%" ) & " of NI"')
+
+# v19e (visual check 4 Dec): the report-page tooltip T1 did not appear on the P&L table in Power BI Desktop (Nov 2026), even when
+# set through the Format pane; it is removed rather than shipped unverified. The drillthrough (D1) is verified on screen.
+MEAS[:] = [m for m in MEAS if m['name'] not in {'TT Line Title', 'TT Line Summary', 'TT Line Hint'}]
+# ledger detail: show the local amount with the account sign applied, so local x rate = reporting amount holds on every row
+# (verified on all 30,367 actual rows: Amount CAD = AmountLC x Account[Sign] x Rate to CAD, 0 mismatches)
+redefine('Drill Amount LC', "IF ( NOT ISBLANK ( [Drill Amount] ) && HASONEVALUE ( GL[Month] ) && HASONEVALUE ( Account[AccountKey] ) && HASONEVALUE ( GL[CurrencyCode] ),\n"
+         "    CALCULATE ( SUMX ( GL, GL[AmountLC] * RELATED ( Account[Sign] ) ), GL[Scenario] = \"Actual\", REMOVEFILTERS ( 'Date' ) ) )",
+         desc="Ledger detail: the row's amount in the entity's local currency with the account sign applied (contra and cost accounts negative); local x rate = reporting amount. Blank on totals, which mix currencies.")
+redefine('Sub GL Rows', '"Month, entity, account and department as booked; signed local amount x rate = reporting amount. Use Back (top left) to return."')
+STORY_ROWS[:] = [(a, b, c, d.replace(' Hover a P&L line for its split by entity.', '')) for a, b, c, d in STORY_ROWS]
+for _t in TABLES:
+    if _t['name'] == 'Story':
+        _t['m'] = m_table([('Page', 'text'), ('Sort', 'Int64.Type'), ('Section', 'text'), ('Text', 'text')], STORY_ROWS)
+

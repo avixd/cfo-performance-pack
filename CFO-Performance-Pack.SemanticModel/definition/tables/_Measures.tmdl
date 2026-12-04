@@ -4016,10 +4016,10 @@ table _Measures
 		displayFolder: 12 Drillthrough
 		lineageTag: 3b1581d4-3a80-5ecd-96c5-e75b88a0c2b3
 
-	/// Ledger detail: the row's amount in the entity's local currency, as booked (blank on totals, which mix currencies).
+	/// Ledger detail: the row's amount in the entity's local currency with the account sign applied (contra and cost accounts negative); local x rate = reporting amount. Blank on totals, which mix currencies.
 	measure 'Drill Amount LC' =
 			IF ( NOT ISBLANK ( [Drill Amount] ) && HASONEVALUE ( GL[Month] ) && HASONEVALUE ( Account[AccountKey] ) && HASONEVALUE ( GL[CurrencyCode] ),
-			    CALCULATE ( SUM ( GL[AmountLC] ), GL[Scenario] = "Actual", REMOVEFILTERS ( 'Date' ) ) )
+			    CALCULATE ( SUMX ( GL, GL[AmountLC] * RELATED ( Account[Sign] ) ), GL[Scenario] = "Actual", REMOVEFILTERS ( 'Date' ) ) )
 		formatString: #,0;(#,0);-
 		displayFolder: 12 Drillthrough
 		lineageTag: b1b2947f-d3c3-582b-a731-9c53dd54f849
@@ -4061,24 +4061,9 @@ table _Measures
 		lineageTag: 47069ce8-e5ef-581a-89de-5b19a387a15f
 
 	/// Subtitle of the ledger-detail table.
-	measure 'Sub GL Rows' = "Month, entity, account and department as booked; local amount x rate = reporting amount. Use Back (top left) to return."
+	measure 'Sub GL Rows' = "Month, entity, account and department as booked; signed local amount x rate = reporting amount. Use Back (top left) to return."
 		displayFolder: 6 Narrative\Subtitles
 		lineageTag: 6d2fb85a-6b47-55ac-9e15-c92900d61f83
-
-	/// Tooltip title: the hovered line and the period.
-	measure 'TT Line Title' = SELECTEDVALUE ( 'Report Line'[LineName], "Line" ) & " by entity · " & [Ctx Period]
-		displayFolder: 6 Narrative
-		lineageTag: accca242-c1ec-5407-8a0e-f3ce5603535c
-
-	/// Tooltip line: actual, budget and variance of the hovered line.
-	measure 'TT Line Summary' = "Actual " & ( VAR _x = [Line Actual] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " · budget " & ( VAR _x = [Line Budget] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " · var " & IF ( ISBLANK ( [Line Var % vs Budget] ), "n.m.", FORMAT ( [Line Var % vs Budget], "+0.0%;-0.0%" ) )
-		displayFolder: 6 Narrative
-		lineageTag: 4f6b7a1f-c5a2-5cda-8c0f-c6e6f032f019
-
-	/// Tooltip hint: how to reach the ledger detail.
-	measure 'TT Line Hint' = "Right-click > Drill through > Ledger detail for the ledger rows"
-		displayFolder: 6 Narrative
-		lineageTag: 605e7941-eec5-5c1c-88c2-982a3c209eb2
 
 	/// Empty column: a table needs one column to exist.
 	column Placeholder
