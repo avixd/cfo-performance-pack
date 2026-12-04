@@ -2402,3 +2402,14 @@ for _m in MEAS:
         _m.pop('dyn', None)
 
 MEAS[:] = [m for m in MEAS if m['name'] not in {'Cash from Investing', 'Cash from Financing'}]   # folded into CF Value (v19f)
+
+# ======================================================================== v19g: chart axes (4 Dec screen check)
+# A chart axis formats its ticks with ONE format string, and with a dynamic format it picked the K branch from a small point
+# (cash axis read "$20,000K"; with axis display units on top it read "$0MK"). The trend-chart measures are used only on charts,
+# so they get a static millions format: ticks read $10M / $20M and tooltips $0.9M.
+CHART_M = '$#,0.0,,"M";($#,0.0,,"M");-'
+for _m in MEAS:
+    if _m['name'] in ('Cash Balance (month)', 'Working Capital (month)', 'Metric Cumulative Actual', 'Metric Cumulative Outlook', 'Metric Cumulative Budget',
+                      'Metric Monthly Actual', 'Metric Monthly Outlook', 'Metric Monthly Budget', 'Metric Monthly Prior Year'):
+        _m['fmt'] = CHART_M
+        _m.pop('dyn', None)

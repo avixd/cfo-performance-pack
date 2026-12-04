@@ -2544,14 +2544,14 @@ Net income belonging to non-controlling interests, as an amount and a share of t
 
 ### 4 Balance Sheet KPIs
 
-**Cash Balance (month)** · format: dynamic (DAX format-string expression)  
+**Cash Balance (month)** · format `$#,0.0,,"M";($#,0.0,,"M");-`  
 Month-end cash for each month on the axis.
 ```dax
 // Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
 CALCULATE ( [Actual], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 101 ), Account[AccountKey] ) )
 ```
 
-**Working Capital (month)** · format: dynamic (DAX format-string expression)  
+**Working Capital (month)** · format `$#,0.0,,"M";($#,0.0,,"M");-`  
 Trade working capital at each month end: receivables + inventory - payables.
 ```dax
 // Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
@@ -2696,7 +2696,7 @@ Full-year outlook minus full-year budget for the selected metric.
 [Metric Outlook FY] - [Metric Budget FY]
 ```
 
-**Metric Monthly Actual** · format: dynamic (DAX format-string expression)  
+**Metric Monthly Actual** · format `$#,0.0,,"M";($#,0.0,,"M");-`  
 "Monthly Actual" for the P&L measure picked in the Metric slicer on the Budget vs Actual page (Revenue by default).
 ```dax
 // Template pattern: the report line (or metric) in context decides which accounts are summed, via TREATAS.
@@ -2705,7 +2705,7 @@ VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report L
 RETURN CALCULATE ( [Monthly Actual (Selected FY)], TREATAS ( accts, Account[AccountKey] ) )
 ```
 
-**Metric Monthly Budget** · format: dynamic (DAX format-string expression)  
+**Metric Monthly Budget** · format `$#,0.0,,"M";($#,0.0,,"M");-`  
 "Monthly Budget" for the P&L measure picked in the Metric slicer on the Budget vs Actual page (Revenue by default).
 ```dax
 // Template pattern: the report line (or metric) in context decides which accounts are summed, via TREATAS.
@@ -2714,7 +2714,7 @@ VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report L
 RETURN CALCULATE ( [Monthly Budget (Selected FY)], TREATAS ( accts, Account[AccountKey] ) )
 ```
 
-**Metric Monthly Outlook** · format: dynamic (DAX format-string expression)  
+**Metric Monthly Outlook** · format `$#,0.0,,"M";($#,0.0,,"M");-`  
 "Monthly Outlook" for the P&L measure picked in the Metric slicer on the Budget vs Actual page (Revenue by default).
 ```dax
 // Template pattern: the report line (or metric) in context decides which accounts are summed, via TREATAS.
@@ -2723,7 +2723,7 @@ VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report L
 RETURN CALCULATE ( [Monthly Outlook (Selected FY)], TREATAS ( accts, Account[AccountKey] ) )
 ```
 
-**Metric Monthly Prior Year** · format: dynamic (DAX format-string expression)  
+**Metric Monthly Prior Year** · format `$#,0.0,,"M";($#,0.0,,"M");-`  
 "Monthly Prior Year" for the P&L measure picked in the Metric slicer on the Budget vs Actual page (Revenue by default).
 ```dax
 // Template pattern: the report line (or metric) in context decides which accounts are summed, via TREATAS.
@@ -2732,7 +2732,7 @@ VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report L
 RETURN CALCULATE ( [Monthly Prior Year (Selected FY)], TREATAS ( accts, Account[AccountKey] ) )
 ```
 
-**Metric Cumulative Actual** · format: dynamic (DAX format-string expression)  
+**Metric Cumulative Actual** · format `$#,0.0,,"M";($#,0.0,,"M");-`  
 "Cumulative Actual" for the P&L measure picked in the Metric slicer on the Budget vs Actual page (Revenue by default).
 ```dax
 // Template pattern: the report line (or metric) in context decides which accounts are summed, via TREATAS.
@@ -2741,7 +2741,7 @@ VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report L
 RETURN CALCULATE ( [Cumulative Actual (Selected FY)], TREATAS ( accts, Account[AccountKey] ) )
 ```
 
-**Metric Cumulative Outlook** · format: dynamic (DAX format-string expression)  
+**Metric Cumulative Outlook** · format `$#,0.0,,"M";($#,0.0,,"M");-`  
 "Cumulative Outlook" for the P&L measure picked in the Metric slicer on the Budget vs Actual page (Revenue by default).
 ```dax
 // Template pattern: the report line (or metric) in context decides which accounts are summed, via TREATAS.
@@ -2750,7 +2750,7 @@ VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report L
 RETURN CALCULATE ( [Cumulative Outlook (Selected FY)], TREATAS ( accts, Account[AccountKey] ) )
 ```
 
-**Metric Cumulative Budget** · format: dynamic (DAX format-string expression)  
+**Metric Cumulative Budget** · format `$#,0.0,,"M";($#,0.0,,"M");-`  
 "Cumulative Budget" for the P&L measure picked in the Metric slicer on the Budget vs Actual page (Revenue by default).
 ```dax
 // Template pattern: the report line (or metric) in context decides which accounts are summed, via TREATAS.
