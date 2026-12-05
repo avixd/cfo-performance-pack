@@ -3,9 +3,9 @@
   "name": "5386f662eb7e54769bab",
   "position": {
     "x": 208.0,
-    "y": 470.2,
+    "y": 461.1,
     "z": 32000,
-    "height": 191.8,
+    "height": 200.9,
     "width": 671.0,
     "tabOrder": 32000
   },
@@ -43,7 +43,7 @@
               },
               "queryRef": "_Measures.RF Actual to Date",
               "nativeQueryRef": "RF Actual to Date",
-              "displayName": "Actual to date"
+              "displayName": "Actual YTD"
             },
             {
               "field": {
@@ -778,7 +778,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "97D"
+                  "Value": "93D"
                 }
               }
             }
@@ -792,7 +792,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "65D"
+                  "Value": "63D"
                 }
               }
             }
@@ -806,7 +806,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "65D"
+                  "Value": "61D"
                 }
               }
             }
@@ -904,7 +904,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "60D"
+                  "Value": "71D"
                 }
               }
             }

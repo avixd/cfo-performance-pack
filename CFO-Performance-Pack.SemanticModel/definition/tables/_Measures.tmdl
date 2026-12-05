@@ -1612,7 +1612,7 @@ table _Measures
 	/// Insight subtitle: one sentence computed from the data behind the visual; rewrites itself with every filter.
 	measure 'Sub Revenue Bridge' =
 			VAR o = [Revenue Like-for-Like] - [Revenue PY] VAR nw = [Revenue New Entities]
-			RETURN FORMAT ( DIVIDE ( o, o + nw ), "0%" ) & " of the growth is organic (entities trading in both years); " & FORMAT ( DIVIDE ( nw, o + nw ), "0%" ) & " comes from entities new this year."
+			RETURN FORMAT ( DIVIDE ( o, o + nw ), "0%" ) & " organic (entities in both years), " & FORMAT ( DIVIDE ( nw, o + nw ), "0%" ) & " from new entities."
 		displayFolder: 6 Narrative\Subtitles
 		lineageTag: 31b75a08-c5e3-5860-9294-59fb687b373e
 

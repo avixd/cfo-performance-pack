@@ -1310,23 +1310,23 @@ def page_rf():
                                             ('RF Target', 'Target', 'RF Target Text', None),
                                             ('RF Required per Month', 'Required per remaining month', 'RF Required Text', 'RF Required Color'),
                                             ('FC Recommended Forecast', 'Reforecast (lowest backtest error)', 'FC Recommended Text', 'FC Recommended Color')]):
-        p.kpi(f'k{i}', 16 + i * (w + 10), 144, w, 110, m, lab, sub, col)
+        p.kpi(f'k{i}', 16 + i * (w + 10), 144, w, 100, m, lab, sub, col)   # 100 (not 110): room for the tables below
     # 7.5 pt, no row padding and 16 px more height: all ten entities and the total fit without scrolling (5 Dec screen check)
     obj = matrix_objects(p, ['RF Value'], size=7.5, back={'_Measures.RF Value': 'RF Cell Color'})
     obj['grid'][0]['properties']['rowPadding'] = L(0)
-    p.add('matrix', 'pivotTable', 16, 260, 1248, 226, roles={'Rows': [('Entity[EntityName]', 'Entity')], 'Columns': ['Date[Month Name]'], 'Values': [('RF Value', 'Value')]},
+    p.add('matrix', 'pivotTable', 16, 250, 1248, 226, roles={'Rows': [('Entity[EntityName]', 'Entity')], 'Columns': ['Date[Month Name]'], 'Values': [('RF Value', 'Value')]},
           objects=obj, title='=VT RF Matrix', subtitle='Sub RF Matrix')
     fields = ['Entity[EntityName]', 'RF Actual to Date', 'RF Remaining Budget', 'RF Total', 'RF Target', 'RF Gap', 'RF Attainment %', 'RF Required per Month',
               'RF Average per Month', 'RF Status']
-    heads = ['Entity', 'Actual to date', 'Remaining', 'Forecast', 'Target', 'Gap', 'Attain %', 'Required/mo', 'Average/mo', 'Status']
+    heads = ['Entity', 'Actual YTD', 'Remaining', 'Forecast', 'Target', 'Gap', 'Attain %', 'Required/mo', 'Average/mo', 'Status']
     obj = p.table_objects(fields, size=7.5, colours={'_Measures.RF Gap': 'RF Status Color', '_Measures.RF Status': 'RF Status Color', '_Measures.RF Attainment %': 'RF Status Color'})
     obj['total'] = [{'properties': {'totals': L(True)}}]
     obj['grid'][0]['properties']['rowPadding'] = L(0)   # 7.5 pt, no padding: nine entities and the total without scrolling
     # column widths are screen pixels while the visual is sized on the 1248 grid x SX; at 1.0 the last columns ran off (Status, Bias)
     # and at SX they wrapped, so the widths are trimmed to 93% (tuned on screen, 5 Dec)
     obj['columnWidth'] = [{'properties': {'value': L(round(wd * 0.93))}, 'selector': {'metadata': m if '[' not in m else m.replace('[', '.').rstrip(']')}}
-                          for m, wd in zip(['Entity.EntityName'] + ['_Measures.' + f for f in fields[1:]], [104, 70, 70, 64, 62, 62, 56, 72, 72, 64])]
-    p.add('table', 'tableEx', 16, 492, 790, 212, roles={'Values': list(zip(fields, heads))}, objects=obj, title='=VT RF Table', subtitle='Sub RF Table',
+                          for m, wd in zip(['Entity.EntityName'] + ['_Measures.' + f for f in fields[1:]], [100, 68, 66, 64, 62, 62, 56, 72, 72, 76])]   # Status wide enough for '✓ On track' on one line
+    p.add('table', 'tableEx', 16, 482, 790, 222, roles={'Values': list(zip(fields, heads))}, objects=obj, title='=VT RF Table', subtitle='Sub RF Table',
           sort=[('RF Gap', 'Ascending')])
     # forecast methods backtested on the previous complete fiscal year (improvement #5): which forecast to trust
     mf = ['Forecast Method[Method]', 'FC Forecast', 'FC Gap to Target', 'FC Backtest MAPE', 'FC Backtest Bias']
@@ -1335,7 +1335,7 @@ def page_rf():
     mobj['columnWidth'] = [{'properties': {'value': L(round(wd * 0.93))}, 'selector': {'metadata': md}} for md, wd in
                            [('Forecast Method.Method', 150), ('_Measures.FC Forecast', 60), ('_Measures.FC Gap to Target', 58),
                             ('_Measures.FC Backtest MAPE', 54), ('_Measures.FC Backtest Bias', 50)]]   # wider: Bias was cut off, names truncated
-    p.add('methods', 'tableEx', 816, 492, 448, 212,
+    p.add('methods', 'tableEx', 816, 482, 448, 222,
           roles={'Values': [('Forecast Method[Method]', 'Method'), ('FC Forecast', 'FY forecast'), ('FC Gap to Target', 'vs target'),
                             ('FC Backtest MAPE', 'Backtest error'), ('FC Backtest Bias', 'Bias')]},
           objects=mobj, title='=VT FC Methods', subtitle='Sub FC Methods', sort=[('Forecast Method[Method]', 'Ascending')])

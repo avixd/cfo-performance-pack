@@ -652,7 +652,7 @@ VAR nb = COUNTROWS ( FILTER ( t, [@s] = "Not budgeted" ) ) + 0 VAR ub = COUNTROW
 RETURN COUNTROWS ( t ) & " reporting entities: " & nb & " not budgeted, " & ub & " under-budgeted (actual > 2x budget)."''', SB)
 add('Sub Insights', '"Written by DAX from the numbers on this page; rewrites itself for every filter."', SB)
 add('Sub Revenue Bridge', '''VAR o = [Revenue Like-for-Like] - [Revenue PY] VAR nw = [Revenue New Entities]
-RETURN FORMAT ( DIVIDE ( o, o + nw ), "0%" ) & " of the growth is organic (entities trading in both years); " & FORMAT ( DIVIDE ( nw, o + nw ), "0%" ) & " comes from entities new this year."''', SB)
+RETURN FORMAT ( DIVIDE ( o, o + nw ), "0%" ) & " organic (entities in both years), " & FORMAT ( DIVIDE ( nw, o + nw ), "0%" ) & " from new entities."''', SB)
 add('Sub EBITDA Bridge', '''VAR r = [Revenue Var vs Budget] VAR c = [Cost of Sales Var vs Budget] VAR o = [Operating Expenses Var vs Budget]
 VAR worst = MIN ( r, MIN ( c, o ) )
 VAR nm = IF ( worst = o, "Operating expenses", IF ( worst = c, "Cost of sales", "Revenue" ) )
