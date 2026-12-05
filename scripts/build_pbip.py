@@ -1315,7 +1315,9 @@ def page_rf():
     obj = p.table_objects(fields, size=8, colours={'_Measures.RF Gap': 'RF Status Color', '_Measures.RF Status': 'RF Status Color', '_Measures.RF Attainment %': 'RF Status Color'})
     obj['total'] = [{'properties': {'totals': L(True)}}]
     obj['grid'][0]['properties']['rowPadding'] = L(1)
-    obj['columnWidth'] = [{'properties': {'value': L(wd)}, 'selector': {'metadata': m if '[' not in m else m.replace('[', '.').rstrip(']')}}
+    # column widths are in screen pixels, but visual positions are on the 1248 grid scaled by SX: scale widths too, or the last
+    # columns run off the visual (Status and Bias were cut off on 5 Dec)
+    obj['columnWidth'] = [{'properties': {'value': L(round(wd * SX))}, 'selector': {'metadata': m if '[' not in m else m.replace('[', '.').rstrip(']')}}
                           for m, wd in zip(['Entity.EntityName'] + ['_Measures.' + f for f in fields[1:]], [106, 74, 64, 64, 64, 62, 54, 68, 68, 62])]
     p.add('table', 'tableEx', 16, 476, 790, 228, roles={'Values': list(zip(fields, heads))}, objects=obj, title='=VT RF Table', subtitle='Sub RF Table',
           sort=[('RF Gap', 'Ascending')])
@@ -1323,7 +1325,7 @@ def page_rf():
     mf = ['Forecast Method[Method]', 'FC Forecast', 'FC Gap to Target', 'FC Backtest MAPE', 'FC Backtest Bias']
     mobj = p.table_objects(mf, size=8, colours={'Forecast Method.Method': 'FC Row Font Color', '_Measures.FC Backtest MAPE': 'FC Row Font Color'})
     mobj['grid'][0]['properties']['rowPadding'] = L(2)
-    mobj['columnWidth'] = [{'properties': {'value': L(wd)}, 'selector': {'metadata': md}} for md, wd in
+    mobj['columnWidth'] = [{'properties': {'value': L(round(wd * SX))}, 'selector': {'metadata': md}} for md, wd in
                            [('Forecast Method.Method', 150), ('_Measures.FC Forecast', 60), ('_Measures.FC Gap to Target', 58),
                             ('_Measures.FC Backtest MAPE', 54), ('_Measures.FC Backtest Bias', 50)]]   # wider: Bias was cut off, names truncated
     p.add('methods', 'tableEx', 816, 476, 448, 228,

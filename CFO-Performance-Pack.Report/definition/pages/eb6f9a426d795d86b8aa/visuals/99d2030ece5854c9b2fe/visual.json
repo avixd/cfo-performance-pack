@@ -473,7 +473,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "150D"
+                  "Value": "127D"
                 }
               }
             }
@@ -487,7 +487,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "60D"
+                  "Value": "51D"
                 }
               }
             }
@@ -501,7 +501,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "58D"
+                  "Value": "49D"
                 }
               }
             }
@@ -515,7 +515,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "54D"
+                  "Value": "46D"
                 }
               }
             }
@@ -529,7 +529,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "50D"
+                  "Value": "42D"
                 }
               }
             }

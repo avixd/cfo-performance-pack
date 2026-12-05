@@ -1949,7 +1949,7 @@ for _t in TABLES:
 
 add('Intercompany Difference', f"VAR m = [Selected Month]\nRETURN CALCULATE ( [Actual], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = m, Account[AccountKey] = {SUSPENSE_ACCT} )",
     '9 Data Quality', F, 'Intercompany payables minus receivables that did not agree on elimination (suspense balance at the selected month). Zero when the group reconciles.')
-add('IC Check Text', 'IF ( ROUND ( [Intercompany Difference], 0 ) = 0, "Reconciled", "AR and AP differ: investigate" )', '9 Data Quality', None, 'Status line under the intercompany-difference tile.')
+add('IC Check Text', 'IF ( ROUND ( [Intercompany Difference], 0 ) = 0, "Reconciled", "AR and AP differ" )', '9 Data Quality', None, 'Status line under the intercompany-difference tile.')
 add('IC Check Color', 'IF ( ROUND ( [Intercompany Difference], 0 ) = 0, [Col Good], [Col Warn] )', '8 Formatting', None, 'Green when intercompany balances reconcile, amber otherwise.')
 add('Equity Roll-forward Gap', f"""VAR m = [Selected Month]
 VAR ye = DATE ( {FYN('m')} - 1, 3, 1 )
@@ -1959,7 +1959,7 @@ VAR opening = CALCULATE ( [Actual], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = ye
 VAR ni = CALCULATE ( {LINE(20, '[Actual YTD]')}, REMOVEFILTERS ( 'Period View' ) )
 RETURN closing - ( opening + ni )""", '9 Data Quality', F,
     'Retained earnings at the selected month minus (prior year-end retained earnings + net income to date). Non-zero: earnings were not closed into retained earnings at year end in the source (includes translation differences).')
-add('Equity Check Text', 'IF ( ROUND ( [Equity Roll-forward Gap], -3 ) = 0, "Reconciled", "Not closed in source: see Notes" )', '9 Data Quality', None, 'Status line under the equity roll-forward tile.')
+add('Equity Check Text', 'IF ( ROUND ( [Equity Roll-forward Gap], -3 ) = 0, "Reconciled", "Not closed in source" )', '9 Data Quality', None, 'Status line under the equity roll-forward tile.')
 add('Equity Check Color', 'IF ( ROUND ( [Equity Roll-forward Gap], -3 ) = 0, [Col Good], [Col Warn] )', '8 Formatting', None, 'Green when retained earnings roll forward, amber otherwise.')
 redefine('Entities Reporting', 'VAR m = [Selected Month] RETURN CALCULATE ( DISTINCTCOUNT ( GL[EntityKey] ), GL[Scenario] = "Actual", GL[Layer] = "Entity", REMOVEFILTERS ( \'Date\' ), \'Date\'[Month] = m )')
 

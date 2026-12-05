@@ -3472,7 +3472,7 @@ table _Measures
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// Status line under the intercompany-difference tile.
-	measure 'IC Check Text' = IF ( ROUND ( [Intercompany Difference], 0 ) = 0, "Reconciled", "AR and AP differ: investigate" )
+	measure 'IC Check Text' = IF ( ROUND ( [Intercompany Difference], 0 ) = 0, "Reconciled", "AR and AP differ" )
 		displayFolder: 9 Data Quality
 		lineageTag: 4fbc8b94-7ec0-530b-a134-de750563b052
 
@@ -3496,7 +3496,7 @@ table _Measures
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// Status line under the equity roll-forward tile.
-	measure 'Equity Check Text' = IF ( ROUND ( [Equity Roll-forward Gap], -3 ) = 0, "Reconciled", "Not closed in source: see Notes" )
+	measure 'Equity Check Text' = IF ( ROUND ( [Equity Roll-forward Gap], -3 ) = 0, "Reconciled", "Not closed in source" )
 		displayFolder: 9 Data Quality
 		lineageTag: 89126d2c-20c5-52ec-ad4b-e7380bc9e672
 

@@ -3022,7 +3022,7 @@ RETURN CALCULATE ( [Actual], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = m, Accoun
 **IC Check Text**  
 Status line under the intercompany-difference tile.
 ```dax
-IF ( ROUND ( [Intercompany Difference], 0 ) = 0, "Reconciled", "AR and AP differ: investigate" )
+IF ( ROUND ( [Intercompany Difference], 0 ) = 0, "Reconciled", "AR and AP differ" )
 ```
 
 **Equity Roll-forward Gap** · format: dynamic (DAX format-string expression)  
@@ -3040,7 +3040,7 @@ RETURN closing - ( opening + ni )
 **Equity Check Text**  
 Status line under the equity roll-forward tile.
 ```dax
-IF ( ROUND ( [Equity Roll-forward Gap], -3 ) = 0, "Reconciled", "Not closed in source: see Notes" )
+IF ( ROUND ( [Equity Roll-forward Gap], -3 ) = 0, "Reconciled", "Not closed in source" )
 ```
 
 ### 10 Theme
