@@ -1,6 +1,6 @@
 # CFO Performance Pack · Power BI financial reporting built as code
 
-An executive reporting pack for a fictional multi-currency group, built end to end in Power BI: reproducible source data with realistic data-quality problems, a documented star-schema model with 544 DAX measures and a calculation group, and nine report pages plus three deep-dive pages and a ledger drillthrough that answer the questions a CFO actually asks at month end.
+An executive reporting pack for a fictional multi-currency group, built end to end in Power BI: reproducible source data with realistic data-quality problems, a documented star-schema model with 532 DAX measures and a calculation group, and nine report pages plus three deep-dive pages and a ledger drillthrough that answer the questions a CFO actually asks at month end.
 
 Highlights: consolidation with intercompany eliminations · an indirect cash-flow statement that ties to the balance sheet, with a working-capital bridge · a rolling forecast whose method is chosen by a backtest (MAPE) · drillthrough from any statement line to the ledger rows and source files · dynamic row-level security · light and dark mode.
 
@@ -10,22 +10,25 @@ The whole Power BI project (semantic model **and** report pages) is generated fr
 
 > **All company data in this repository is fictitious.** It is Microsoft's AdventureWorksDW sample (a fictional bicycle company, MIT licence), re-dated, with seeded synthetic budgets and seeded data-quality issues. Anyone can rebuild `data/` byte for byte from the public sample (`scripts/build_data.py`, seed 20261111) and check it against `data/MANIFEST.sha256` (`scripts/verify_data.py`); CI does this on every push. Exchange rates are real public Bank of Canada rates. Details and the AI-safe workflow (anonymise, fake data, swap source, schema only): [docs/06-ai-safe-workflow.md](docs/06-ai-safe-workflow.md).
 
-> **Report preview:** walkthrough above · [PDF of the main pages](docs/CFO-Performance-Pack.pdf) (exported 17 Nov 2026, before the Cash Flow page and the eliminations; figures in it are pre-consolidation) · page images below · page-by-page guide: [docs/03-page-guide.md](docs/03-page-guide.md). There is deliberately no public Publish-to-web link: anyone with such a link can see the report, and it needs a licence the project does not pay for ([docs/07-review-and-share.md](docs/07-review-and-share.md)).
+> **Report preview:** walkthrough GIF above · [narrated video, 2:48](docs/video/cfo-performance-pack-walkthrough.mp4) · [PDF of all 13 pages](docs/CFO-Performance-Pack.pdf) (5 Dec 2026) · page images below · page-by-page guide: [docs/03-page-guide.md](docs/03-page-guide.md). There is deliberately no public Publish-to-web link: anyone with such a link can see the report, and it needs a licence the project does not pay for ([docs/07-review-and-share.md](docs/07-review-and-share.md)).
 
 ## Start here
 
 | I want to… | Read | Needs |
 |---|---|---|
+| Watch a 3-minute narrated walkthrough | [docs/video/cfo-performance-pack-walkthrough.mp4](docs/video/cfo-performance-pack-walkthrough.mp4) (synthetic voice, captions burnt in; [.srt](docs/video/cfo-performance-pack-walkthrough.srt)) | A video player |
+| Read the findings on one page | [Executive brief](docs/executive-brief.md) ([one-page PDF](docs/CFO-Executive-Brief.pdf)) | |
 | See the report without installing anything | [PDF](docs/CFO-Performance-Pack.pdf) and the images below | A PDF reader |
 | Open and explore it in Power BI | [docs/05-download-zip-guide.md](docs/05-download-zip-guide.md) (about 10 minutes) | Windows, free Power BI Desktop |
 | Understand each page | [docs/03-page-guide.md](docs/03-page-guide.md), then [docs/00-company-and-thesis.md](docs/00-company-and-thesis.md) | |
 | Review, collaborate or share it securely | [docs/07-review-and-share.md](docs/07-review-and-share.md) | A GitHub account to comment |
 | Use an AI assistant or a real data source safely | [docs/06-ai-safe-workflow.md](docs/06-ai-safe-workflow.md) | |
+| See how it would run in production (Dev/Test/Prod, refresh, security, BCBS 239) | [docs/09-production-architecture.md](docs/09-production-architecture.md) | |
 | Change measures, pages or data | [Rebuild everything from source](#rebuild-everything-from-source) below | Python 3.10+ |
 
 New to the project? Open the report first (row 2), then read the page guide with the report open beside it.
 
-![Executive Summary](docs/images/02-executive-summary.png)
+![Executive Summary](docs/images/02-executive-summary.jpg)
 
 ---
 
@@ -62,12 +65,13 @@ Every page responds to **fiscal year, month, MTD/QTD/YTD and CAD/USD** selectors
 
 | | |
 |---|---|
-| ![Company Overview](docs/images/01-company-overview.png) **Company Overview** | ![Budget vs Actual](docs/images/03-budget-vs-actual.png) **Budget vs Actual** |
-| ![Income Statement](docs/images/04-income-statement.png) **Income Statement** | ![Balance Sheet & Cash](docs/images/05-balance-sheet-cash.png) **Balance Sheet & Cash** |
-| ![Data Quality](docs/images/06-data-quality.png) **Data Quality** | ![Data Dictionary](docs/images/07-data-dictionary.png) **Data Dictionary** |
-| ![Notes](docs/images/08-notes.png) **Notes** | ![Executive Summary](docs/images/02-executive-summary.png) **Executive Summary** |
+| ![Company Overview](docs/images/01-company-overview.jpg) **Company Overview** | ![Executive Summary](docs/images/02-executive-summary.jpg) **Executive Summary** |
+| ![Budget vs Actual](docs/images/03-budget-vs-actual.jpg) **Budget vs Actual** | ![Income Statement](docs/images/04-income-statement.jpg) **Income Statement** |
+| ![Balance Sheet & Cash](docs/images/05-balance-sheet-cash.jpg) **Balance Sheet & Cash** | ![Cash Flow](docs/images/09-cash-flow.jpg) **Cash Flow** |
+| ![Revenue flow](docs/images/10-revenue-flow.jpg) **H1 Where the revenue goes** | ![Rolling forecast](docs/images/12-rolling-forecast.jpg) **H3 Rolling forecast** |
+| ![Ledger detail](docs/images/13-ledger-detail.jpg) **D1 Ledger detail (drillthrough)** | ![Data Quality](docs/images/06-data-quality.jpg) **Data Quality** |
 
-These images and the PDF are from 17 Nov 2026, before intercompany eliminations and the Cash Flow page, so their revenue figures are pre-consolidation; the walkthrough GIF at the top shows the current report (4 Dec 2026). The viewer greeting is anonymised in all of them.
+All 13 pages, including the Income Statement Explorer, Data Dictionary and Notes, are in the [PDF](docs/CFO-Performance-Pack.pdf). Images and PDF captured from Power BI Desktop on 5 Dec 2026 (consolidated figures, after eliminations); the viewer greeting is anonymised.
 
 ## What is in the repo
 
@@ -82,19 +86,24 @@ docs/02-startup-guide.md                optional: free-to-start tenant and its s
 docs/03-page-guide.md                   what each page shows and what to click
 docs/04-methodology.md                  method, assumptions and limits of the deep-dive pages (incl. the forecast backtest)
 docs/08-performance.md                  performance baseline, what changed and what is still slow
+docs/09-production-architecture.md      production design: Git and deployment pipelines, incremental refresh, security, BCBS 239 lineage
+docs/executive-brief.md                 one-page executive brief (also docs/CFO-Executive-Brief.pdf)
 docs/05-download-zip-guide.md           open and refresh the report from a GitHub ZIP download (no Git or Python)
 docs/06-ai-safe-workflow.md             fictitious-data proof; anonymise, fake data, swap source, schema-only sharing
 docs/07-review-and-share.md             how to review and share securely (GitHub, ZIP, PDF; no Python needed)
-docs/CFO-Performance-Pack.pdf           PDF export of the main pages (exported before the Cash Flow page; re-export pending)
+docs/CFO-Performance-Pack.pdf           all 13 report pages as a PDF (captured 5 Dec 2026)
 docs/images/                            page images used in this README
+docs/video/                             narrated walkthrough (MP4, synthetic voice) and its captions (.srt)
 docs/eda/                               data-quality and exploratory analysis report + charts
 scripts/build_data.py                   builds data/ from AdventureWorksDW (seeded, deterministic)
 scripts/verify_data.py                  proves data/ (or a rebuild) matches the seeded build: data/MANIFEST.sha256
 scripts/anonymise_data.py               masked copy of any source folder (pseudonyms, scaled amounts) + validation report
 scripts/eda.py                          data-quality checks and EDA -> docs/eda/
-scripts/model_def.py                    the semantic model: Power Query, tables, 544 measures
+scripts/model_def.py                    the semantic model: Power Query, tables, 532 measures
 scripts/build_pbip.py                   writes the TMDL model and PBIR report from model_def.py
 scripts/document_model.py               writes docs/01-semantic-model.md
+scripts/build_brief.py                  rebuilds the executive brief charts and PDF
+scripts/build_video.py                  builds the narrated walkthrough from docs/images (open-source Kokoro voice)
 scripts/privacy_check.sh                blocks commits containing local paths, tenant domains or personal e-mail addresses
 tests/test_model.py                     model, report, privacy and data checks (also run by CI)
 tests/live_checks.dax                   reconciliation checks to paste into Desktop's DAX query view
@@ -104,7 +113,7 @@ tests/live_checks.dax                   reconciliation checks to paste into Desk
 
 The model and report were never assembled by hand in the Power BI canvas. The workflow was:
 
-1. **Generate:** `scripts/model_def.py` defines the semantic model as data (Power Query, columns, 544 measures, display folders, descriptions); `scripts/build_pbip.py` renders it to TMDL and renders every page and visual to PBIR JSON (positions, fields, conditional colours, measure-driven titles, synced slicers, theme).
+1. **Generate:** `scripts/model_def.py` defines the semantic model as data (Power Query, columns, 532 measures, display folders, descriptions); `scripts/build_pbip.py` renders it to TMDL and renders every page and visual to PBIR JSON (positions, fields, conditional colours, measure-driven titles, synced slicers, theme).
 2. **Apply:** Power BI Desktop picks up the regenerated files with *Apply external changes* (or a reopen) and refreshes.
 3. **Validate:** DAX queries run against the live model through the Power BI Modeling MCP bridge reconcile every headline number to the independent pandas EDA, and the rendered pages are reviewed visually before each commit.
 

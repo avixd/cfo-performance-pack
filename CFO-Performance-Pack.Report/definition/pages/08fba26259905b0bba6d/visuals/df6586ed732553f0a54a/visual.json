@@ -4,10 +4,10 @@
   "position": {
     "x": 208.0,
     "y": 475.6,
-    "z": 35000,
+    "z": 34000,
     "height": 186.4,
     "width": 526.6,
-    "tabOrder": 35000
+    "tabOrder": 34000
   },
   "visual": {
     "visualType": "clusteredBarChart",
@@ -135,7 +135,7 @@
             "labelDisplayUnits": {
               "expr": {
                 "Literal": {
-                  "Value": "1000000D"
+                  "Value": "0D"
                 }
               }
             },
@@ -376,6 +376,13 @@
               "expr": {
                 "Literal": {
                   "Value": "8.5D"
+                }
+              }
+            },
+            "titleWrap": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
                 }
               }
             }

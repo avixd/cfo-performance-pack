@@ -3,10 +3,10 @@
   "name": "5386f662eb7e54769bab",
   "position": {
     "x": 208.0,
-    "y": 455.7,
+    "y": 461.1,
     "z": 32000,
-    "height": 206.3,
-    "width": 718.6,
+    "height": 200.9,
+    "width": 671.0,
     "tabOrder": 32000
   },
   "visual": {
@@ -43,7 +43,7 @@
               },
               "queryRef": "_Measures.RF Actual to Date",
               "nativeQueryRef": "RF Actual to Date",
-              "displayName": "Actual to date"
+              "displayName": "Actual YTD"
             },
             {
               "field": {
@@ -194,7 +194,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "8D"
+                  "Value": "7.5D"
                 }
               }
             },
@@ -674,7 +674,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "8D"
+                  "Value": "7.5D"
                 }
               }
             },
@@ -729,7 +729,7 @@
             "rowPadding": {
               "expr": {
                 "Literal": {
-                  "Value": "1D"
+                  "Value": "0D"
                 }
               }
             },
@@ -778,7 +778,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "106D"
+                  "Value": "93D"
                 }
               }
             }
@@ -792,7 +792,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "74D"
+                  "Value": "63D"
                 }
               }
             }
@@ -806,7 +806,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "64D"
+                  "Value": "61D"
                 }
               }
             }
@@ -820,7 +820,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "64D"
+                  "Value": "60D"
                 }
               }
             }
@@ -834,7 +834,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "64D"
+                  "Value": "58D"
                 }
               }
             }
@@ -848,7 +848,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "62D"
+                  "Value": "58D"
                 }
               }
             }
@@ -862,7 +862,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "54D"
+                  "Value": "52D"
                 }
               }
             }
@@ -876,7 +876,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "68D"
+                  "Value": "67D"
                 }
               }
             }
@@ -890,7 +890,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "68D"
+                  "Value": "67D"
                 }
               }
             }
@@ -904,7 +904,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "62D"
+                  "Value": "71D"
                 }
               }
             }
@@ -1013,6 +1013,13 @@
               "expr": {
                 "Literal": {
                   "Value": "8.5D"
+                }
+              }
+            },
+            "titleWrap": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
                 }
               }
             }

@@ -5,7 +5,7 @@
     "x": 208.0,
     "y": 155.3,
     "z": 41000,
-    "height": 108.6,
+    "height": 106.8,
     "width": 399.2,
     "tabOrder": 41000
   },
@@ -71,7 +71,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "15D"
+                  "Value": "12D"
                 }
               }
             },
@@ -122,7 +122,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "15D"
+                  "Value": "12D"
                 }
               }
             },
@@ -173,7 +173,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "15D"
+                  "Value": "12D"
                 }
               }
             },
@@ -226,7 +226,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "8D"
+                  "Value": "7D"
                 }
               }
             },
@@ -270,7 +270,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "8D"
+                  "Value": "7D"
                 }
               }
             },
@@ -314,7 +314,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "8D"
+                  "Value": "7D"
                 }
               }
             },
@@ -393,34 +393,6 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "IS Revenue Card PY"
-                }
-              }
-            }
-          },
-          "selector": {
-            "data": [
-              {
-                "dataViewWildcard": {
-                  "matchingOption": 0
-                }
-              }
-            ],
-            "metadata": "_Measures.Revenue",
-            "id": "field-d7359418-fbac-5d21-8f9c-240432890774",
-            "order": 1
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "_Measures"
-                    }
-                  },
                   "Property": "IS Cost of Sales Card Chg"
                 }
               }
@@ -449,34 +421,6 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "IS Cost of Sales Card PY"
-                }
-              }
-            }
-          },
-          "selector": {
-            "data": [
-              {
-                "dataViewWildcard": {
-                  "matchingOption": 0
-                }
-              }
-            ],
-            "metadata": "_Measures.Cost of Sales",
-            "id": "field-497279d5-6a11-539f-b6b7-e85318f9fb9e",
-            "order": 1
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "_Measures"
-                    }
-                  },
                   "Property": "IS Gross Profit Card Chg"
                 }
               }
@@ -493,34 +437,6 @@
             "metadata": "_Measures.Gross Profit",
             "id": "field-2cc8aeab-0ff8-51e8-80b5-67c52ecf5529",
             "order": 0
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "_Measures"
-                    }
-                  },
-                  "Property": "IS Gross Profit Card PY"
-                }
-              }
-            }
-          },
-          "selector": {
-            "data": [
-              {
-                "dataViewWildcard": {
-                  "matchingOption": 0
-                }
-              }
-            ],
-            "metadata": "_Measures.Gross Profit",
-            "id": "field-ba0bf293-757f-5415-bb7e-e28ce8c2f8c6",
-            "order": 1
           }
         }
       ],
@@ -589,44 +505,6 @@
                           "Entity": "_Measures"
                         }
                       },
-                      "Property": "Col Muted"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "_Measures.Revenue",
-            "id": "field-d7359418-fbac-5d21-8f9c-240432890774"
-          }
-        },
-        {
-          "properties": {
-            "valueFontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "7D"
-                }
-              }
-            },
-            "valueDisplayUnits": {
-              "expr": {
-                "Literal": {
-                  "Value": "1D"
-                }
-              }
-            },
-            "valueFontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
                       "Property": "IS Cost of Sales PY Color"
                     }
                   }
@@ -665,44 +543,6 @@
                           "Entity": "_Measures"
                         }
                       },
-                      "Property": "Col Muted"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "_Measures.Cost of Sales",
-            "id": "field-497279d5-6a11-539f-b6b7-e85318f9fb9e"
-          }
-        },
-        {
-          "properties": {
-            "valueFontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "7D"
-                }
-              }
-            },
-            "valueDisplayUnits": {
-              "expr": {
-                "Literal": {
-                  "Value": "1D"
-                }
-              }
-            },
-            "valueFontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
                       "Property": "IS Gross Profit PY Color"
                     }
                   }
@@ -713,44 +553,6 @@
           "selector": {
             "metadata": "_Measures.Gross Profit",
             "id": "field-2cc8aeab-0ff8-51e8-80b5-67c52ecf5529"
-          }
-        },
-        {
-          "properties": {
-            "valueFontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "7D"
-                }
-              }
-            },
-            "valueDisplayUnits": {
-              "expr": {
-                "Literal": {
-                  "Value": "1D"
-                }
-              }
-            },
-            "valueFontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
-                      "Property": "Col Muted"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "_Measures.Gross Profit",
-            "id": "field-ba0bf293-757f-5415-bb7e-e28ce8c2f8c6"
           }
         }
       ],
@@ -820,7 +622,7 @@
             "cellPadding": {
               "expr": {
                 "Literal": {
-                  "Value": "6D"
+                  "Value": "4D"
                 }
               }
             },
@@ -848,7 +650,7 @@
             "calloutSize": {
               "expr": {
                 "Literal": {
-                  "Value": "45D"
+                  "Value": "46D"
                 }
               }
             }

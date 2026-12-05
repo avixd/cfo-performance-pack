@@ -3,11 +3,11 @@
   "name": "8fc3738aface516e9a72",
   "position": {
     "x": 980.9,
-    "y": 461.1,
-    "z": 38000,
-    "height": 88.7,
+    "y": 544.4,
+    "z": 37000,
+    "height": 106.8,
     "width": 287.1,
-    "tabOrder": 38000
+    "tabOrder": 37000
   },
   "visual": {
     "visualType": "cardVisual",
@@ -298,7 +298,7 @@
             "calloutSize": {
               "expr": {
                 "Literal": {
-                  "Value": "55D"
+                  "Value": "46D"
                 }
               }
             }

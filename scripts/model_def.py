@@ -652,7 +652,7 @@ VAR nb = COUNTROWS ( FILTER ( t, [@s] = "Not budgeted" ) ) + 0 VAR ub = COUNTROW
 RETURN COUNTROWS ( t ) & " reporting entities: " & nb & " not budgeted, " & ub & " under-budgeted (actual > 2x budget)."''', SB)
 add('Sub Insights', '"Written by DAX from the numbers on this page; rewrites itself for every filter."', SB)
 add('Sub Revenue Bridge', '''VAR o = [Revenue Like-for-Like] - [Revenue PY] VAR nw = [Revenue New Entities]
-RETURN FORMAT ( DIVIDE ( o, o + nw ), "0%" ) & " of the growth is organic (entities trading in both years); " & FORMAT ( DIVIDE ( nw, o + nw ), "0%" ) & " comes from entities new this year."''', SB)
+RETURN FORMAT ( DIVIDE ( o, o + nw ), "0%" ) & " organic (entities in both years), " & FORMAT ( DIVIDE ( nw, o + nw ), "0%" ) & " from new entities."''', SB)
 add('Sub EBITDA Bridge', '''VAR r = [Revenue Var vs Budget] VAR c = [Cost of Sales Var vs Budget] VAR o = [Operating Expenses Var vs Budget]
 VAR worst = MIN ( r, MIN ( c, o ) )
 VAR nm = IF ( worst = o, "Operating expenses", IF ( worst = c, "Cost of sales", "Revenue" ) )
@@ -882,10 +882,11 @@ redefine('Cash Change Text', 'VAR c = [Cash] - ' + CASH_PYE + ' RETURN ' + money
 
 # pass / fail text for integrity checks (data-quality tiles and the balance check)
 def check(name, measure, ok_text, fail_text):
-    add(f'{name} Check Text', f'IF ( [{measure}] = 0, "✓ {ok_text}", "✗ {fail_text}" )', '9 Data Quality', None, f'Pass/fail label for [{measure}]: it must be 0.')
-    tone(f'{name} Check Color', f'[{measure}] = 0', f'Green when [{measure}] is 0 (check passed).')
-check('Balance', 'DQ Balance Sheet Difference', 'assets = liabilities + equity', 'out of balance')
-check('FX', 'DQ Rows Missing FX Rate', 'every row has a rate', 'rows without a rate')
+    # ABS < 0.5, not = 0: summed currency amounts leave floating-point dust (balance difference 3.7E-09 showed "0 ✗ out of balance")
+    add(f'{name} Check Text', f'IF ( ABS ( [{measure}] ) < 0.5, "✓ {ok_text}", "✗ {fail_text}" )', '9 Data Quality', None, f'Pass/fail label for [{measure}]: it must round to 0.')
+    tone(f'{name} Check Color', f'ABS ( [{measure}] ) < 0.5', f'Green when [{measure}] rounds to 0 (check passed).')
+check('Balance', 'DQ Balance Sheet Difference', 'balances', 'out of balance')   # short: the KPI tile clipped the longer text
+check('FX', 'DQ Rows Missing FX Rate', 'all rows rated', 'rows without a rate')
 check('Chart', 'DQ Accounts Missing From Chart', 'all accounts known', 'unknown accounts')
 add('DQ Detected Text', '"✓ detected and treated in Power Query"', '9 Data Quality', None, 'Static label under the injected-issue counts.')
 
@@ -998,7 +999,7 @@ redefine('Footer Note 1', '"1  One definition per metric: hover a KPI label for 
 
 # net income belonging to the group vs minority partners (three entities are partly owned)
 add('KV Net Income Attributable to Group', kv_expr('Net Income Attributable to Group'), '11 KPI Cards')
-add('NCI Text', '"Minority partners (NCI) " & ' + money('[Net Income Attributable to NCI]') + ' & " · " & FORMAT ( DIVIDE ( [Net Income Attributable to NCI], [Net Income] ), "0%" ) & " of net income"',
+add('NCI Text', '"NCI " & ' + money('[Net Income Attributable to NCI]') + ' & " · " & FORMAT ( DIVIDE ( [Net Income Attributable to NCI], [Net Income] ), "0%" ) & " of net income"',
     '3 KPIs\\Ownership', None, 'Net income belonging to non-controlling interests, as an amount and a share of total net income.')
 
 
@@ -1515,8 +1516,8 @@ redefine('Footer Note 1', '"1  Definitions: Notes page and docs/01-semantic-mode
 # ======================================================================== v11c: H2 cards as standard KPI cards (one card visual per row)
 for _n in ('Revenue', 'Cost of Sales', 'Gross Profit', 'EBITDA', 'EBIT', 'Net Income'):
     add(f'IS {_n} Card Chg', f'VAR p = [IS {_n} Pct Text] VAR c = [IS {_n} Chg Text] RETURN IF ( ISBLANK ( [{_n} PY] ), "No prior year", '
-        f'SUBSTITUTE ( p, "% Change   ", "" ) & "  ·  " & SUBSTITUTE ( c, "Change ($)   ", "" ) & " vs PY" )', '11 KPI Cards', None,
-        f'H2 card line 1: % and $ change of {_n} vs the same period last year.')
+        f'SUBSTITUTE ( p, "% Change   ", "" ) & "  ·  " & SUBSTITUTE ( c, "Change ($)   ", "" ) )', '11 KPI Cards', None,
+        f'H2 card line 1: % and $ change of {_n} vs the same period last year (kept short so it fits one line on the narrow card).')
     add(f'IS {_n} Card PY', f'SUBSTITUTE ( [IS {_n} PY Text], "PY   ", "Prior year " )', '11 KPI Cards', None, f'H2 card line 2: {_n} in the same period last year.')
 
 # ======================================================================== v5: documentation pass (TOM descriptions, DAX and M comments, query groups, diagram)
@@ -1948,7 +1949,7 @@ for _t in TABLES:
 
 add('Intercompany Difference', f"VAR m = [Selected Month]\nRETURN CALCULATE ( [Actual], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = m, Account[AccountKey] = {SUSPENSE_ACCT} )",
     '9 Data Quality', F, 'Intercompany payables minus receivables that did not agree on elimination (suspense balance at the selected month). Zero when the group reconciles.')
-add('IC Check Text', 'IF ( ROUND ( [Intercompany Difference], 0 ) = 0, "Reconciled", "To investigate: receivables and payables differ" )', '9 Data Quality', None, 'Status line under the intercompany-difference tile.')
+add('IC Check Text', 'IF ( ROUND ( [Intercompany Difference], 0 ) = 0, "Reconciled", "AR and AP differ" )', '9 Data Quality', None, 'Status line under the intercompany-difference tile.')
 add('IC Check Color', 'IF ( ROUND ( [Intercompany Difference], 0 ) = 0, [Col Good], [Col Warn] )', '8 Formatting', None, 'Green when intercompany balances reconcile, amber otherwise.')
 add('Equity Roll-forward Gap', f"""VAR m = [Selected Month]
 VAR ye = DATE ( {FYN('m')} - 1, 3, 1 )
@@ -1958,7 +1959,7 @@ VAR opening = CALCULATE ( [Actual], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = ye
 VAR ni = CALCULATE ( {LINE(20, '[Actual YTD]')}, REMOVEFILTERS ( 'Period View' ) )
 RETURN closing - ( opening + ni )""", '9 Data Quality', F,
     'Retained earnings at the selected month minus (prior year-end retained earnings + net income to date). Non-zero: earnings were not closed into retained earnings at year end in the source (includes translation differences).')
-add('Equity Check Text', 'IF ( ROUND ( [Equity Roll-forward Gap], -3 ) = 0, "Reconciled", "Source does not close the year: see Notes" )', '9 Data Quality', None, 'Status line under the equity roll-forward tile.')
+add('Equity Check Text', 'IF ( ROUND ( [Equity Roll-forward Gap], -3 ) = 0, "Reconciled", "Not closed in source" )', '9 Data Quality', None, 'Status line under the equity roll-forward tile.')
 add('Equity Check Color', 'IF ( ROUND ( [Equity Roll-forward Gap], -3 ) = 0, [Col Good], [Col Warn] )', '8 Formatting', None, 'Green when retained earnings roll forward, amber otherwise.')
 redefine('Entities Reporting', 'VAR m = [Selected Month] RETURN CALCULATE ( DISTINCTCOUNT ( GL[EntityKey] ), GL[Scenario] = "Actual", GL[Layer] = "Entity", REMOVEFILTERS ( \'Date\' ), \'Date\'[Month] = m )')
 
@@ -2110,7 +2111,10 @@ CF_LINES = [  # key, line, section, type
 ]
 TABLES.insert(len(TABLES) - 1, dict(name='Cash Flow Line', desc='Rows of the cash-flow statement (indirect method) on the Cash Flow page.',
                                     m=m_table([('LineKey', 'Int64.Type'), ('LineName', 'text'), ('Section', 'text'), ('LineType', 'text')], CF_LINES),
-                                    cols=[('LineKey', 'int64', {'hidden': 1}), ('LineName', 'string', {'sortBy': 'LineKey'}), ('Section', 'string', {}), ('LineType', 'string', {})]))
+                                    cols=[('LineKey', 'int64', {'hidden': 1, 'desc': 'Row order of the statement; key used by CF Value.'}),
+                                          ('LineName', 'string', {'sortBy': 'LineKey', 'desc': 'Statement row label, e.g. Change in receivables.'}),
+                                          ('Section', 'string', {'desc': 'Operating, Investing, Financing, Total or Memo.'}),
+                                          ('LineType', 'string', {'desc': 'Line, Subtotal or Total; drives the row shading.'})]))
 CFF = '4 Balance Sheet KPIs\\Cash flow'
 _mv = lambda keys: ' + '.join(f'( {LINE(k, "[Closing Balance]")} - {LINE(k, "[Prior Year-End Balance]")} )' for k in keys)
 add('CF Net Income YTD', LINE(20, '[Actual YTD]'), CFF, F, 'Net income, fiscal year to date to the selected month.')
@@ -2176,7 +2180,9 @@ WC_STEPS = [('Receivables: sales growth', 'Receivables', 'Activity', 1, 1), ('Re
             ('Payables: activity', 'Payables', 'Activity', 5, 3), ('Payables: payment days', 'Payables', 'Days', 6, 3)]
 TABLES.insert(len(TABLES) - 1, dict(name='WC Bridge', desc='Axis for the working-capital bridge on the Cash Flow page: activity and days effect per trade balance.',
                                     m=m_table([('Step', 'text'), ('Item', 'text'), ('Effect', 'text'), ('Sort', 'Int64.Type'), ('ItemSort', 'Int64.Type')], WC_STEPS),
-                                    cols=[('Step', 'string', {'sortBy': 'Sort'}), ('Item', 'string', {'sortBy': 'ItemSort'}), ('Effect', 'string', {}),
+                                    cols=[('Step', 'string', {'sortBy': 'Sort', 'desc': 'Bridge step label, e.g. Receivables: collection days.'}),
+                                          ('Item', 'string', {'sortBy': 'ItemSort', 'desc': 'Trade balance: Receivables, Inventory or Payables.'}),
+                                          ('Effect', 'string', {'desc': 'Activity (growth at year-end days) or Days (speed at current activity).'}),
                                           ('Sort', 'int64', {'hidden': 1}), ('ItemSort', 'int64', {'hidden': 1})]))
 add('WC Days Now', "SWITCH ( SELECTEDVALUE ( 'WC Bridge'[Item] ), \"Receivables\", [DSO (days)], \"Inventory\", [DIO (days)], \"Payables\", [DPO (days)] )", CFF, '0.0',
     'Receivable, inventory or payable days at the selected month end, for the working-capital item in context.')
@@ -2237,7 +2243,9 @@ FC_METHODS = [(1, 'Budget only (static plan)', 'The full-year budget, ignoring a
               (5, 'Average month', 'Actual to the cut-off plus the year-to-date average month for each remaining month: no seasonality.')]
 TABLES.insert(len(TABLES) - 1, dict(name='Forecast Method', desc='Rows of the forecast-method comparison on the Rolling Forecast page.',
                                     m=m_table([('MethodKey', 'Int64.Type'), ('Method', 'text'), ('How', 'text')], FC_METHODS),
-                                    cols=[('MethodKey', 'int64', {'hidden': 1}), ('Method', 'string', {'sortBy': 'MethodKey'}), ('How', 'string', {})]))
+                                    cols=[('MethodKey', 'int64', {'hidden': 1, 'desc': 'Method number used by the FC measures.'}),
+                                          ('Method', 'string', {'sortBy': 'MethodKey', 'desc': 'Forecast method name.'}),
+                                          ('How', 'string', {'desc': 'One-line explanation of how the method builds the remaining months.'})]))
 
 
 def _fc_months(fy):
@@ -2395,3 +2403,52 @@ for _m in MEAS:
         _m.pop('dyn', None)
 
 MEAS[:] = [m for m in MEAS if m['name'] not in {'Cash from Investing', 'Cash from Financing'}]   # folded into CF Value (v19f)
+
+# ======================================================================== v19g: chart axes (4 Dec screen check)
+# A chart axis formats its ticks with ONE format string, and with a dynamic format it picked the K branch from a small point
+# (cash axis read "$20,000K"; with axis display units on top it read "$0MK"). The trend-chart measures are used only on charts,
+# so they get a plain static currency format and the axis uses Auto display units: Power BI then scales the ticks itself
+# ($10M / $20M). A scaling format ($#,0.0,,"M") is not safe on an axis: Desktop rendered it as $20M once and $20,000,000M later.
+CHART_M = '$#,0;($#,0);$0'   # zero section '$0', not '-': the axis baseline read '--'
+for _m in MEAS:
+    if _m['name'] in ('Cash Balance (month)', 'Working Capital (month)', 'Metric Cumulative Actual', 'Metric Cumulative Outlook', 'Metric Cumulative Budget',
+                      'Metric Monthly Actual', 'Metric Monthly Outlook', 'Metric Monthly Budget', 'Metric Monthly Prior Year'):
+        _m['fmt'] = CHART_M
+        _m.pop('dyn', None)
+
+# v19h: H2 cards keep one reference line (the PY value line clipped the card value), so their PY-line measures go.
+MEAS[:] = [m for m in MEAS if not (m['name'].startswith('IS ') and m['name'].endswith((' Card PY', ' PY Text')))]
+
+# v19i (5 Dec screen check): free-cash-flow tile line was cut ("Capex $1.2M · 92% of"); cash conversion has its own tile.
+redefine('FCF Text', '"Capex " & ' + money('- [Capital Expenditure]'))
+
+# ======================================================================== v19j: literal tables as DAX (5 Dec screen check)
+# On the first "Refresh now" after opening, Desktop twice failed with "Forecast Method: a cyclic reference was encountered
+# during evaluation" and blocked these three Power Query tables (a second refresh worked). They are constant lists, so they
+# become DATATABLE calculated tables: no Power Query evaluation, nothing to block.
+def dax_table(cols, rows):
+    dt = {'int64': 'INTEGER', 'string': 'STRING'}
+    head = ', '.join(f'"{n}", {dt[t]}' for n, t in cols)
+    def lit(v): return '"' + v.replace('"', '""') + '"' if isinstance(v, str) else str(v)
+    body = ',\n        '.join('{ ' + ', '.join(lit(v) for v in r) + ' }' for r in rows)
+    return f'DATATABLE (\n    {head},\n    {{\n        {body}\n    }}\n)'
+
+_LIT = {'Cash Flow Line': (CF_LINES, [('LineKey', 'int64'), ('LineName', 'string'), ('Section', 'string'), ('LineType', 'string')]),
+        'WC Bridge': (WC_STEPS, [('Step', 'string'), ('Item', 'string'), ('Effect', 'string'), ('Sort', 'int64'), ('ItemSort', 'int64')]),
+        'Forecast Method': (FC_METHODS, [('MethodKey', 'int64'), ('Method', 'string'), ('How', 'string')])}
+for _t in TABLES:
+    if _t['name'] in _LIT:
+        _rows, _cols = _LIT[_t['name']]
+        assert [c[0] for c in _t['cols']] == [c[0] for c in _cols], _t['name']
+        _t['dax'] = dax_table(_cols, _rows)
+        _t.pop('m', None)
+
+# v19k: Overview cards wrapped "▲ 21.9% vs Bud · ▲ 29.5% vs / PY"; use the Executive cards' wording ("▲ 21.9% Bud · ▲ 29.5% PY").
+for _m in MEAS:
+    if _m['name'].endswith(' vs Budget Text'):
+        _m['expr'] = _m['expr'].replace('" vs Bud  ·  "', '" Bud  ·  "').replace('& " vs PY"', '& " PY"')
+
+# v19l: drillthrough title was cut off ("Ledger detail · Net income (all P&L accounts) · All entities · ..."): shorter default.
+for _m in MEAS:
+    if _m['name'] == 'PT GL':
+        _m['expr'] = _m['expr'].replace('"Net income (all P&L accounts)"', '"Net income"')

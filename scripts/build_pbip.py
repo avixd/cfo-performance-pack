@@ -434,7 +434,9 @@ class Page:
             text = {'expr': mfield(title[1:])} if isinstance(title, str) and title.startswith('=') else L(title)
             vco['title'] = [{'properties': {'show': L(True), 'text': text, 'fontColor': T(title_colour), 'fontSize': L(10.5), 'bold': L(True)}}]
         if subtitle:
-            vco['subTitle'] = [{'properties': {'show': L(True), 'text': {'expr': mfield(subtitle)}, 'fontColor': T('Muted'), 'fontSize': L(8.5)}}]
+            # titleWrap: 14 subtitles were cut off with "..." at their visual's width (5 Dec check); wrapped, they take a second line
+            vco['subTitle'] = [{'properties': {'show': L(True), 'text': {'expr': mfield(subtitle)}, 'fontColor': T('Muted'), 'fontSize': L(8.5),
+                                               'titleWrap': L(True)}}]
         else:
             vco['subTitle'] = [{'properties': {'show': L(False)}}]
         if background:
@@ -656,13 +658,17 @@ class Page:
             if k not in keep:
                 continue
             hh = 54 if mode == 'Basic' else 59   # title row + one control row (dropdown boxes are taller than tiles)
+            if len(keep) >= 7:                    # all seven slicers (Budget vs Actual): 3 px less each so the reset button fits
+                hh -= 3
             flt = [cat_filter(hexid(self.pid, k, 'f'), 'Entity', 'Has Postings', ['true'])] if k in ('s_r', 's_e') else None
             self.slicer(k, 6, y, PANEL_W - 12, hh, spec, ttl, mode=mode, single=single, horizontal=(mode == 'Basic'), sync=sync, filters=flt)
             y += hh + 1
         if keep or self.key == 'DD':     # the dictionary has its own slicers inside the page
             self.button('reset', 10, y + 1, PANEL_W - 20, 22, '\u21ba  Reset all filters', 'ClearAllSlicers', tooltip='Clear the slicers on this page',
                         fill=SB['Sidebar Active'], text=SB['Sidebar Text'], outline=None, round_=6)
-        self.static_text('tagline', 14, H - 21, PANEL_W - 22, 19, M.TAGLINE, 7.5, SB['Sidebar Muted'])
+            y += 24
+        if y <= H - 22:   # pages with all seven slicers (Budget vs Actual) have no room: the tagline overlapped the reset button
+            self.static_text('tagline', 14, H - 21, PANEL_W - 22, 19, M.TAGLINE, 7.5, SB['Sidebar Muted'])
         # header: title, insight subtitle, filter chips + refresh stamp; utilities top right
         self.textline('title', CX - 4, 4, 540, 32, title_measure, 16, 'Title', bold=True)
         self.textline('subtitle', CX - 4, 34, 640, 22, subtitle_measure, 8.5, 'Muted')
@@ -849,9 +855,11 @@ class Page:
                         container={'padding': [{'properties': {'top': L(0), 'bottom': L(0), 'left': L(0), 'right': L(0)}}]})
 
     def axes(self, extra=None, value_axis=True, legend=True):
+        # Value axes use Auto display units over a plain currency format (the trend-chart measures carry '$#,0', see v19g in
+        # model_def.py). Fixed Millions on top of the dynamic K/M format scaled twice (ticks read "$0MM" / "$0MK").
         o = {'categoryAxis': [{'properties': {'fontSize': L(8.5), 'labelColor': T('Muted')}}],
              'valueAxis': [{'properties': {'show': L(value_axis), 'fontSize': L(8), 'labelColor': T('Muted'),
-                                           'labelDisplayUnits': L(1000000), 'gridlineShow': L(value_axis), 'gridlineColor': solid(SERIES['grid'])}}],
+                                           'labelDisplayUnits': L(0), 'gridlineShow': L(value_axis), 'gridlineColor': solid(SERIES['grid'])}}],
              'legend': [{'properties': {'show': L(legend), 'position': L('Top'), 'fontSize': L(8), 'labelColor': T('Muted')}}]}
         o.update(extra or {})
         return o
@@ -1034,9 +1042,10 @@ def page_income():
              ('OpEx % of Revenue', 'Opex % of revenue', 'OpEx Ratio Text', 'OpEx Ratio Var Color'),
              ('Salary Cost per Head', 'Salary cost per head', 'Salary per Head Text', 'Salary per Head Color'),
              ('Net Income Attributable to Group', 'Net income attributable to the group', 'NCI Text', None)]
+    # five tiles at the standard 110 height (at 98 the second line was clipped); the P&L's "what the numbers say" box moved off
+    # this page because it no longer fits: the statement subtitle carries the largest lines, and the Executive page the story.
     for i, (m, lab, sub, col) in enumerate(tiles):
-        p.kpi(f'k{i}', 926, 74 + i * 102, 338, 98, m, lab, sub, col)
-    p.insights('ins', 926, 586, 338, 118, [2, 4])
+        p.kpi(f'k{i}', 926, 74 + i * 125, 338, 118, m, lab, sub, col)
     return p
 
 
@@ -1057,13 +1066,14 @@ def page_balance():
     # cash bridge: green = source of cash, red = use of cash; the total is the change in cash since the year end
     wf = p.axes({'sentimentColors': [{'properties': {'increaseFill': T('Good'), 'decreaseFill': T('Bad'), 'totalFill': solid(SERIES['total'])}}],
                  'labels': [{'properties': {'show': L(True), 'labelDisplayUnits': L(1), 'fontSize': L(8.5), 'color': T('Text')}}]}, value_axis=False, legend=False)
-    p.add('cash_bridge', 'waterfallChart', 626, 312, 638, 174, roles={'Category': ['Cash Bridge[Step]'], 'Y': [('Cash Bridge Value', 'Cash effect')]},
+    p.add('cash_bridge', 'waterfallChart', 626, 312, 638, 204,   # 174 was too short: Desktop dropped the step labels
+          roles={'Category': ['Cash Bridge[Step]'], 'Y': [('Cash Bridge Value', 'Cash effect')]},
           objects=wf, title='=VT Cash Bridge', subtitle='Sub Cash Bridge', sort=[('Cash Bridge[Step]', 'Ascending')])
     obj = p.axes({'dataPoint': [{'properties': {'fill': solid(SERIES['actual'])}, 'selector': {'metadata': '_Measures.Cash Balance (month)'}},
                                 {'properties': {'fill': solid(SERIES['outlook'])}, 'selector': {'metadata': '_Measures.Working Capital (month)'}}],
                   'lineStyles': [{'properties': {'lineChartType': L('straight'), 'strokeWidth': L(2)}}]})
     obj['categoryAxis'][0]['properties']['axisType'] = L('Scalar')
-    p.add('cash', 'lineChart', 626, 494, 638, 210,
+    p.add('cash', 'lineChart', 626, 524, 638, 180,
           roles={'Category': ['Date[Month]'], 'Y': [('Cash Balance (month)', 'Cash'), ('Working Capital (month)', 'Trade working capital')]},
           objects=obj, title='=VT Cash', subtitle='Sub Cash Trend', sort=[('Date[Month]', 'Ascending')],
           filters=[cat_filter(hexid(p.pid, 'cash', 'f'), 'Date', 'IsClosed', ['true'])])
@@ -1251,8 +1261,11 @@ def page_isx():
     # six cards as two rows of the standard KPI card (one card visual per row instead of six visuals per card)
     cw = (470 - 2 * 10) / 3
     for i, (n, lab) in enumerate(cards):
-        p.kpi_full(f'c{i}', 16 + (i % 3) * (cw + 10), 144 + (i // 3) * 124, cw, 120, n, lab.replace(' ($)', ''), None,
-                   sub=f'IS {n} Card Chg', sub_colour=f'IS {n} PY Color', prog_text=f'IS {n} Card PY', target=False)
+        p.kpi_full(f'c{i}', 16 + (i % 3) * (cw + 10), 144 + (i // 3) * 124, cw, 118, n,   # < 120: the 12 pt value fits; 15 pt was clipped on these narrow cards
+                   lab.replace(' ($)', ''), None,
+                   sub=f'IS {n} Card Chg', sub_colour=f'IS {n} PY Color', target=False)
+        # one reference line only: on these narrow cards a second line (prior-year value) squeezed and clipped the value;
+        # the prior year is in the matrix beside them.
     # rule-based summary for the focus line
     sx, sy, sw, sh = X(16), Y(398), 470 * SX, 126 * SY
     p.add('sum_bg', 'textbox', sx, sy, sw, sh, content=False, header=False, title='=VT Focus Summary',
@@ -1297,29 +1310,32 @@ def page_rf():
                                             ('RF Target', 'Target', 'RF Target Text', None),
                                             ('RF Required per Month', 'Required per remaining month', 'RF Required Text', 'RF Required Color'),
                                             ('FC Recommended Forecast', 'Reforecast (lowest backtest error)', 'FC Recommended Text', 'FC Recommended Color')]):
-        p.kpi(f'k{i}', 16 + i * (w + 10), 144, w, 110, m, lab, sub, col)
-    obj = matrix_objects(p, ['RF Value'], size=8, back={'_Measures.RF Value': 'RF Cell Color'})
-    obj['grid'][0]['properties']['rowPadding'] = L(1)
-    p.add('matrix', 'pivotTable', 16, 260, 1248, 210, roles={'Rows': [('Entity[EntityName]', 'Entity')], 'Columns': ['Date[Month Name]'], 'Values': [('RF Value', 'Value')]},
+        p.kpi(f'k{i}', 16 + i * (w + 10), 144, w, 100, m, lab, sub, col)   # 100 (not 110): room for the tables below
+    # 7.5 pt, no row padding and 16 px more height: all ten entities and the total fit without scrolling (5 Dec screen check)
+    obj = matrix_objects(p, ['RF Value'], size=7.5, back={'_Measures.RF Value': 'RF Cell Color'})
+    obj['grid'][0]['properties']['rowPadding'] = L(0)
+    p.add('matrix', 'pivotTable', 16, 250, 1248, 226, roles={'Rows': [('Entity[EntityName]', 'Entity')], 'Columns': ['Date[Month Name]'], 'Values': [('RF Value', 'Value')]},
           objects=obj, title='=VT RF Matrix', subtitle='Sub RF Matrix')
     fields = ['Entity[EntityName]', 'RF Actual to Date', 'RF Remaining Budget', 'RF Total', 'RF Target', 'RF Gap', 'RF Attainment %', 'RF Required per Month',
               'RF Average per Month', 'RF Status']
-    heads = ['Entity', 'Actual to date', 'Remaining', 'Forecast', 'Target', 'Gap', 'Attain %', 'Required/mo', 'Average/mo', 'Status']
-    obj = p.table_objects(fields, size=8, colours={'_Measures.RF Gap': 'RF Status Color', '_Measures.RF Status': 'RF Status Color', '_Measures.RF Attainment %': 'RF Status Color'})
+    heads = ['Entity', 'Actual YTD', 'Remaining', 'Forecast', 'Target', 'Gap', 'Attain %', 'Required/mo', 'Average/mo', 'Status']
+    obj = p.table_objects(fields, size=7.5, colours={'_Measures.RF Gap': 'RF Status Color', '_Measures.RF Status': 'RF Status Color', '_Measures.RF Attainment %': 'RF Status Color'})
     obj['total'] = [{'properties': {'totals': L(True)}}]
-    obj['grid'][0]['properties']['rowPadding'] = L(1)
-    obj['columnWidth'] = [{'properties': {'value': L(wd)}, 'selector': {'metadata': m if '[' not in m else m.replace('[', '.').rstrip(']')}}
-                          for m, wd in zip(['Entity.EntityName'] + ['_Measures.' + f for f in fields[1:]], [106, 74, 64, 64, 64, 62, 54, 68, 68, 62])]
-    p.add('table', 'tableEx', 16, 476, 846, 228, roles={'Values': list(zip(fields, heads))}, objects=obj, title='=VT RF Table', subtitle='Sub RF Table',
+    obj['grid'][0]['properties']['rowPadding'] = L(0)   # 7.5 pt, no padding: nine entities and the total without scrolling
+    # column widths are screen pixels while the visual is sized on the 1248 grid x SX; at 1.0 the last columns ran off (Status, Bias)
+    # and at SX they wrapped, so the widths are trimmed to 93% (tuned on screen, 5 Dec)
+    obj['columnWidth'] = [{'properties': {'value': L(round(wd * 0.93))}, 'selector': {'metadata': m if '[' not in m else m.replace('[', '.').rstrip(']')}}
+                          for m, wd in zip(['Entity.EntityName'] + ['_Measures.' + f for f in fields[1:]], [100, 68, 66, 64, 62, 62, 56, 72, 72, 76])]   # Status wide enough for '✓ On track' on one line
+    p.add('table', 'tableEx', 16, 482, 790, 222, roles={'Values': list(zip(fields, heads))}, objects=obj, title='=VT RF Table', subtitle='Sub RF Table',
           sort=[('RF Gap', 'Ascending')])
     # forecast methods backtested on the previous complete fiscal year (improvement #5): which forecast to trust
     mf = ['Forecast Method[Method]', 'FC Forecast', 'FC Gap to Target', 'FC Backtest MAPE', 'FC Backtest Bias']
     mobj = p.table_objects(mf, size=8, colours={'Forecast Method.Method': 'FC Row Font Color', '_Measures.FC Backtest MAPE': 'FC Row Font Color'})
     mobj['grid'][0]['properties']['rowPadding'] = L(2)
-    mobj['columnWidth'] = [{'properties': {'value': L(wd)}, 'selector': {'metadata': md}} for md, wd in
-                           [('Forecast Method.Method', 112), ('_Measures.FC Forecast', 58), ('_Measures.FC Gap to Target', 56),
-                            ('_Measures.FC Backtest MAPE', 50), ('_Measures.FC Backtest Bias', 46)]]
-    p.add('methods', 'tableEx', 872, 476, 392, 228,
+    mobj['columnWidth'] = [{'properties': {'value': L(round(wd * 0.93))}, 'selector': {'metadata': md}} for md, wd in
+                           [('Forecast Method.Method', 150), ('_Measures.FC Forecast', 60), ('_Measures.FC Gap to Target', 58),
+                            ('_Measures.FC Backtest MAPE', 54), ('_Measures.FC Backtest Bias', 50)]]   # wider: Bias was cut off, names truncated
+    p.add('methods', 'tableEx', 816, 482, 448, 222,
           roles={'Values': [('Forecast Method[Method]', 'Method'), ('FC Forecast', 'FY forecast'), ('FC Gap to Target', 'vs target'),
                             ('FC Backtest MAPE', 'Backtest error'), ('FC Backtest Bias', 'Bias')]},
           objects=mobj, title='=VT FC Methods', subtitle='Sub FC Methods', sort=[('Forecast Method[Method]', 'Ascending')])
