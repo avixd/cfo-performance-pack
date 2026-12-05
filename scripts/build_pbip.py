@@ -434,7 +434,9 @@ class Page:
             text = {'expr': mfield(title[1:])} if isinstance(title, str) and title.startswith('=') else L(title)
             vco['title'] = [{'properties': {'show': L(True), 'text': text, 'fontColor': T(title_colour), 'fontSize': L(10.5), 'bold': L(True)}}]
         if subtitle:
-            vco['subTitle'] = [{'properties': {'show': L(True), 'text': {'expr': mfield(subtitle)}, 'fontColor': T('Muted'), 'fontSize': L(8.5)}}]
+            # titleWrap: 14 subtitles were cut off with "..." at their visual's width (5 Dec check); wrapped, they take a second line
+            vco['subTitle'] = [{'properties': {'show': L(True), 'text': {'expr': mfield(subtitle)}, 'fontColor': T('Muted'), 'fontSize': L(8.5),
+                                               'titleWrap': L(True)}}]
         else:
             vco['subTitle'] = [{'properties': {'show': L(False)}}]
         if background:
@@ -1317,9 +1319,9 @@ def page_rf():
     fields = ['Entity[EntityName]', 'RF Actual to Date', 'RF Remaining Budget', 'RF Total', 'RF Target', 'RF Gap', 'RF Attainment %', 'RF Required per Month',
               'RF Average per Month', 'RF Status']
     heads = ['Entity', 'Actual to date', 'Remaining', 'Forecast', 'Target', 'Gap', 'Attain %', 'Required/mo', 'Average/mo', 'Status']
-    obj = p.table_objects(fields, size=8, colours={'_Measures.RF Gap': 'RF Status Color', '_Measures.RF Status': 'RF Status Color', '_Measures.RF Attainment %': 'RF Status Color'})
+    obj = p.table_objects(fields, size=7.5, colours={'_Measures.RF Gap': 'RF Status Color', '_Measures.RF Status': 'RF Status Color', '_Measures.RF Attainment %': 'RF Status Color'})
     obj['total'] = [{'properties': {'totals': L(True)}}]
-    obj['grid'][0]['properties']['rowPadding'] = L(1)
+    obj['grid'][0]['properties']['rowPadding'] = L(0)   # 7.5 pt, no padding: nine entities and the total without scrolling
     # column widths are screen pixels while the visual is sized on the 1248 grid x SX; at 1.0 the last columns ran off (Status, Bias)
     # and at SX they wrapped, so the widths are trimmed to 93% (tuned on screen, 5 Dec)
     obj['columnWidth'] = [{'properties': {'value': L(round(wd * 0.93))}, 'selector': {'metadata': m if '[' not in m else m.replace('[', '.').rstrip(']')}}
