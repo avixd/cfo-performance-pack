@@ -2539,7 +2539,7 @@ Share of profit belonging to minority partners in partly owned entities.
 Net income belonging to non-controlling interests, as an amount and a share of total net income.
 ```dax
 // Money-text pattern: each ( VAR _x = ... ) block returns an amount as text: $ with one decimal in millions, whole thousands below 1M.
-"Minority partners (NCI) " & ( VAR _x = [Net Income Attributable to NCI] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " · " & FORMAT ( DIVIDE ( [Net Income Attributable to NCI], [Net Income] ), "0%" ) & " of net income"
+"NCI " & ( VAR _x = [Net Income Attributable to NCI] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " · " & FORMAT ( DIVIDE ( [Net Income Attributable to NCI], [Net Income] ), "0%" ) & " of net income"
 ```
 
 ### 4 Balance Sheet KPIs
@@ -3003,7 +3003,7 @@ IF ( ABS ( [DQ Balance Sheet Difference] ) < 0.5, "✓ balances", "✗ out of ba
 **FX Check Text**  
 Pass/fail label for [DQ Rows Missing FX Rate]: it must round to 0.
 ```dax
-IF ( ABS ( [DQ Rows Missing FX Rate] ) < 0.5, "✓ every row has a rate", "✗ rows without a rate" )
+IF ( ABS ( [DQ Rows Missing FX Rate] ) < 0.5, "✓ all rows rated", "✗ rows without a rate" )
 ```
 
 **Chart Check Text**  
@@ -3022,7 +3022,7 @@ RETURN CALCULATE ( [Actual], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = m, Accoun
 **IC Check Text**  
 Status line under the intercompany-difference tile.
 ```dax
-IF ( ROUND ( [Intercompany Difference], 0 ) = 0, "Reconciled", "To investigate: receivables and payables differ" )
+IF ( ROUND ( [Intercompany Difference], 0 ) = 0, "Reconciled", "AR and AP differ: investigate" )
 ```
 
 **Equity Roll-forward Gap** · format: dynamic (DAX format-string expression)  
@@ -3040,7 +3040,7 @@ RETURN closing - ( opening + ni )
 **Equity Check Text**  
 Status line under the equity roll-forward tile.
 ```dax
-IF ( ROUND ( [Equity Roll-forward Gap], -3 ) = 0, "Reconciled", "Source does not close the year: see Notes" )
+IF ( ROUND ( [Equity Roll-forward Gap], -3 ) = 0, "Reconciled", "Not closed in source: see Notes" )
 ```
 
 ### 10 Theme
@@ -4499,7 +4499,7 @@ Card text: EBITDA year to date, the denominator of cash conversion.
 **FCF Text**  
 Card text: capital expenditure and free cash flow as a share of net income.
 ```dax
-"Capex " & ( VAR _x = - [Capital Expenditure] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " · " & FORMAT ( DIVIDE ( [Free Cash Flow], [CF Net Income YTD] ), "0%" ) & " of NI"
+"Capex " & ( VAR _x = - [Capital Expenditure] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) )
 ```
 
 **Unreconciled Equity Text**  

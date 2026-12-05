@@ -88,9 +88,9 @@ All company data is fictitious (Microsoft's AdventureWorksDW sample, seeded synt
 
 ## 4 · P&L
 **Purpose.** Line-by-line management P&L.
-**On the page.** Statement table (actual, budget, variance, variance %, prior year, growth, % of revenue, full-year outlook and budget); five tiles (gross margin, EBITDA margin, opex ratio, salary cost per head, net income attributable to the group); insights on cost absorption and people cost.
+**On the page.** Statement table (actual, budget, variance, variance %, prior year, growth, % of revenue, full-year outlook and budget); five tiles (gross margin, EBITDA margin, opex ratio, salary cost per head, net income attributable to the group and the minority (NCI) share).
 **How to read it.** Costs are negative, so a positive variance is favourable on every row. Subtotals are shaded.
-**Walkthrough.** 1) Largest favourable and unfavourable lines are named in the subtitle. 2) Salaries drive the opex overrun: read the people-cost insight. 3) Point at the minority-interest share on the last tile.
+**Walkthrough.** 1) Largest favourable and unfavourable lines are named in the subtitle. 2) Salaries drive the opex overrun: compare the Salaries & Benefits row with the salary-cost-per-head tile. 3) Point at the minority-interest share on the last tile.
 **Key measures.** `Line Actual`, `Line Var vs Budget`, `Salary Cost per Head`, `Net Income Attributable to Group`.
 
 ## 5 · Balance Sheet
@@ -134,7 +134,7 @@ All company data is fictitious (Microsoft's AdventureWorksDW sample, seeded synt
 
 ## H2 · Income Statement Explorer (hidden)
 **Purpose.** Current year against prior year, by section and line. Same components as the Goodly dynamic P&L page, in this report's look.
-**On the page.** Six cards (Revenue, COGS, Gross Profit, EBITDA, EBIT, Net Profit) each with prior year, change and % change; Focus selector; rule-based summary for the focus line; current vs prior year trend; Thousand/Absolute toggle; expandable matrix (CY, CY % Rev, PY, PY % Rev, Δ PY, Δ% PY, Δ % Rev in bps); method notes.
+**On the page.** Six cards (Revenue, COGS, Gross Profit, EBITDA, EBIT, Net Profit) each with the value and its change vs prior year (% and $); Focus selector; rule-based summary for the focus line; current vs prior year trend; Thousand/Absolute toggle; expandable matrix (CY, CY % Rev, PY, PY % Rev, Δ PY, Δ% PY, Δ % Rev in bps); method notes.
 **Differences from the reference.** Year and Quarter slicers are the sidebar's Fiscal year, Month and Period; the reference's clickable cards are a Focus slicer here. See [04-methodology.md](04-methodology.md).
 **Walkthrough.** 1) Pick EBITDA in Focus. 2) Read the four summary bullets. 3) Expand Operating Expenses in the matrix. 4) Switch to Absolute.
 

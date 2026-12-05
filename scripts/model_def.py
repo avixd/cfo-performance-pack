@@ -886,7 +886,7 @@ def check(name, measure, ok_text, fail_text):
     add(f'{name} Check Text', f'IF ( ABS ( [{measure}] ) < 0.5, "✓ {ok_text}", "✗ {fail_text}" )', '9 Data Quality', None, f'Pass/fail label for [{measure}]: it must round to 0.')
     tone(f'{name} Check Color', f'ABS ( [{measure}] ) < 0.5', f'Green when [{measure}] rounds to 0 (check passed).')
 check('Balance', 'DQ Balance Sheet Difference', 'balances', 'out of balance')   # short: the KPI tile clipped the longer text
-check('FX', 'DQ Rows Missing FX Rate', 'every row has a rate', 'rows without a rate')
+check('FX', 'DQ Rows Missing FX Rate', 'all rows rated', 'rows without a rate')
 check('Chart', 'DQ Accounts Missing From Chart', 'all accounts known', 'unknown accounts')
 add('DQ Detected Text', '"✓ detected and treated in Power Query"', '9 Data Quality', None, 'Static label under the injected-issue counts.')
 
@@ -999,7 +999,7 @@ redefine('Footer Note 1', '"1  One definition per metric: hover a KPI label for 
 
 # net income belonging to the group vs minority partners (three entities are partly owned)
 add('KV Net Income Attributable to Group', kv_expr('Net Income Attributable to Group'), '11 KPI Cards')
-add('NCI Text', '"Minority partners (NCI) " & ' + money('[Net Income Attributable to NCI]') + ' & " · " & FORMAT ( DIVIDE ( [Net Income Attributable to NCI], [Net Income] ), "0%" ) & " of net income"',
+add('NCI Text', '"NCI " & ' + money('[Net Income Attributable to NCI]') + ' & " · " & FORMAT ( DIVIDE ( [Net Income Attributable to NCI], [Net Income] ), "0%" ) & " of net income"',
     '3 KPIs\\Ownership', None, 'Net income belonging to non-controlling interests, as an amount and a share of total net income.')
 
 
@@ -1949,7 +1949,7 @@ for _t in TABLES:
 
 add('Intercompany Difference', f"VAR m = [Selected Month]\nRETURN CALCULATE ( [Actual], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = m, Account[AccountKey] = {SUSPENSE_ACCT} )",
     '9 Data Quality', F, 'Intercompany payables minus receivables that did not agree on elimination (suspense balance at the selected month). Zero when the group reconciles.')
-add('IC Check Text', 'IF ( ROUND ( [Intercompany Difference], 0 ) = 0, "Reconciled", "To investigate: receivables and payables differ" )', '9 Data Quality', None, 'Status line under the intercompany-difference tile.')
+add('IC Check Text', 'IF ( ROUND ( [Intercompany Difference], 0 ) = 0, "Reconciled", "AR and AP differ: investigate" )', '9 Data Quality', None, 'Status line under the intercompany-difference tile.')
 add('IC Check Color', 'IF ( ROUND ( [Intercompany Difference], 0 ) = 0, [Col Good], [Col Warn] )', '8 Formatting', None, 'Green when intercompany balances reconcile, amber otherwise.')
 add('Equity Roll-forward Gap', f"""VAR m = [Selected Month]
 VAR ye = DATE ( {FYN('m')} - 1, 3, 1 )
@@ -1959,7 +1959,7 @@ VAR opening = CALCULATE ( [Actual], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = ye
 VAR ni = CALCULATE ( {LINE(20, '[Actual YTD]')}, REMOVEFILTERS ( 'Period View' ) )
 RETURN closing - ( opening + ni )""", '9 Data Quality', F,
     'Retained earnings at the selected month minus (prior year-end retained earnings + net income to date). Non-zero: earnings were not closed into retained earnings at year end in the source (includes translation differences).')
-add('Equity Check Text', 'IF ( ROUND ( [Equity Roll-forward Gap], -3 ) = 0, "Reconciled", "Source does not close the year: see Notes" )', '9 Data Quality', None, 'Status line under the equity roll-forward tile.')
+add('Equity Check Text', 'IF ( ROUND ( [Equity Roll-forward Gap], -3 ) = 0, "Reconciled", "Not closed in source: see Notes" )', '9 Data Quality', None, 'Status line under the equity roll-forward tile.')
 add('Equity Check Color', 'IF ( ROUND ( [Equity Roll-forward Gap], -3 ) = 0, [Col Good], [Col Warn] )', '8 Formatting', None, 'Green when retained earnings roll forward, amber otherwise.')
 redefine('Entities Reporting', 'VAR m = [Selected Month] RETURN CALCULATE ( DISTINCTCOUNT ( GL[EntityKey] ), GL[Scenario] = "Actual", GL[Layer] = "Entity", REMOVEFILTERS ( \'Date\' ), \'Date\'[Month] = m )')
 
@@ -2418,3 +2418,6 @@ for _m in MEAS:
 
 # v19h: H2 cards keep one reference line (the PY value line clipped the card value), so their PY-line measures go.
 MEAS[:] = [m for m in MEAS if not (m['name'].startswith('IS ') and m['name'].endswith((' Card PY', ' PY Text')))]
+
+# v19i (5 Dec screen check): free-cash-flow tile line was cut ("Capex $1.2M · 92% of"); cash conversion has its own tile.
+redefine('FCF Text', '"Capex " & ' + money('- [Capital Expenditure]'))

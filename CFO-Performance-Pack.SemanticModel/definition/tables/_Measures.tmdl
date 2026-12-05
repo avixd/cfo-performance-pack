@@ -2283,7 +2283,7 @@ table _Measures
 		lineageTag: 57655d02-c119-5325-8e5e-1f32cc56ddc8
 
 	/// Pass/fail label for [DQ Rows Missing FX Rate]: it must round to 0.
-	measure 'FX Check Text' = IF ( ABS ( [DQ Rows Missing FX Rate] ) < 0.5, "✓ every row has a rate", "✗ rows without a rate" )
+	measure 'FX Check Text' = IF ( ABS ( [DQ Rows Missing FX Rate] ) < 0.5, "✓ all rows rated", "✗ rows without a rate" )
 		displayFolder: 9 Data Quality
 		lineageTag: d569381e-c34c-5fcd-aa55-599ea6ca4195
 
@@ -2456,7 +2456,7 @@ table _Measures
 	/// Net income belonging to non-controlling interests, as an amount and a share of total net income.
 	measure 'NCI Text' =
 			// Money-text pattern: each ( VAR _x = ... ) block returns an amount as text: $ with one decimal in millions, whole thousands below 1M.
-			"Minority partners (NCI) " & ( VAR _x = [Net Income Attributable to NCI] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " · " & FORMAT ( DIVIDE ( [Net Income Attributable to NCI], [Net Income] ), "0%" ) & " of net income"
+			"NCI " & ( VAR _x = [Net Income Attributable to NCI] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " · " & FORMAT ( DIVIDE ( [Net Income Attributable to NCI], [Net Income] ), "0%" ) & " of net income"
 		displayFolder: 3 KPIs\Ownership
 		lineageTag: 864eb134-3bb4-567b-bbd7-0fca2b593b48
 
@@ -3472,7 +3472,7 @@ table _Measures
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// Status line under the intercompany-difference tile.
-	measure 'IC Check Text' = IF ( ROUND ( [Intercompany Difference], 0 ) = 0, "Reconciled", "To investigate: receivables and payables differ" )
+	measure 'IC Check Text' = IF ( ROUND ( [Intercompany Difference], 0 ) = 0, "Reconciled", "AR and AP differ: investigate" )
 		displayFolder: 9 Data Quality
 		lineageTag: 4fbc8b94-7ec0-530b-a134-de750563b052
 
@@ -3496,7 +3496,7 @@ table _Measures
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// Status line under the equity roll-forward tile.
-	measure 'Equity Check Text' = IF ( ROUND ( [Equity Roll-forward Gap], -3 ) = 0, "Reconciled", "Source does not close the year: see Notes" )
+	measure 'Equity Check Text' = IF ( ROUND ( [Equity Roll-forward Gap], -3 ) = 0, "Reconciled", "Not closed in source: see Notes" )
 		displayFolder: 9 Data Quality
 		lineageTag: 89126d2c-20c5-52ec-ad4b-e7380bc9e672
 
@@ -3687,7 +3687,7 @@ table _Measures
 		lineageTag: a7b7871e-02bd-58a0-bf39-7457cd0510c6
 
 	/// Card text: capital expenditure and free cash flow as a share of net income.
-	measure 'FCF Text' = "Capex " & ( VAR _x = - [Capital Expenditure] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " · " & FORMAT ( DIVIDE ( [Free Cash Flow], [CF Net Income YTD] ), "0%" ) & " of NI"
+	measure 'FCF Text' = "Capex " & ( VAR _x = - [Capital Expenditure] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) )
 		displayFolder: 11 KPI Cards
 		lineageTag: 7c3bcbd9-5f0e-5e0e-87f1-18930e41c94f
 

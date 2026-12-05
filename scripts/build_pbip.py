@@ -1036,9 +1036,10 @@ def page_income():
              ('OpEx % of Revenue', 'Opex % of revenue', 'OpEx Ratio Text', 'OpEx Ratio Var Color'),
              ('Salary Cost per Head', 'Salary cost per head', 'Salary per Head Text', 'Salary per Head Color'),
              ('Net Income Attributable to Group', 'Net income attributable to the group', 'NCI Text', None)]
+    # five tiles at the standard 110 height (at 98 the second line was clipped); the P&L's "what the numbers say" box moved off
+    # this page because it no longer fits: the statement subtitle carries the largest lines, and the Executive page the story.
     for i, (m, lab, sub, col) in enumerate(tiles):
-        p.kpi(f'k{i}', 926, 74 + i * 102, 338, 98, m, lab, sub, col)
-    p.insights('ins', 926, 586, 338, 118, [2, 4])
+        p.kpi(f'k{i}', 926, 74 + i * 125, 338, 118, m, lab, sub, col)
     return p
 
 
