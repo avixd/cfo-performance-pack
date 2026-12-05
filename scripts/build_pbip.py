@@ -1255,7 +1255,8 @@ def page_isx():
     # six cards as two rows of the standard KPI card (one card visual per row instead of six visuals per card)
     cw = (470 - 2 * 10) / 3
     for i, (n, lab) in enumerate(cards):
-        p.kpi_full(f'c{i}', 16 + (i % 3) * (cw + 10), 144 + (i // 3) * 124, cw, 120, n, lab.replace(' ($)', ''), None,
+        p.kpi_full(f'c{i}', 16 + (i % 3) * (cw + 10), 144 + (i // 3) * 124, cw, 118, n,   # < 120: the 12 pt value fits; 15 pt was clipped on these narrow cards
+                   lab.replace(' ($)', ''), None,
                    sub=f'IS {n} Card Chg', sub_colour=f'IS {n} PY Color', target=False)
         # one reference line only: on these narrow cards a second line (prior-year value) squeezed and clipped the value;
         # the prior year is in the matrix beside them.
