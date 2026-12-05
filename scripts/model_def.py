@@ -2421,3 +2421,34 @@ MEAS[:] = [m for m in MEAS if not (m['name'].startswith('IS ') and m['name'].end
 
 # v19i (5 Dec screen check): free-cash-flow tile line was cut ("Capex $1.2M · 92% of"); cash conversion has its own tile.
 redefine('FCF Text', '"Capex " & ' + money('- [Capital Expenditure]'))
+
+# ======================================================================== v19j: literal tables as DAX (5 Dec screen check)
+# On the first "Refresh now" after opening, Desktop twice failed with "Forecast Method: a cyclic reference was encountered
+# during evaluation" and blocked these three Power Query tables (a second refresh worked). They are constant lists, so they
+# become DATATABLE calculated tables: no Power Query evaluation, nothing to block.
+def dax_table(cols, rows):
+    dt = {'int64': 'INTEGER', 'string': 'STRING'}
+    head = ', '.join(f'"{n}", {dt[t]}' for n, t in cols)
+    def lit(v): return '"' + v.replace('"', '""') + '"' if isinstance(v, str) else str(v)
+    body = ',\n        '.join('{ ' + ', '.join(lit(v) for v in r) + ' }' for r in rows)
+    return f'DATATABLE (\n    {head},\n    {{\n        {body}\n    }}\n)'
+
+_LIT = {'Cash Flow Line': (CF_LINES, [('LineKey', 'int64'), ('LineName', 'string'), ('Section', 'string'), ('LineType', 'string')]),
+        'WC Bridge': (WC_STEPS, [('Step', 'string'), ('Item', 'string'), ('Effect', 'string'), ('Sort', 'int64'), ('ItemSort', 'int64')]),
+        'Forecast Method': (FC_METHODS, [('MethodKey', 'int64'), ('Method', 'string'), ('How', 'string')])}
+for _t in TABLES:
+    if _t['name'] in _LIT:
+        _rows, _cols = _LIT[_t['name']]
+        assert [c[0] for c in _t['cols']] == [c[0] for c in _cols], _t['name']
+        _t['dax'] = dax_table(_cols, _rows)
+        _t.pop('m', None)
+
+# v19k: Overview cards wrapped "▲ 21.9% vs Bud · ▲ 29.5% vs / PY"; use the Executive cards' wording ("▲ 21.9% Bud · ▲ 29.5% PY").
+for _m in MEAS:
+    if _m['name'].endswith(' vs Budget Text'):
+        _m['expr'] = _m['expr'].replace('" vs Bud  ·  "', '" Bud  ·  "').replace('& " vs PY"', '& " PY"')
+
+# v19l: drillthrough title was cut off ("Ledger detail · Net income (all P&L accounts) · All entities · ..."): shorter default.
+for _m in MEAS:
+    if _m['name'] == 'PT GL':
+        _m['expr'] = _m['expr'].replace('"Net income (all P&L accounts)"', '"Net income"')

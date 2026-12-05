@@ -373,7 +373,7 @@ table _Measures
 		formatStringDefinition = IF ( ABS ( SELECTEDMEASURE () ) > 9.99, """n.m.""", "0.0%;-0.0%;-" )
 
 	/// Card text for revenue: variance % to budget and growth % versus last year, with direction arrows.
-	measure 'Revenue vs Budget Text' = VAR v = [Revenue Var % vs Budget] VAR g = [Revenue Growth %] RETURN IF ( ISBLANK ( v ), "n.m.", IF ( ABS ( v ) > 9.99, "n.m.", FORMAT ( v, "▲ 0.0%;▼ 0.0%;0.0%" ) ) ) & " vs Bud  ·  " & IF ( ISBLANK ( g ), "n.m.", IF ( ABS ( g ) > 9.99, "n.m.", FORMAT ( g, "▲ 0.0%;▼ 0.0%;0.0%" ) ) ) & " vs PY"
+	measure 'Revenue vs Budget Text' = VAR v = [Revenue Var % vs Budget] VAR g = [Revenue Growth %] RETURN IF ( ISBLANK ( v ), "n.m.", IF ( ABS ( v ) > 9.99, "n.m.", FORMAT ( v, "▲ 0.0%;▼ 0.0%;0.0%" ) ) ) & " Bud  ·  " & IF ( ISBLANK ( g ), "n.m.", IF ( ABS ( g ) > 9.99, "n.m.", FORMAT ( g, "▲ 0.0%;▼ 0.0%;0.0%" ) ) ) & " PY"
 		displayFolder: 3 KPIs\Revenue
 		lineageTag: 11006cfa-5fc5-5858-b02a-96cc6f1f3625
 
@@ -508,7 +508,7 @@ table _Measures
 		formatStringDefinition = IF ( ABS ( SELECTEDMEASURE () ) > 9.99, """n.m.""", "0.0%;-0.0%;-" )
 
 	/// Card text for ebitda: variance % to budget and growth % versus last year, with direction arrows.
-	measure 'EBITDA vs Budget Text' = VAR v = [EBITDA Var % vs Budget] VAR g = [EBITDA Growth %] RETURN IF ( ISBLANK ( v ), "n.m.", IF ( ABS ( v ) > 9.99, "n.m.", FORMAT ( v, "▲ 0.0%;▼ 0.0%;0.0%" ) ) ) & " vs Bud  ·  " & IF ( ISBLANK ( g ), "n.m.", IF ( ABS ( g ) > 9.99, "n.m.", FORMAT ( g, "▲ 0.0%;▼ 0.0%;0.0%" ) ) ) & " vs PY"
+	measure 'EBITDA vs Budget Text' = VAR v = [EBITDA Var % vs Budget] VAR g = [EBITDA Growth %] RETURN IF ( ISBLANK ( v ), "n.m.", IF ( ABS ( v ) > 9.99, "n.m.", FORMAT ( v, "▲ 0.0%;▼ 0.0%;0.0%" ) ) ) & " Bud  ·  " & IF ( ISBLANK ( g ), "n.m.", IF ( ABS ( g ) > 9.99, "n.m.", FORMAT ( g, "▲ 0.0%;▼ 0.0%;0.0%" ) ) ) & " PY"
 		displayFolder: 3 KPIs\EBITDA
 		lineageTag: 114e2319-4c5a-568a-9b8b-812d959eb892
 
@@ -592,7 +592,7 @@ table _Measures
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// Card text for net income: variance % to budget and growth % versus last year, with direction arrows.
-	measure 'Net Income vs Budget Text' = VAR v = [Net Income Var % vs Budget] VAR g = [Net Income Growth %] RETURN IF ( ISBLANK ( v ), "n.m.", IF ( ABS ( v ) > 9.99, "n.m.", FORMAT ( v, "▲ 0.0%;▼ 0.0%;0.0%" ) ) ) & " vs Bud  ·  " & IF ( ISBLANK ( g ), "n.m.", IF ( ABS ( g ) > 9.99, "n.m.", FORMAT ( g, "▲ 0.0%;▼ 0.0%;0.0%" ) ) ) & " vs PY"
+	measure 'Net Income vs Budget Text' = VAR v = [Net Income Var % vs Budget] VAR g = [Net Income Growth %] RETURN IF ( ISBLANK ( v ), "n.m.", IF ( ABS ( v ) > 9.99, "n.m.", FORMAT ( v, "▲ 0.0%;▼ 0.0%;0.0%" ) ) ) & " Bud  ·  " & IF ( ISBLANK ( g ), "n.m.", IF ( ABS ( g ) > 9.99, "n.m.", FORMAT ( g, "▲ 0.0%;▼ 0.0%;0.0%" ) ) ) & " PY"
 		displayFolder: 3 KPIs\Net Income
 		lineageTag: e24eccbc-2438-561d-a2ef-6a13b7ac7f4e
 
@@ -3946,7 +3946,7 @@ table _Measures
 		lineageTag: 6fc6c73a-35ca-580d-9b04-c67ddcb66605
 
 	/// Page title of the ledger-detail drillthrough: line, entity and period.
-	measure 'PT GL' = "Ledger detail · " & IF ( ISFILTERED ( 'Report Line' ), CONCATENATEX ( VALUES ( 'Report Line'[LineName] ), 'Report Line'[LineName], ", " ), "Net income (all P&L accounts)" ) & " · " & [Ctx Entity] & " · " & IF ( ISFILTERED ( 'Report Line' ) && SELECTEDVALUE ( 'Report Line'[Statement] ) = "Balance Sheet", "as at " & FORMAT ( [Selected Month], "mmm yyyy" ), [Ctx Period] )
+	measure 'PT GL' = "Ledger detail · " & IF ( ISFILTERED ( 'Report Line' ), CONCATENATEX ( VALUES ( 'Report Line'[LineName] ), 'Report Line'[LineName], ", " ), "Net income" ) & " · " & [Ctx Entity] & " · " & IF ( ISFILTERED ( 'Report Line' ) && SELECTEDVALUE ( 'Report Line'[Statement] ) = "Balance Sheet", "as at " & FORMAT ( [Selected Month], "mmm yyyy" ), [Ctx Period] )
 		displayFolder: 6 Narrative\Page headers
 		lineageTag: 7f2c2be5-7e39-5165-b514-17929dbb5ed7
 

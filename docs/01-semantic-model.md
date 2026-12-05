@@ -1329,7 +1329,7 @@ in
 
 ### Cash Flow Line
 
-Rows of the cash-flow statement (indirect method) on the Cash Flow page. *Source: Power Query.*
+Rows of the cash-flow statement (indirect method) on the Cash Flow page. *Source: calculated (DAX).*
 
 | Column | Type | Notes |
 |---|---|---|
@@ -1338,41 +1338,41 @@ Rows of the cash-flow statement (indirect method) on the Cash Flow page. *Source
 | Section | string | Operating, Investing, Financing, Total or Memo. |
 | LineType | string | Line, Subtotal or Total; drives the row shading. |
 
-<details><summary>Power Query (group: )</summary>
+<details><summary>DAX</summary>
 
-```powerquery
-let
-    Source = #table(type table [LineKey = Int64.Type, LineName = text, Section = text, LineType = text], {
-        {1, "Net income", "Operating", "Detail"},
-        {2, "Depreciation & amortization", "Operating", "Detail"},
-        {3, "Change in receivables", "Operating", "Detail"},
-        {4, "Change in inventory", "Operating", "Detail"},
-        {5, "Change in other current assets", "Operating", "Detail"},
-        {6, "Change in payables", "Operating", "Detail"},
-        {7, "Change in accrued & other current liabilities", "Operating", "Detail"},
-        {8, "Change in pension & long-term liabilities", "Operating", "Detail"},
-        {9, "Cash from operating activities", "Operating", "Subtotal"},
-        {10, "Capital expenditure (derived)", "Investing", "Detail"},
-        {11, "Change in other long-term assets", "Investing", "Detail"},
-        {12, "Cash from investing activities", "Investing", "Subtotal"},
-        {13, "Debt drawn / (repaid)", "Financing", "Detail"},
-        {14, "Paid-in capital", "Financing", "Detail"},
-        {15, "Cash from financing activities", "Financing", "Subtotal"},
-        {16, "Unexplained retained-earnings movement", "Reconciliation", "Detail"},
-        {17, "Net change in cash", "Total", "Total"},
-        {18, "Cash at previous fiscal year end", "Memo", "Memo"},
-        {19, "Cash at selected month end", "Memo", "Memo"},
-        {20, "Check (must be 0)", "Memo", "Memo"}
-    })
-in
-    Source
+```dax
+DATATABLE (
+    "LineKey", INTEGER, "LineName", STRING, "Section", STRING, "LineType", STRING,
+    {
+        { 1, "Net income", "Operating", "Detail" },
+        { 2, "Depreciation & amortization", "Operating", "Detail" },
+        { 3, "Change in receivables", "Operating", "Detail" },
+        { 4, "Change in inventory", "Operating", "Detail" },
+        { 5, "Change in other current assets", "Operating", "Detail" },
+        { 6, "Change in payables", "Operating", "Detail" },
+        { 7, "Change in accrued & other current liabilities", "Operating", "Detail" },
+        { 8, "Change in pension & long-term liabilities", "Operating", "Detail" },
+        { 9, "Cash from operating activities", "Operating", "Subtotal" },
+        { 10, "Capital expenditure (derived)", "Investing", "Detail" },
+        { 11, "Change in other long-term assets", "Investing", "Detail" },
+        { 12, "Cash from investing activities", "Investing", "Subtotal" },
+        { 13, "Debt drawn / (repaid)", "Financing", "Detail" },
+        { 14, "Paid-in capital", "Financing", "Detail" },
+        { 15, "Cash from financing activities", "Financing", "Subtotal" },
+        { 16, "Unexplained retained-earnings movement", "Reconciliation", "Detail" },
+        { 17, "Net change in cash", "Total", "Total" },
+        { 18, "Cash at previous fiscal year end", "Memo", "Memo" },
+        { 19, "Cash at selected month end", "Memo", "Memo" },
+        { 20, "Check (must be 0)", "Memo", "Memo" }
+    }
+)
 ```
 
 </details>
 
 ### WC Bridge
 
-Axis for the working-capital bridge on the Cash Flow page: activity and days effect per trade balance. *Source: Power Query.*
+Axis for the working-capital bridge on the Cash Flow page: activity and days effect per trade balance. *Source: calculated (DAX).*
 
 | Column | Type | Notes |
 |---|---|---|
@@ -1382,27 +1382,27 @@ Axis for the working-capital bridge on the Cash Flow page: activity and days eff
 | Sort | int64 | hidden |
 | ItemSort | int64 | hidden |
 
-<details><summary>Power Query (group: )</summary>
+<details><summary>DAX</summary>
 
-```powerquery
-let
-    Source = #table(type table [Step = text, Item = text, Effect = text, Sort = Int64.Type, ItemSort = Int64.Type], {
-        {"Receivables: sales growth", "Receivables", "Activity", 1, 1},
-        {"Receivables: collection days", "Receivables", "Days", 2, 1},
-        {"Inventory: activity", "Inventory", "Activity", 3, 2},
-        {"Inventory: stock days", "Inventory", "Days", 4, 2},
-        {"Payables: activity", "Payables", "Activity", 5, 3},
-        {"Payables: payment days", "Payables", "Days", 6, 3}
-    })
-in
-    Source
+```dax
+DATATABLE (
+    "Step", STRING, "Item", STRING, "Effect", STRING, "Sort", INTEGER, "ItemSort", INTEGER,
+    {
+        { "Receivables: sales growth", "Receivables", "Activity", 1, 1 },
+        { "Receivables: collection days", "Receivables", "Days", 2, 1 },
+        { "Inventory: activity", "Inventory", "Activity", 3, 2 },
+        { "Inventory: stock days", "Inventory", "Days", 4, 2 },
+        { "Payables: activity", "Payables", "Activity", 5, 3 },
+        { "Payables: payment days", "Payables", "Days", 6, 3 }
+    }
+)
 ```
 
 </details>
 
 ### Forecast Method
 
-Rows of the forecast-method comparison on the Rolling Forecast page. *Source: Power Query.*
+Rows of the forecast-method comparison on the Rolling Forecast page. *Source: calculated (DAX).*
 
 | Column | Type | Notes |
 |---|---|---|
@@ -1410,19 +1410,19 @@ Rows of the forecast-method comparison on the Rolling Forecast page. *Source: Po
 | Method | string | sorted by MethodKey; Forecast method name. |
 | How | string | One-line explanation of how the method builds the remaining months. |
 
-<details><summary>Power Query (group: )</summary>
+<details><summary>DAX</summary>
 
-```powerquery
-let
-    Source = #table(type table [MethodKey = Int64.Type, Method = text, How = text], {
-        {1, "Budget only (static plan)", "The full-year budget, ignoring actuals."},
-        {2, "Actual + remaining budget", "Actual to the cut-off plus budget for the remaining months (the outlook used across the report)."},
-        {3, "Budget-phased run rate", "Actual to the cut-off plus the remaining budget scaled by year-to-date attainment (actual / budget): keeps the budget's seasonality."},
-        {4, "Prior-year seasonal", "Actual to the cut-off plus the prior year's remaining months scaled by year-to-date growth (actual / prior year): keeps last year's seasonality."},
-        {5, "Average month", "Actual to the cut-off plus the year-to-date average month for each remaining month: no seasonality."}
-    })
-in
-    Source
+```dax
+DATATABLE (
+    "MethodKey", INTEGER, "Method", STRING, "How", STRING,
+    {
+        { 1, "Budget only (static plan)", "The full-year budget, ignoring actuals." },
+        { 2, "Actual + remaining budget", "Actual to the cut-off plus budget for the remaining months (the outlook used across the report)." },
+        { 3, "Budget-phased run rate", "Actual to the cut-off plus the remaining budget scaled by year-to-date attainment (actual / budget): keeps the budget's seasonality." },
+        { 4, "Prior-year seasonal", "Actual to the cut-off plus the prior year's remaining months scaled by year-to-date growth (actual / prior year): keeps last year's seasonality." },
+        { 5, "Average month", "Actual to the cut-off plus the year-to-date average month for each remaining month: no seasonality." }
+    }
+)
 ```
 
 </details>
@@ -2140,7 +2140,7 @@ CALCULATE ( [Revenue], Comparison[Comparison] = "Growth %" )
 **Revenue vs Budget Text**  
 Card text for revenue: variance % to budget and growth % versus last year, with direction arrows.
 ```dax
-VAR v = [Revenue Var % vs Budget] VAR g = [Revenue Growth %] RETURN IF ( ISBLANK ( v ), "n.m.", IF ( ABS ( v ) > 9.99, "n.m.", FORMAT ( v, "▲ 0.0%;▼ 0.0%;0.0%" ) ) ) & " vs Bud  ·  " & IF ( ISBLANK ( g ), "n.m.", IF ( ABS ( g ) > 9.99, "n.m.", FORMAT ( g, "▲ 0.0%;▼ 0.0%;0.0%" ) ) ) & " vs PY"
+VAR v = [Revenue Var % vs Budget] VAR g = [Revenue Growth %] RETURN IF ( ISBLANK ( v ), "n.m.", IF ( ABS ( v ) > 9.99, "n.m.", FORMAT ( v, "▲ 0.0%;▼ 0.0%;0.0%" ) ) ) & " Bud  ·  " & IF ( ISBLANK ( g ), "n.m.", IF ( ABS ( g ) > 9.99, "n.m.", FORMAT ( g, "▲ 0.0%;▼ 0.0%;0.0%" ) ) ) & " PY"
 ```
 
 **Revenue Actual (in context)** · format: dynamic (DAX format-string expression)  
@@ -2261,7 +2261,7 @@ CALCULATE ( [EBITDA], Comparison[Comparison] = "Growth %" )
 **EBITDA vs Budget Text**  
 Card text for ebitda: variance % to budget and growth % versus last year, with direction arrows.
 ```dax
-VAR v = [EBITDA Var % vs Budget] VAR g = [EBITDA Growth %] RETURN IF ( ISBLANK ( v ), "n.m.", IF ( ABS ( v ) > 9.99, "n.m.", FORMAT ( v, "▲ 0.0%;▼ 0.0%;0.0%" ) ) ) & " vs Bud  ·  " & IF ( ISBLANK ( g ), "n.m.", IF ( ABS ( g ) > 9.99, "n.m.", FORMAT ( g, "▲ 0.0%;▼ 0.0%;0.0%" ) ) ) & " vs PY"
+VAR v = [EBITDA Var % vs Budget] VAR g = [EBITDA Growth %] RETURN IF ( ISBLANK ( v ), "n.m.", IF ( ABS ( v ) > 9.99, "n.m.", FORMAT ( v, "▲ 0.0%;▼ 0.0%;0.0%" ) ) ) & " Bud  ·  " & IF ( ISBLANK ( g ), "n.m.", IF ( ABS ( g ) > 9.99, "n.m.", FORMAT ( g, "▲ 0.0%;▼ 0.0%;0.0%" ) ) ) & " PY"
 ```
 
 **EBITDA Bridge Value** · format: dynamic (DAX format-string expression)  
@@ -2339,7 +2339,7 @@ CALCULATE ( [Net Income], Comparison[Comparison] = "Budget FY" )
 **Net Income vs Budget Text**  
 Card text for net income: variance % to budget and growth % versus last year, with direction arrows.
 ```dax
-VAR v = [Net Income Var % vs Budget] VAR g = [Net Income Growth %] RETURN IF ( ISBLANK ( v ), "n.m.", IF ( ABS ( v ) > 9.99, "n.m.", FORMAT ( v, "▲ 0.0%;▼ 0.0%;0.0%" ) ) ) & " vs Bud  ·  " & IF ( ISBLANK ( g ), "n.m.", IF ( ABS ( g ) > 9.99, "n.m.", FORMAT ( g, "▲ 0.0%;▼ 0.0%;0.0%" ) ) ) & " vs PY"
+VAR v = [Net Income Var % vs Budget] VAR g = [Net Income Growth %] RETURN IF ( ISBLANK ( v ), "n.m.", IF ( ABS ( v ) > 9.99, "n.m.", FORMAT ( v, "▲ 0.0%;▼ 0.0%;0.0%" ) ) ) & " Bud  ·  " & IF ( ISBLANK ( g ), "n.m.", IF ( ABS ( g ) > 9.99, "n.m.", FORMAT ( g, "▲ 0.0%;▼ 0.0%;0.0%" ) ) ) & " PY"
 ```
 
 ### 3 KPIs\Margins
@@ -4062,7 +4062,7 @@ Page subtitle of the Cash Flow page: operating cash, free cash flow and the chan
 **PT GL**  
 Page title of the ledger-detail drillthrough: line, entity and period.
 ```dax
-"Ledger detail · " & IF ( ISFILTERED ( 'Report Line' ), CONCATENATEX ( VALUES ( 'Report Line'[LineName] ), 'Report Line'[LineName], ", " ), "Net income (all P&L accounts)" ) & " · " & [Ctx Entity] & " · " & IF ( ISFILTERED ( 'Report Line' ) && SELECTEDVALUE ( 'Report Line'[Statement] ) = "Balance Sheet", "as at " & FORMAT ( [Selected Month], "mmm yyyy" ), [Ctx Period] )
+"Ledger detail · " & IF ( ISFILTERED ( 'Report Line' ), CONCATENATEX ( VALUES ( 'Report Line'[LineName] ), 'Report Line'[LineName], ", " ), "Net income" ) & " · " & [Ctx Entity] & " · " & IF ( ISFILTERED ( 'Report Line' ) && SELECTEDVALUE ( 'Report Line'[Statement] ) = "Balance Sheet", "as at " & FORMAT ( [Selected Month], "mmm yyyy" ), [Ctx Period] )
 ```
 
 **PS GL**  
