@@ -656,6 +656,8 @@ class Page:
             if k not in keep:
                 continue
             hh = 54 if mode == 'Basic' else 59   # title row + one control row (dropdown boxes are taller than tiles)
+            if len(keep) >= 7:                    # all seven slicers (Budget vs Actual): 3 px less each so the reset button fits
+                hh -= 3
             flt = [cat_filter(hexid(self.pid, k, 'f'), 'Entity', 'Has Postings', ['true'])] if k in ('s_r', 's_e') else None
             self.slicer(k, 6, y, PANEL_W - 12, hh, spec, ttl, mode=mode, single=single, horizontal=(mode == 'Basic'), sync=sync, filters=flt)
             y += hh + 1
