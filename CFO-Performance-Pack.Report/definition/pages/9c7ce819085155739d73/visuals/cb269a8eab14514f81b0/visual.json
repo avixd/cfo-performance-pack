@@ -3,11 +3,11 @@
   "name": "cb269a8eab14514f81b0",
   "position": {
     "x": 980.9,
-    "y": 276.6,
-    "z": 36000,
-    "height": 88.7,
+    "y": 318.2,
+    "z": 35000,
+    "height": 106.8,
     "width": 287.1,
-    "tabOrder": 36000
+    "tabOrder": 35000
   },
   "visual": {
     "visualType": "cardVisual",
@@ -298,7 +298,7 @@
             "calloutSize": {
               "expr": {
                 "Literal": {
-                  "Value": "55D"
+                  "Value": "46D"
                 }
               }
             }
