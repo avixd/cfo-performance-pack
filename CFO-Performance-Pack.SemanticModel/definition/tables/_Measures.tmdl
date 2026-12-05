@@ -773,7 +773,7 @@ table _Measures
 	measure 'Cash Balance (month)' =
 			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
 			CALCULATE ( [Actual], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 101 ), Account[AccountKey] ) )
-		formatString: $#,0.0,,"M";($#,0.0,,"M");-
+		formatString: $#,0;($#,0);-
 		displayFolder: 4 Balance Sheet KPIs
 		lineageTag: 43755276-93c2-56dc-ac29-dc8756a840b5
 
@@ -781,7 +781,7 @@ table _Measures
 	measure 'Working Capital (month)' =
 			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
 			CALCULATE ( [Actual], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 102 ), Account[AccountKey] ) ) + CALCULATE ( [Actual], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 103 ), Account[AccountKey] ) ) - CALCULATE ( [Actual], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 109 ), Account[AccountKey] ) )
-		formatString: $#,0.0,,"M";($#,0.0,,"M");-
+		formatString: $#,0;($#,0);-
 		displayFolder: 4 Balance Sheet KPIs
 		lineageTag: 48348524-80a0-5003-94c7-0c08f9e920ce
 
@@ -880,7 +880,7 @@ table _Measures
 			VAR lk = SELECTEDVALUE ( Metric[LineKey], 3 )
 			VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = lk )
 			RETURN CALCULATE ( [Monthly Actual (Selected FY)], TREATAS ( accts, Account[AccountKey] ) )
-		formatString: $#,0.0,,"M";($#,0.0,,"M");-
+		formatString: $#,0;($#,0);-
 		displayFolder: 5 Metric Selector
 		lineageTag: 01265a22-5445-5735-b2ed-3082c5ddd0ad
 
@@ -890,7 +890,7 @@ table _Measures
 			VAR lk = SELECTEDVALUE ( Metric[LineKey], 3 )
 			VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = lk )
 			RETURN CALCULATE ( [Monthly Budget (Selected FY)], TREATAS ( accts, Account[AccountKey] ) )
-		formatString: $#,0.0,,"M";($#,0.0,,"M");-
+		formatString: $#,0;($#,0);-
 		displayFolder: 5 Metric Selector
 		lineageTag: 55c3efbc-6d04-56a2-859a-62f591648aca
 
@@ -900,7 +900,7 @@ table _Measures
 			VAR lk = SELECTEDVALUE ( Metric[LineKey], 3 )
 			VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = lk )
 			RETURN CALCULATE ( [Monthly Outlook (Selected FY)], TREATAS ( accts, Account[AccountKey] ) )
-		formatString: $#,0.0,,"M";($#,0.0,,"M");-
+		formatString: $#,0;($#,0);-
 		displayFolder: 5 Metric Selector
 		lineageTag: 7659de5a-f85b-581a-b731-89574db84062
 
@@ -910,7 +910,7 @@ table _Measures
 			VAR lk = SELECTEDVALUE ( Metric[LineKey], 3 )
 			VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = lk )
 			RETURN CALCULATE ( [Monthly Prior Year (Selected FY)], TREATAS ( accts, Account[AccountKey] ) )
-		formatString: $#,0.0,,"M";($#,0.0,,"M");-
+		formatString: $#,0;($#,0);-
 		displayFolder: 5 Metric Selector
 		lineageTag: 72af7ad3-420b-514a-ac5f-a64694e6208d
 
@@ -920,7 +920,7 @@ table _Measures
 			VAR lk = SELECTEDVALUE ( Metric[LineKey], 3 )
 			VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = lk )
 			RETURN CALCULATE ( [Cumulative Actual (Selected FY)], TREATAS ( accts, Account[AccountKey] ) )
-		formatString: $#,0.0,,"M";($#,0.0,,"M");-
+		formatString: $#,0;($#,0);-
 		displayFolder: 5 Metric Selector
 		lineageTag: f35fa356-a3a4-522b-8e67-664504b92e00
 
@@ -930,7 +930,7 @@ table _Measures
 			VAR lk = SELECTEDVALUE ( Metric[LineKey], 3 )
 			VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = lk )
 			RETURN CALCULATE ( [Cumulative Outlook (Selected FY)], TREATAS ( accts, Account[AccountKey] ) )
-		formatString: $#,0.0,,"M";($#,0.0,,"M");-
+		formatString: $#,0;($#,0);-
 		displayFolder: 5 Metric Selector
 		lineageTag: 5285cd21-2598-5e1c-9334-4a6713ca3de8
 
@@ -940,7 +940,7 @@ table _Measures
 			VAR lk = SELECTEDVALUE ( Metric[LineKey], 3 )
 			VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = lk )
 			RETURN CALCULATE ( [Cumulative Budget (Selected FY)], TREATAS ( accts, Account[AccountKey] ) )
-		formatString: $#,0.0,,"M";($#,0.0,,"M");-
+		formatString: $#,0;($#,0);-
 		displayFolder: 5 Metric Selector
 		lineageTag: 395f0724-92c4-54bd-aba9-bbc93f6d6b46
 

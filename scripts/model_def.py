@@ -2406,8 +2406,9 @@ MEAS[:] = [m for m in MEAS if m['name'] not in {'Cash from Investing', 'Cash fro
 # ======================================================================== v19g: chart axes (4 Dec screen check)
 # A chart axis formats its ticks with ONE format string, and with a dynamic format it picked the K branch from a small point
 # (cash axis read "$20,000K"; with axis display units on top it read "$0MK"). The trend-chart measures are used only on charts,
-# so they get a static millions format: ticks read $10M / $20M and tooltips $0.9M.
-CHART_M = '$#,0.0,,"M";($#,0.0,,"M");-'
+# so they get a plain static currency format and the axis uses Auto display units: Power BI then scales the ticks itself
+# ($10M / $20M). A scaling format ($#,0.0,,"M") is not safe on an axis: Desktop rendered it as $20M once and $20,000,000M later.
+CHART_M = '$#,0;($#,0);-'
 for _m in MEAS:
     if _m['name'] in ('Cash Balance (month)', 'Working Capital (month)', 'Metric Cumulative Actual', 'Metric Cumulative Outlook', 'Metric Cumulative Budget',
                       'Metric Monthly Actual', 'Metric Monthly Outlook', 'Metric Monthly Budget', 'Metric Monthly Prior Year'):

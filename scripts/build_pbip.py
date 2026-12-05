@@ -849,11 +849,11 @@ class Page:
                         container={'padding': [{'properties': {'top': L(0), 'bottom': L(0), 'left': L(0), 'right': L(0)}}]})
 
     def axes(self, extra=None, value_axis=True, legend=True):
-        # Value-axis display units stay at None: the measures' dynamic money format already scales to K/M, and axis units on top
-        # scaled twice (ticks read "$0MM" / "$0MK").
+        # Value axes use Auto display units over a plain currency format (the trend-chart measures carry '$#,0', see v19g in
+        # model_def.py). Fixed Millions on top of the dynamic K/M format scaled twice (ticks read "$0MM" / "$0MK").
         o = {'categoryAxis': [{'properties': {'fontSize': L(8.5), 'labelColor': T('Muted')}}],
              'valueAxis': [{'properties': {'show': L(value_axis), 'fontSize': L(8), 'labelColor': T('Muted'),
-                                           'labelDisplayUnits': L(1), 'gridlineShow': L(value_axis), 'gridlineColor': solid(SERIES['grid'])}}],
+                                           'labelDisplayUnits': L(0), 'gridlineShow': L(value_axis), 'gridlineColor': solid(SERIES['grid'])}}],
              'legend': [{'properties': {'show': L(legend), 'position': L('Top'), 'fontSize': L(8), 'labelColor': T('Muted')}}]}
         o.update(extra or {})
         return o
