@@ -662,7 +662,9 @@ class Page:
         if keep or self.key == 'DD':     # the dictionary has its own slicers inside the page
             self.button('reset', 10, y + 1, PANEL_W - 20, 22, '\u21ba  Reset all filters', 'ClearAllSlicers', tooltip='Clear the slicers on this page',
                         fill=SB['Sidebar Active'], text=SB['Sidebar Text'], outline=None, round_=6)
-        self.static_text('tagline', 14, H - 21, PANEL_W - 22, 19, M.TAGLINE, 7.5, SB['Sidebar Muted'])
+            y += 24
+        if y <= H - 22:   # pages with all seven slicers (Budget vs Actual) have no room: the tagline overlapped the reset button
+            self.static_text('tagline', 14, H - 21, PANEL_W - 22, 19, M.TAGLINE, 7.5, SB['Sidebar Muted'])
         # header: title, insight subtitle, filter chips + refresh stamp; utilities top right
         self.textline('title', CX - 4, 4, 540, 32, title_measure, 16, 'Title', bold=True)
         self.textline('subtitle', CX - 4, 34, 640, 22, subtitle_measure, 8.5, 'Muted')

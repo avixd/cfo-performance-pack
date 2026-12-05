@@ -2409,7 +2409,7 @@ MEAS[:] = [m for m in MEAS if m['name'] not in {'Cash from Investing', 'Cash fro
 # (cash axis read "$20,000K"; with axis display units on top it read "$0MK"). The trend-chart measures are used only on charts,
 # so they get a plain static currency format and the axis uses Auto display units: Power BI then scales the ticks itself
 # ($10M / $20M). A scaling format ($#,0.0,,"M") is not safe on an axis: Desktop rendered it as $20M once and $20,000,000M later.
-CHART_M = '$#,0;($#,0);-'
+CHART_M = '$#,0;($#,0);$0'   # zero section '$0', not '-': the axis baseline read '--'
 for _m in MEAS:
     if _m['name'] in ('Cash Balance (month)', 'Working Capital (month)', 'Metric Cumulative Actual', 'Metric Cumulative Outlook', 'Metric Cumulative Budget',
                       'Metric Monthly Actual', 'Metric Monthly Outlook', 'Metric Monthly Budget', 'Metric Monthly Prior Year'):
