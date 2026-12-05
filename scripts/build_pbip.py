@@ -1317,16 +1317,16 @@ def page_rf():
     obj['grid'][0]['properties']['rowPadding'] = L(1)
     obj['columnWidth'] = [{'properties': {'value': L(wd)}, 'selector': {'metadata': m if '[' not in m else m.replace('[', '.').rstrip(']')}}
                           for m, wd in zip(['Entity.EntityName'] + ['_Measures.' + f for f in fields[1:]], [106, 74, 64, 64, 64, 62, 54, 68, 68, 62])]
-    p.add('table', 'tableEx', 16, 476, 846, 228, roles={'Values': list(zip(fields, heads))}, objects=obj, title='=VT RF Table', subtitle='Sub RF Table',
+    p.add('table', 'tableEx', 16, 476, 790, 228, roles={'Values': list(zip(fields, heads))}, objects=obj, title='=VT RF Table', subtitle='Sub RF Table',
           sort=[('RF Gap', 'Ascending')])
     # forecast methods backtested on the previous complete fiscal year (improvement #5): which forecast to trust
     mf = ['Forecast Method[Method]', 'FC Forecast', 'FC Gap to Target', 'FC Backtest MAPE', 'FC Backtest Bias']
     mobj = p.table_objects(mf, size=8, colours={'Forecast Method.Method': 'FC Row Font Color', '_Measures.FC Backtest MAPE': 'FC Row Font Color'})
     mobj['grid'][0]['properties']['rowPadding'] = L(2)
     mobj['columnWidth'] = [{'properties': {'value': L(wd)}, 'selector': {'metadata': md}} for md, wd in
-                           [('Forecast Method.Method', 112), ('_Measures.FC Forecast', 58), ('_Measures.FC Gap to Target', 56),
-                            ('_Measures.FC Backtest MAPE', 50), ('_Measures.FC Backtest Bias', 46)]]
-    p.add('methods', 'tableEx', 872, 476, 392, 228,
+                           [('Forecast Method.Method', 150), ('_Measures.FC Forecast', 60), ('_Measures.FC Gap to Target', 58),
+                            ('_Measures.FC Backtest MAPE', 54), ('_Measures.FC Backtest Bias', 50)]]   # wider: Bias was cut off, names truncated
+    p.add('methods', 'tableEx', 816, 476, 448, 228,
           roles={'Values': [('Forecast Method[Method]', 'Method'), ('FC Forecast', 'FY forecast'), ('FC Gap to Target', 'vs target'),
                             ('FC Backtest MAPE', 'Backtest error'), ('FC Backtest Bias', 'Bias')]},
           objects=mobj, title='=VT FC Methods', subtitle='Sub FC Methods', sort=[('Forecast Method[Method]', 'Ascending')])
