@@ -1059,13 +1059,14 @@ def page_balance():
     # cash bridge: green = source of cash, red = use of cash; the total is the change in cash since the year end
     wf = p.axes({'sentimentColors': [{'properties': {'increaseFill': T('Good'), 'decreaseFill': T('Bad'), 'totalFill': solid(SERIES['total'])}}],
                  'labels': [{'properties': {'show': L(True), 'labelDisplayUnits': L(1), 'fontSize': L(8.5), 'color': T('Text')}}]}, value_axis=False, legend=False)
-    p.add('cash_bridge', 'waterfallChart', 626, 312, 638, 174, roles={'Category': ['Cash Bridge[Step]'], 'Y': [('Cash Bridge Value', 'Cash effect')]},
+    p.add('cash_bridge', 'waterfallChart', 626, 312, 638, 204,   # 174 was too short: Desktop dropped the step labels
+          roles={'Category': ['Cash Bridge[Step]'], 'Y': [('Cash Bridge Value', 'Cash effect')]},
           objects=wf, title='=VT Cash Bridge', subtitle='Sub Cash Bridge', sort=[('Cash Bridge[Step]', 'Ascending')])
     obj = p.axes({'dataPoint': [{'properties': {'fill': solid(SERIES['actual'])}, 'selector': {'metadata': '_Measures.Cash Balance (month)'}},
                                 {'properties': {'fill': solid(SERIES['outlook'])}, 'selector': {'metadata': '_Measures.Working Capital (month)'}}],
                   'lineStyles': [{'properties': {'lineChartType': L('straight'), 'strokeWidth': L(2)}}]})
     obj['categoryAxis'][0]['properties']['axisType'] = L('Scalar')
-    p.add('cash', 'lineChart', 626, 494, 638, 210,
+    p.add('cash', 'lineChart', 626, 524, 638, 180,
           roles={'Category': ['Date[Month]'], 'Y': [('Cash Balance (month)', 'Cash'), ('Working Capital (month)', 'Trade working capital')]},
           objects=obj, title='=VT Cash', subtitle='Sub Cash Trend', sort=[('Date[Month]', 'Ascending')],
           filters=[cat_filter(hexid(p.pid, 'cash', 'f'), 'Date', 'IsClosed', ['true'])])
@@ -1254,7 +1255,9 @@ def page_isx():
     cw = (470 - 2 * 10) / 3
     for i, (n, lab) in enumerate(cards):
         p.kpi_full(f'c{i}', 16 + (i % 3) * (cw + 10), 144 + (i // 3) * 124, cw, 120, n, lab.replace(' ($)', ''), None,
-                   sub=f'IS {n} Card Chg', sub_colour=f'IS {n} PY Color', prog_text=f'IS {n} Card PY', target=False)
+                   sub=f'IS {n} Card Chg', sub_colour=f'IS {n} PY Color', target=False)
+        # one reference line only: on these narrow cards a second line (prior-year value) squeezed and clipped the value;
+        # the prior year is in the matrix beside them.
     # rule-based summary for the focus line
     sx, sy, sw, sh = X(16), Y(398), 470 * SX, 126 * SY
     p.add('sum_bg', 'textbox', sx, sy, sw, sh, content=False, header=False, title='=VT Focus Summary',

@@ -882,9 +882,10 @@ redefine('Cash Change Text', 'VAR c = [Cash] - ' + CASH_PYE + ' RETURN ' + money
 
 # pass / fail text for integrity checks (data-quality tiles and the balance check)
 def check(name, measure, ok_text, fail_text):
-    add(f'{name} Check Text', f'IF ( [{measure}] = 0, "✓ {ok_text}", "✗ {fail_text}" )', '9 Data Quality', None, f'Pass/fail label for [{measure}]: it must be 0.')
-    tone(f'{name} Check Color', f'[{measure}] = 0', f'Green when [{measure}] is 0 (check passed).')
-check('Balance', 'DQ Balance Sheet Difference', 'assets = liabilities + equity', 'out of balance')
+    # ABS < 0.5, not = 0: summed currency amounts leave floating-point dust (balance difference 3.7E-09 showed "0 ✗ out of balance")
+    add(f'{name} Check Text', f'IF ( ABS ( [{measure}] ) < 0.5, "✓ {ok_text}", "✗ {fail_text}" )', '9 Data Quality', None, f'Pass/fail label for [{measure}]: it must round to 0.')
+    tone(f'{name} Check Color', f'ABS ( [{measure}] ) < 0.5', f'Green when [{measure}] rounds to 0 (check passed).')
+check('Balance', 'DQ Balance Sheet Difference', 'balances', 'out of balance')   # short: the KPI tile clipped the longer text
 check('FX', 'DQ Rows Missing FX Rate', 'every row has a rate', 'rows without a rate')
 check('Chart', 'DQ Accounts Missing From Chart', 'all accounts known', 'unknown accounts')
 add('DQ Detected Text', '"✓ detected and treated in Power Query"', '9 Data Quality', None, 'Static label under the injected-issue counts.')
@@ -2414,3 +2415,6 @@ for _m in MEAS:
                       'Metric Monthly Actual', 'Metric Monthly Outlook', 'Metric Monthly Budget', 'Metric Monthly Prior Year'):
         _m['fmt'] = CHART_M
         _m.pop('dyn', None)
+
+# v19h: H2 cards keep one reference line (the PY value line clipped the card value), so their PY-line measures go.
+MEAS[:] = [m for m in MEAS if not (m['name'].startswith('IS ') and m['name'].endswith((' Card PY', ' PY Text')))]

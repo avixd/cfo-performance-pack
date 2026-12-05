@@ -393,34 +393,6 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "IS EBITDA Card PY"
-                }
-              }
-            }
-          },
-          "selector": {
-            "data": [
-              {
-                "dataViewWildcard": {
-                  "matchingOption": 0
-                }
-              }
-            ],
-            "metadata": "_Measures.EBITDA",
-            "id": "field-2fbfba69-474a-5e7f-ae72-35b4f645d567",
-            "order": 1
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "_Measures"
-                    }
-                  },
                   "Property": "IS EBIT Card Chg"
                 }
               }
@@ -449,34 +421,6 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "IS EBIT Card PY"
-                }
-              }
-            }
-          },
-          "selector": {
-            "data": [
-              {
-                "dataViewWildcard": {
-                  "matchingOption": 0
-                }
-              }
-            ],
-            "metadata": "_Measures.EBIT",
-            "id": "field-f7fd3e74-9ad5-5b7a-a05c-a515d19b2a39",
-            "order": 1
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "_Measures"
-                    }
-                  },
                   "Property": "IS Net Income Card Chg"
                 }
               }
@@ -493,34 +437,6 @@
             "metadata": "_Measures.Net Income",
             "id": "field-62cb7c3a-402a-5074-80bc-2b465314cfcb",
             "order": 0
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "_Measures"
-                    }
-                  },
-                  "Property": "IS Net Income Card PY"
-                }
-              }
-            }
-          },
-          "selector": {
-            "data": [
-              {
-                "dataViewWildcard": {
-                  "matchingOption": 0
-                }
-              }
-            ],
-            "metadata": "_Measures.Net Income",
-            "id": "field-117d609e-a0a6-5202-99ac-14a6cdbdf5f3",
-            "order": 1
           }
         }
       ],
@@ -589,44 +505,6 @@
                           "Entity": "_Measures"
                         }
                       },
-                      "Property": "Col Muted"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "_Measures.EBITDA",
-            "id": "field-2fbfba69-474a-5e7f-ae72-35b4f645d567"
-          }
-        },
-        {
-          "properties": {
-            "valueFontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "7D"
-                }
-              }
-            },
-            "valueDisplayUnits": {
-              "expr": {
-                "Literal": {
-                  "Value": "1D"
-                }
-              }
-            },
-            "valueFontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
                       "Property": "IS EBIT PY Color"
                     }
                   }
@@ -665,44 +543,6 @@
                           "Entity": "_Measures"
                         }
                       },
-                      "Property": "Col Muted"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "_Measures.EBIT",
-            "id": "field-f7fd3e74-9ad5-5b7a-a05c-a515d19b2a39"
-          }
-        },
-        {
-          "properties": {
-            "valueFontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "7D"
-                }
-              }
-            },
-            "valueDisplayUnits": {
-              "expr": {
-                "Literal": {
-                  "Value": "1D"
-                }
-              }
-            },
-            "valueFontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
                       "Property": "IS Net Income PY Color"
                     }
                   }
@@ -713,44 +553,6 @@
           "selector": {
             "metadata": "_Measures.Net Income",
             "id": "field-62cb7c3a-402a-5074-80bc-2b465314cfcb"
-          }
-        },
-        {
-          "properties": {
-            "valueFontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "7D"
-                }
-              }
-            },
-            "valueDisplayUnits": {
-              "expr": {
-                "Literal": {
-                  "Value": "1D"
-                }
-              }
-            },
-            "valueFontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
-                      "Property": "Col Muted"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "_Measures.Net Income",
-            "id": "field-117d609e-a0a6-5202-99ac-14a6cdbdf5f3"
           }
         }
       ],

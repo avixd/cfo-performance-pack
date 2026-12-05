@@ -2270,39 +2270,39 @@ table _Measures
 		displayFolder: 8 Formatting
 		lineageTag: 3077e09f-24f5-5af1-a02d-5d491f159b15
 
-	/// Pass/fail label for [DQ Balance Sheet Difference]: it must be 0.
-	measure 'Balance Check Text' = IF ( [DQ Balance Sheet Difference] = 0, "✓ assets = liabilities + equity", "✗ out of balance" )
+	/// Pass/fail label for [DQ Balance Sheet Difference]: it must round to 0.
+	measure 'Balance Check Text' = IF ( ABS ( [DQ Balance Sheet Difference] ) < 0.5, "✓ balances", "✗ out of balance" )
 		displayFolder: 9 Data Quality
 		lineageTag: 739b8421-7887-5e51-adf1-d961ed815c56
 
-	/// Green when [DQ Balance Sheet Difference] is 0 (check passed).
+	/// Green when [DQ Balance Sheet Difference] rounds to 0 (check passed).
 	measure 'Balance Check Color' =
 			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR g = [DQ Balance Sheet Difference] = 0 RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+			VAR g = ABS ( [DQ Balance Sheet Difference] ) < 0.5 RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 		displayFolder: 8 Formatting
 		lineageTag: 57655d02-c119-5325-8e5e-1f32cc56ddc8
 
-	/// Pass/fail label for [DQ Rows Missing FX Rate]: it must be 0.
-	measure 'FX Check Text' = IF ( [DQ Rows Missing FX Rate] = 0, "✓ every row has a rate", "✗ rows without a rate" )
+	/// Pass/fail label for [DQ Rows Missing FX Rate]: it must round to 0.
+	measure 'FX Check Text' = IF ( ABS ( [DQ Rows Missing FX Rate] ) < 0.5, "✓ every row has a rate", "✗ rows without a rate" )
 		displayFolder: 9 Data Quality
 		lineageTag: d569381e-c34c-5fcd-aa55-599ea6ca4195
 
-	/// Green when [DQ Rows Missing FX Rate] is 0 (check passed).
+	/// Green when [DQ Rows Missing FX Rate] rounds to 0 (check passed).
 	measure 'FX Check Color' =
 			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR g = [DQ Rows Missing FX Rate] = 0 RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+			VAR g = ABS ( [DQ Rows Missing FX Rate] ) < 0.5 RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 		displayFolder: 8 Formatting
 		lineageTag: e83a1408-d85f-58c0-bd03-bd5d0b5467e2
 
-	/// Pass/fail label for [DQ Accounts Missing From Chart]: it must be 0.
-	measure 'Chart Check Text' = IF ( [DQ Accounts Missing From Chart] = 0, "✓ all accounts known", "✗ unknown accounts" )
+	/// Pass/fail label for [DQ Accounts Missing From Chart]: it must round to 0.
+	measure 'Chart Check Text' = IF ( ABS ( [DQ Accounts Missing From Chart] ) < 0.5, "✓ all accounts known", "✗ unknown accounts" )
 		displayFolder: 9 Data Quality
 		lineageTag: 74693011-9736-5761-adbf-0057253b35e0
 
-	/// Green when [DQ Accounts Missing From Chart] is 0 (check passed).
+	/// Green when [DQ Accounts Missing From Chart] rounds to 0 (check passed).
 	measure 'Chart Check Color' =
 			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR g = [DQ Accounts Missing From Chart] = 0 RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+			VAR g = ABS ( [DQ Accounts Missing From Chart] ) < 0.5 RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 		displayFolder: 8 Formatting
 		lineageTag: b5a9368e-8ee3-5114-a3d0-056ef5b74ccf
 
@@ -2626,13 +2626,6 @@ table _Measures
 		displayFolder: 13 Statement Explorer
 		lineageTag: 4e8a5d79-a904-5d61-addb-a59ccc30be41
 
-	/// Card row: Revenue for the same period last year.
-	measure 'IS Revenue PY Text' =
-			// Money-text pattern: each ( VAR _x = ... ) block returns an amount as text: $ with one decimal in millions, whole thousands below 1M.
-			"PY   " & ( VAR _x = [Revenue PY] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) )
-		displayFolder: 13 Statement Explorer
-		lineageTag: 01c23716-362d-5bd0-a04c-a1ec18023c8e
-
 	/// Card row: Revenue change versus last year, as an amount.
 	measure 'IS Revenue Chg Text' =
 			// Money-text pattern: each ( VAR _x = ... ) block returns an amount as text: $ with one decimal in millions, whole thousands below 1M.
@@ -2651,13 +2644,6 @@ table _Measures
 			VAR g = IF ( NOT ISBLANK ( [Revenue PY] ), [Revenue] >= [Revenue PY] ) RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 		displayFolder: 8 Formatting
 		lineageTag: 6ce300ad-fd70-5d1d-b80f-a78d076cc39b
-
-	/// Card row: COGS for the same period last year.
-	measure 'IS Cost of Sales PY Text' =
-			// Money-text pattern: each ( VAR _x = ... ) block returns an amount as text: $ with one decimal in millions, whole thousands below 1M.
-			"PY   " & ( VAR _x = [Cost of Sales PY] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) )
-		displayFolder: 13 Statement Explorer
-		lineageTag: 35cc76b7-e7a0-5726-a07d-bf90cddf1473
 
 	/// Card row: COGS change versus last year, as an amount.
 	measure 'IS Cost of Sales Chg Text' =
@@ -2678,13 +2664,6 @@ table _Measures
 		displayFolder: 8 Formatting
 		lineageTag: c5f8cb64-3c84-58dc-b8f3-aa0574eb6400
 
-	/// Card row: Gross Profit for the same period last year.
-	measure 'IS Gross Profit PY Text' =
-			// Money-text pattern: each ( VAR _x = ... ) block returns an amount as text: $ with one decimal in millions, whole thousands below 1M.
-			"PY   " & ( VAR _x = [Gross Profit PY] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) )
-		displayFolder: 13 Statement Explorer
-		lineageTag: c9f6b12a-c4bb-5689-b3d5-ee5270bba8d0
-
 	/// Card row: Gross Profit change versus last year, as an amount.
 	measure 'IS Gross Profit Chg Text' =
 			// Money-text pattern: each ( VAR _x = ... ) block returns an amount as text: $ with one decimal in millions, whole thousands below 1M.
@@ -2703,13 +2682,6 @@ table _Measures
 			VAR g = IF ( NOT ISBLANK ( [Gross Profit PY] ), [Gross Profit] >= [Gross Profit PY] ) RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 		displayFolder: 8 Formatting
 		lineageTag: a0e45b89-bc35-5f01-9acf-dd483ae82e30
-
-	/// Card row: EBITDA for the same period last year.
-	measure 'IS EBITDA PY Text' =
-			// Money-text pattern: each ( VAR _x = ... ) block returns an amount as text: $ with one decimal in millions, whole thousands below 1M.
-			"PY   " & ( VAR _x = [EBITDA PY] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) )
-		displayFolder: 13 Statement Explorer
-		lineageTag: 43c5370e-17dc-5150-8384-9058b7130fb4
 
 	/// Card row: EBITDA change versus last year, as an amount.
 	measure 'IS EBITDA Chg Text' =
@@ -2730,13 +2702,6 @@ table _Measures
 		displayFolder: 8 Formatting
 		lineageTag: 3fc96b9d-1b45-59e5-9541-cd2af124bbe5
 
-	/// Card row: EBIT for the same period last year.
-	measure 'IS EBIT PY Text' =
-			// Money-text pattern: each ( VAR _x = ... ) block returns an amount as text: $ with one decimal in millions, whole thousands below 1M.
-			"PY   " & ( VAR _x = [EBIT PY] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) )
-		displayFolder: 13 Statement Explorer
-		lineageTag: 51889771-1f59-5f29-bd44-3b4e368930e6
-
 	/// Card row: EBIT change versus last year, as an amount.
 	measure 'IS EBIT Chg Text' =
 			// Money-text pattern: each ( VAR _x = ... ) block returns an amount as text: $ with one decimal in millions, whole thousands below 1M.
@@ -2755,13 +2720,6 @@ table _Measures
 			VAR g = IF ( NOT ISBLANK ( [EBIT PY] ), [EBIT] >= [EBIT PY] ) RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 		displayFolder: 8 Formatting
 		lineageTag: a27f3c27-b6a6-526a-9f16-f46f77ac4570
-
-	/// Card row: Net Profit for the same period last year.
-	measure 'IS Net Income PY Text' =
-			// Money-text pattern: each ( VAR _x = ... ) block returns an amount as text: $ with one decimal in millions, whole thousands below 1M.
-			"PY   " & ( VAR _x = [Net Income PY] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) )
-		displayFolder: 13 Statement Explorer
-		lineageTag: c711f8ab-161d-5448-ac60-b706a20899de
 
 	/// Card row: Net Profit change versus last year, as an amount.
 	measure 'IS Net Income Chg Text' =
@@ -3451,60 +3409,30 @@ table _Measures
 		displayFolder: 11 KPI Cards
 		lineageTag: 4ea3ca90-476f-5766-8434-d9bc79f0953f
 
-	/// H2 card line 2: Revenue in the same period last year.
-	measure 'IS Revenue Card PY' = SUBSTITUTE ( [IS Revenue PY Text], "PY   ", "Prior year " )
-		displayFolder: 11 KPI Cards
-		lineageTag: 4ecbe03e-95c7-5860-bbd5-4f273b054153
-
 	/// H2 card line 1: % and $ change of Cost of Sales vs the same period last year (kept short so it fits one line on the narrow card).
 	measure 'IS Cost of Sales Card Chg' = VAR p = [IS Cost of Sales Pct Text] VAR c = [IS Cost of Sales Chg Text] RETURN IF ( ISBLANK ( [Cost of Sales PY] ), "No prior year", SUBSTITUTE ( p, "% Change   ", "" ) & "  ·  " & SUBSTITUTE ( c, "Change ($)   ", "" ) )
 		displayFolder: 11 KPI Cards
 		lineageTag: b8704130-cda0-5a99-a5bf-6b211c6e0c68
-
-	/// H2 card line 2: Cost of Sales in the same period last year.
-	measure 'IS Cost of Sales Card PY' = SUBSTITUTE ( [IS Cost of Sales PY Text], "PY   ", "Prior year " )
-		displayFolder: 11 KPI Cards
-		lineageTag: fce85de1-acea-54c5-9c1c-63c31f0a8e06
 
 	/// H2 card line 1: % and $ change of Gross Profit vs the same period last year (kept short so it fits one line on the narrow card).
 	measure 'IS Gross Profit Card Chg' = VAR p = [IS Gross Profit Pct Text] VAR c = [IS Gross Profit Chg Text] RETURN IF ( ISBLANK ( [Gross Profit PY] ), "No prior year", SUBSTITUTE ( p, "% Change   ", "" ) & "  ·  " & SUBSTITUTE ( c, "Change ($)   ", "" ) )
 		displayFolder: 11 KPI Cards
 		lineageTag: 341439ea-2070-5ffc-b07f-65190f385717
 
-	/// H2 card line 2: Gross Profit in the same period last year.
-	measure 'IS Gross Profit Card PY' = SUBSTITUTE ( [IS Gross Profit PY Text], "PY   ", "Prior year " )
-		displayFolder: 11 KPI Cards
-		lineageTag: e8df9d8f-2c3b-5842-99ff-57e524978fb8
-
 	/// H2 card line 1: % and $ change of EBITDA vs the same period last year (kept short so it fits one line on the narrow card).
 	measure 'IS EBITDA Card Chg' = VAR p = [IS EBITDA Pct Text] VAR c = [IS EBITDA Chg Text] RETURN IF ( ISBLANK ( [EBITDA PY] ), "No prior year", SUBSTITUTE ( p, "% Change   ", "" ) & "  ·  " & SUBSTITUTE ( c, "Change ($)   ", "" ) )
 		displayFolder: 11 KPI Cards
 		lineageTag: 15abfdbc-2e6f-508a-a72a-0ca79e7d1cb4
-
-	/// H2 card line 2: EBITDA in the same period last year.
-	measure 'IS EBITDA Card PY' = SUBSTITUTE ( [IS EBITDA PY Text], "PY   ", "Prior year " )
-		displayFolder: 11 KPI Cards
-		lineageTag: b18ec51b-e4d4-5e82-abde-8c4ae2c93ac5
 
 	/// H2 card line 1: % and $ change of EBIT vs the same period last year (kept short so it fits one line on the narrow card).
 	measure 'IS EBIT Card Chg' = VAR p = [IS EBIT Pct Text] VAR c = [IS EBIT Chg Text] RETURN IF ( ISBLANK ( [EBIT PY] ), "No prior year", SUBSTITUTE ( p, "% Change   ", "" ) & "  ·  " & SUBSTITUTE ( c, "Change ($)   ", "" ) )
 		displayFolder: 11 KPI Cards
 		lineageTag: 90bb9162-8379-5ced-a68d-45ccfde58278
 
-	/// H2 card line 2: EBIT in the same period last year.
-	measure 'IS EBIT Card PY' = SUBSTITUTE ( [IS EBIT PY Text], "PY   ", "Prior year " )
-		displayFolder: 11 KPI Cards
-		lineageTag: da58e130-947e-5483-81ea-b3b712b4639c
-
 	/// H2 card line 1: % and $ change of Net Income vs the same period last year (kept short so it fits one line on the narrow card).
 	measure 'IS Net Income Card Chg' = VAR p = [IS Net Income Pct Text] VAR c = [IS Net Income Chg Text] RETURN IF ( ISBLANK ( [Net Income PY] ), "No prior year", SUBSTITUTE ( p, "% Change   ", "" ) & "  ·  " & SUBSTITUTE ( c, "Change ($)   ", "" ) )
 		displayFolder: 11 KPI Cards
 		lineageTag: ba3cb061-95b2-5ef8-b76b-7d7553434850
-
-	/// H2 card line 2: Net Income in the same period last year.
-	measure 'IS Net Income Card PY' = SUBSTITUTE ( [IS Net Income PY Text], "PY   ", "Prior year " )
-		displayFolder: 11 KPI Cards
-		lineageTag: 30494bbe-9868-5484-ba8b-6b5625df50ac
 
 	/// Ledger scenario that [Actual] reads: Budget under the Budget and Budget FY comparisons, otherwise Actual.
 	measure 'Scenario Code' = IF ( SELECTEDVALUE ( Comparison[Comparison] ) IN { "Budget", "Budget FY" }, "Budget", "Actual" )
