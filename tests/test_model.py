@@ -125,6 +125,14 @@ for _f in glob.glob(os.path.join(SM, '**', '*.tmdl'), recursive=True):
         for _rid in json.loads(_rules)['RuleIDs']:
             check(f'`{_rid}`' in _bpa_doc, f'{os.path.basename(_f)}: analyzer rule {_rid} is ignored but not documented in .github/bpa/README.md')
 
+# 13 Power Query: every step except the last ends with a comma (a missing one only fails when Desktop loads the model)
+for _f in glob.glob(os.path.join(SM, '**', '*.tmdl'), recursive=True):
+    for _blk in re.findall(r'\n\t+let\n(.*?)\n\t+in\n', open(_f, encoding='utf-8').read(), re.S):
+        _lines = [l for l in _blk.split('\n') if l.strip() and not l.strip().startswith('//')]
+        for _a, _b in zip(_lines, _lines[1:]):
+            if re.match(r'\t+    [A-Za-z#]\w* = ', _b) and not _a.rstrip().endswith(','):
+                check(False, f'{os.path.basename(_f)}: Power Query step before "{_b.strip()[:40]}" has no trailing comma')
+
 # 11 accessibility: every visual except decorative shapes (empty text boxes) has alt text for screen readers
 _noalt = []
 for _f in _glob.glob(os.path.join(ROOT, 'CFO-Performance-Pack.Report', 'definition', 'pages', '*', 'visuals', '*', 'visual.json')):

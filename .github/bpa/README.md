@@ -39,3 +39,4 @@ A rule is exempted only where applying it would break the report or contradict a
 | `GL[CurrencyCode]` | `REMOVE_REDUNDANT_COLUMNS_IN_RELATED_TABLES` | Not redundant: elimination rows keep the seller's currency, unlike `Entity[CurrencyCode]` of the eliminations entity. |
 | `DQ Injection Log[Month]` | `MONTH_(AS_A_STRING)_MUST_BE_SORTED` | Holds ISO months and ranges such as `2026-04+`, which sort correctly as text. |
 | `Date[Month]` | `MONTHCOLUMN_FORMATSTRING` | Axes use the short `mmm yyyy` (Apr 2026) rather than the rule's `MMMM yyyy`. |
+| `Entity[EntityKey]`, `Entity[ParentEntityKey]` | `ISAVAILABLEINMDX_FALSE_NONATTRIBUTE_COLUMNS` | `PATH()` builds the entity hierarchy (effective ownership, region, row-level security) and needs the attribute hierarchy of both columns; turning it off breaks those columns. Found in the Desktop regression test. |
