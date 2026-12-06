@@ -723,7 +723,7 @@ Monthly fiscal calendar (April-March, named by the year it ends). Spans every fi
 
 | Column | Type | Notes |
 |---|---|---|
-| Month | inferred (DAX) | First day of the month; key of the calendar. |
+| Month | dateTime | First day of the month; key of the calendar. |
 | Year | inferred (DAX) | Calendar year. |
 | Fiscal Year Number | inferred (DAX) | hidden; Fiscal year as a number (the year in which it ends). |
 | Fiscal Year | inferred (DAX) | sorted by Fiscal Year Number; Fiscal year label, e.g. FY2027. |
