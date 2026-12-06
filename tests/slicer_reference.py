@@ -12,6 +12,7 @@ Only the report-line definition (which accounts make up Net revenue, Gross profi
 the accounting policy being tested, not the calculation.
 """
 import json, os, sys
+from decimal import Decimal, ROUND_HALF_EVEN
 import pandas as pd
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -86,13 +87,18 @@ fx = pd.read_csv(os.path.join(DATA, 'fx', 'FX_Rates.csv'), parse_dates=['Month']
 obs = fx.dropna(subset=['AvgRate'])
 fx['EndRate'] = fx['EndRate'].fillna(fx['AvgRate'])
 months = pd.date_range(obs['Month'].min(), pd.Timestamp(fy(obs['Month'].max()), 3, 1), freq='MS')
+def round4(x):
+    # Round as a decimal, not as a float: 1.34875 is stored as 1.3487499... and float rounding would give 1.3487, not 1.3488.
+    return float(Decimal(repr(x)).quantize(Decimal('0.0001'), ROUND_HALF_EVEN))
+
+
 rates = {}
 for c, g in fx.groupby('CurrencyCode'):
     g = g.set_index('Month').reindex(months).ffill()              # months after the last published rate carry it forward
     fyavg = obs[obs['CurrencyCode'] == c].assign(F=lambda t: t['Month'].map(fy)).groupby('F')['AvgRate'].mean()
     bud = pd.Series([fyavg.get(fy(m) - 1) for m in months], index=months).ffill().fillna(g['AvgRate'])
     # The model stores rates as fixed decimal (4 places), so the budget rate (an average) is rounded the same way.
-    rates[c] = pd.DataFrame({'Avg': g['AvgRate'], 'End': g['EndRate'], 'Budget': bud.round(4)})
+    rates[c] = pd.DataFrame({'Avg': g['AvgRate'], 'End': g['EndRate'], 'Budget': bud.map(round4)})
 def rate(c, m, kind):
     return rates[c].at[m, kind]
 gl['RateType'] = ['End' if s == 'Balance Sheet' else ('Budget' if sc == 'Budget' else 'Avg') for s, sc in zip(gl['Statement'], gl['Scenario'])]
