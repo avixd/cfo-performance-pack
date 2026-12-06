@@ -104,7 +104,7 @@ let
     Src = fnReadCsv("reference", "Account.csv"),
     Typed = Table.TransformColumnTypes(Src, {{"AccountKey", Int64.Type}, {"ParentAccountKey", Int64.Type}, {"AccountCode", type text}, {"AccountName", type text}, {"AccountType", type text}, {"UnaryOperator", type text}, {"Statement", type text}}, "en-US"),
     // Consolidation: suspense account for intercompany receivables and payables that do not agree.
-    WithSuspense = Table.InsertRows(Typed, Table.RowCount(Typed), {[AccountKey = 1999, ParentAccountKey = 27, AccountCode = "2399", AccountName = "Intercompany Difference (suspense)", AccountType = "Liabilities", UnaryOperator = "+", Statement = "Balance Sheet"]})
+    WithSuspense = Table.InsertRows(Typed, Table.RowCount(Typed), {[AccountKey = 1999, ParentAccountKey = 27, AccountCode = "2399", AccountName = "Intercompany Difference (suspense)", AccountType = "Liabilities", UnaryOperator = "+", Statement = "Balance Sheet"]}),
     // Parent key and unary operator are not used by the model or the report.
     Out = Table.RemoveColumns(WithSuspense, {"ParentAccountKey", "UnaryOperator"})
 in
@@ -167,7 +167,7 @@ let
     Named = Table.AddColumn(Typed, "__n", each if [ParentDepartmentKey] = null then [DepartmentName] else "Department " & Text.PadStart(Text.From([DepartmentKey]), 2, "0"), type text),
     Swapped = Table.ReorderColumns(Table.RenameColumns(Table.RemoveColumns(Named, {"DepartmentName"}), {{"__n", "DepartmentName"}}), Table.ColumnNames(Typed)),
     Masked = if MaskData then Swapped else Typed,
-    WithUnassigned = Table.Combine({Masked, #table(type table [DepartmentKey = Int64.Type, ParentDepartmentKey = Int64.Type, DepartmentName = text], {{0, 1, "Unassigned"}})})
+    WithUnassigned = Table.Combine({Masked, #table(type table [DepartmentKey = Int64.Type, ParentDepartmentKey = Int64.Type, DepartmentName = text], {{0, 1, "Unassigned"}})}),
     // The parent key is only needed above (masked names); the model does not use it.
     Out = Table.RemoveColumns(WithUnassigned, {"ParentDepartmentKey"})
 in
