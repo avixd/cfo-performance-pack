@@ -91,12 +91,14 @@ for c, g in fx.groupby('CurrencyCode'):
     g = g.set_index('Month').reindex(months).ffill()              # months after the last published rate carry it forward
     fyavg = obs[obs['CurrencyCode'] == c].assign(F=lambda t: t['Month'].map(fy)).groupby('F')['AvgRate'].mean()
     bud = pd.Series([fyavg.get(fy(m) - 1) for m in months], index=months).ffill().fillna(g['AvgRate'])
-    rates[c] = pd.DataFrame({'Avg': g['AvgRate'], 'End': g['EndRate'], 'Budget': bud})
+    # The model stores rates as fixed decimal (4 places), so the budget rate (an average) is rounded the same way.
+    rates[c] = pd.DataFrame({'Avg': g['AvgRate'], 'End': g['EndRate'], 'Budget': bud.round(4)})
 def rate(c, m, kind):
     return rates[c].at[m, kind]
 gl['RateType'] = ['End' if s == 'Balance Sheet' else ('Budget' if sc == 'Budget' else 'Avg') for s, sc in zip(gl['Statement'], gl['Scenario'])]
-gl['CAD'] = [a * rate(c, m, k) * s for a, c, m, k, s in zip(gl['AmountLC'], gl['CurrencyCode'], gl['Month'], gl['RateType'], gl['Sign'])]
-gl['USD'] = [v / rate('USD', m, k) for v, m, k in zip(gl['CAD'], gl['Month'], gl['RateType'])]
+# Translated amounts are fixed decimal in the model too: each row is stored to 4 decimal places.
+gl['CAD'] = [round(a * rate(c, m, k) * s, 4) for a, c, m, k, s in zip(gl['AmountLC'], gl['CurrencyCode'], gl['Month'], gl['RateType'], gl['Sign'])]
+gl['USD'] = [round(v / rate('USD', m, k), 4) for v, m, k in zip(gl['CAD'], gl['Month'], gl['RateType'])]
 
 AS_OF = gl.loc[gl['Scenario'] == 'Actual', 'Month'].max()
 LINE_ACCTS = {k: set(a) for k, _, _, a in report_lines(Model())}   # includes suspense 1999 under intercompany payables

@@ -110,6 +110,7 @@ table GL
 	/// Amount in CAD with the reporting sign applied (costs negative). Base of [Amount].
 	column 'Amount CAD' = GL[AmountLC] * GL[Rate to CAD] * RELATED ( Account[Sign] )
 		isAvailableInMdx: false
+		dataType: decimal
 		isHidden
 		formatString: #,0
 		lineageTag: aeef14f8-b7d5-5c27-aa95-c74b39da5dd8
@@ -118,6 +119,7 @@ table GL
 	/// Amount in USD: the CAD amount divided by the USD rate.
 	column 'Amount USD' = DIVIDE ( GL[Amount CAD], GL[Rate USD to CAD] )
 		isAvailableInMdx: false
+		dataType: decimal
 		isHidden
 		formatString: #,0
 		lineageTag: f5e559a8-bd4b-57a4-8042-87b6ed6e43ac
@@ -128,6 +130,7 @@ table GL
 			VAR k = GL[CurrencyCode] & "|" & FORMAT ( GL[Month], "yyyy-MM" )
 			RETURN GL[AmountLC] * LOOKUPVALUE ( FX[BudgetRate], FX[FXKey], k ) * RELATED ( Account[Sign] )
 		isAvailableInMdx: false
+		dataType: decimal
 		isHidden
 		formatString: #,0
 		lineageTag: 8775e706-4216-5db8-ad76-0799e6c7f40b
@@ -138,6 +141,7 @@ table GL
 			VAR k = "USD|" & FORMAT ( GL[Month], "yyyy-MM" )
 			RETURN DIVIDE ( GL[Amount CAD (budget rate)], LOOKUPVALUE ( FX[BudgetRate], FX[FXKey], k ) )
 		isAvailableInMdx: false
+		dataType: decimal
 		isHidden
 		formatString: #,0
 		lineageTag: 396d31e5-abb2-5590-a92c-77455f7c8a4a
