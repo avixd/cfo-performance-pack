@@ -16,6 +16,24 @@ jobs:
       - name: Static model and report checks; generated files in sync with the scripts
         run: python tests/test_model.py
 
+  best-practice-analyzer:
+    # Microsoft's Best Practice Analyzer rules (pinned copy in .github/bpa) run by Tabular Editor 2 (free, MIT) against the TMDL.
+    # Offline: no workspace and no credentials. Error-level rules fail the build; warnings are annotated. Free on public repositories.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Download Tabular Editor 2.29.0 (pinned version, SHA-256 checked)
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/TabularEditor/TabularEditor/releases/download/2.29.0/TabularEditor.Portable.zip -OutFile te.zip
+          if ((Get-FileHash te.zip -Algorithm SHA256).Hash -ne 'C0D3A7ABDA4572BAAF3AEEDF9CB342CE7AD4D9840E6438D6B13DF02267D308A4') { throw 'Tabular Editor download does not match the pinned SHA-256' }
+          Expand-Archive te.zip -DestinationPath te
+      - name: Best Practice Analyzer (error-level rules fail the build)
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath te\TabularEditor.exe -Wait -NoNewWindow -PassThru -ArgumentList '"CFO-Performance-Pack.SemanticModel\definition" -A ".github\bpa\BPARules.json" -G'
+          exit $p.ExitCode
+
   replicate-data:
     # Proves the committed data is fictitious and reproducible: rebuild data/ from Microsoft's public AdventureWorksDW sample
     # with the seeded generator and compare every file to data/MANIFEST.sha256 (free on public repositories, about a minute).
