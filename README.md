@@ -6,7 +6,7 @@ Highlights: consolidation with intercompany eliminations · an indirect cash-flo
 
 ![Walkthrough: Overview, P&L, drill through to the ledger, Cash Flow, Rolling Forecast, dark mode](docs/images/walkthrough.gif)
 
-The whole Power BI project (semantic model **and** report pages) is generated from Python (`scripts/build_pbip.py`) in the open PBIP format (TMDL + PBIR), so every measure, visual and colour is reviewable in a diff.
+The project is a PBIP (TMDL + PBIR text files), so every measure, visual and colour is reviewable in a diff. The semantic model's TMDL is the source of truth, edited like any PBIP model; the 13 report pages are generated from Python (`scripts/build_report.py`), and automated checks guard both on every push.
 
 > **All company data in this repository is fictitious.** It is Microsoft's AdventureWorksDW sample (a fictional bicycle company, MIT licence), re-dated, with seeded synthetic budgets and seeded data-quality issues. Anyone can rebuild `data/` byte for byte from the public sample (`scripts/build_data.py`, seed 20261111) and check it against `data/MANIFEST.sha256` (`scripts/verify_data.py`); CI does this on every push. Exchange rates are real public Bank of Canada rates. Details and the AI-safe workflow (anonymise, fake data, swap source, schema only): [docs/06-ai-safe-workflow.md](docs/06-ai-safe-workflow.md).
 
@@ -99,9 +99,11 @@ scripts/build_data.py                   builds data/ from AdventureWorksDW (seed
 scripts/verify_data.py                  proves data/ (or a rebuild) matches the seeded build: data/MANIFEST.sha256
 scripts/anonymise_data.py               masked copy of any source folder (pseudonyms, scaled amounts) + validation report
 scripts/eda.py                          data-quality checks and EDA -> docs/eda/
-scripts/model_def.py                    the semantic model: Power Query, tables, 532 measures
-scripts/build_pbip.py                   writes the TMDL model and PBIR report from model_def.py
-scripts/document_model.py               writes docs/01-semantic-model.md
+CFO-Performance-Pack.SemanticModel/     the semantic model as TMDL (source of truth): Power Query, tables, 532 measures
+scripts/build_report.py                 writes the 13 PBIR report pages (reads the model from the TMDL)
+scripts/tmdl_model.py                   small TMDL reader used by the report builder, the docs and the tests
+scripts/report_config.py                report-only settings: branding, sidebar colours, header chips
+scripts/document_model.py               writes docs/01-semantic-model.md from the TMDL
 scripts/build_brief.py                  rebuilds the executive brief charts and PDF
 scripts/build_video.py                  builds the narrated walkthrough from docs/images (open-source Kokoro voice)
 scripts/privacy_check.sh                blocks commits containing local paths, tenant domains or personal e-mail addresses
@@ -113,11 +115,22 @@ tests/live_checks.dax                   reconciliation checks to paste into Desk
 
 The model and report were never assembled by hand in the Power BI canvas. The workflow was:
 
-1. **Generate:** `scripts/model_def.py` defines the semantic model as data (Power Query, columns, 532 measures, display folders, descriptions); `scripts/build_pbip.py` renders it to TMDL and renders every page and visual to PBIR JSON (positions, fields, conditional colours, measure-driven titles, synced slicers, theme).
+1. **Generate:** the model was first generated from Python and, from v1.3, is maintained directly as TMDL, the standard PBIP workflow (see *Code structure* below). `scripts/build_report.py` renders every page and visual to PBIR JSON (positions, fields, conditional colours, measure-driven titles, synced slicers, theme) and refuses to reference a measure or column the TMDL does not define.
 2. **Apply:** Power BI Desktop picks up the regenerated files with *Apply external changes* (or a reopen) and refreshes.
 3. **Validate:** DAX queries run against the live model through the Power BI Modeling MCP bridge reconcile every headline number to the independent pandas EDA, and the rendered pages are reviewed visually before each commit.
 
 That loop caught real defects that a screenshot-only review would have missed. The EDA was adding returns to budgeted revenue instead of netting them (CAD 33.5M vs the correct 29.6M). A function-built folder path made Power BI demand a gateway. A slicer property name was silently ignored. A department chart was meaningless because the source ledger posts all revenue to one department.
+
+## Code structure
+
+| Layer | Source of truth | How it is changed | What guards it |
+|---|---|---|---|
+| Semantic model (tables, Power Query, 532 measures, roles) | TMDL files in `CFO-Performance-Pack.SemanticModel/definition` | Power BI Desktop (TMDL view), VS Code or Tabular Editor; reviewed as a diff | `tests/test_model.py` (descriptions, references, reserved words, unused measures, relationships, roles) and Best Practice Analyzer rules in CI |
+| Report (13 pages) | `scripts/build_report.py` + `scripts/report_config.py` | Python; deterministic IDs, so a rebuild with no change rewrites nothing | CI rebuilds the report and fails if the committed pages differ; every field must exist in the TMDL |
+| Model reference | `docs/01-semantic-model.md` | Generated from the TMDL by `scripts/document_model.py` | CI regenerates it and fails on a difference |
+| Data | `data/` | Rebuilt from the public sample by `scripts/build_data.py` | CI rebuilds it and compares all files with `data/MANIFEST.sha256` |
+
+Up to v1.2 the model itself was also generated from Python (a 2,454-line `model_def.py` that had grown in 14 layers, with 79 statements rewriting earlier definitions). In v1.3 the TMDL became the source of truth instead: it is the format Power BI teams already review and deploy (Fabric Git integration, deployment pipelines, `fabric-cicd`), and every measure is now defined exactly once, in one place. The switch was verified byte for byte: the model files did not change, and the report rebuilt from the TMDL with 0 of 445 files changed. The old generator is in the Git history (tag `v1.1`).
 
 ## Run it
 
@@ -137,12 +150,12 @@ The pack is "closed" at October 2026. Move `data/inbox/GL_Actual_2026-11.csv` in
 ```bash
 python -I scripts/build_data.py <adventureworksdw_csv_dir> data      # source files (deterministic)
 python -I scripts/eda.py data docs/eda                                # data-quality + EDA report
-python scripts/build_pbip.py . --data-root "C:\path\to\repo\data\\"   # TMDL model + PBIR report
-python scripts/document_model.py                                      # model reference doc
+python scripts/build_report.py .                                      # PBIR report pages (the model is the TMDL itself)
+python scripts/document_model.py                                      # model reference doc from the TMDL
 python tests/test_model.py                                            # checks (run after committing: one check compares with Git)
 ```
 
-Omit `--data-root` to keep the DataRoot already in the model; never commit your real path (the privacy check and a test block it). Only `eda.py` needs extra packages (`pandas`, `numpy`, `scipy`, `matplotlib`); the other scripts use the Python standard library. `build_data.py` expects the pipe-delimited AdventureWorksDW CSVs from the [microsoft/sql-server-samples](https://github.com/microsoft/sql-server-samples) "adventureworks" release.
+Never commit your real DataRoot path (the privacy check and a test block it). Only `eda.py` needs extra packages (`pandas`, `numpy`, `scipy`, `matplotlib`); the other scripts use the Python standard library. `build_data.py` expects the pipe-delimited AdventureWorksDW CSVs from the [microsoft/sql-server-samples](https://github.com/microsoft/sql-server-samples) "adventureworks" release.
 
 ## Data quality and EDA
 

@@ -99,7 +99,7 @@ The statement explorer (H2) uses the second flavour: the *Thousand / Absolute* s
 
 **Where it shows.** KPI tiles (card visuals bound to the measure), chart data labels, tooltips and the summary tables. Display units are set to *None* on those visuals; with *Auto* a visual re-abbreviates the number and ignores the format string.
 
-**Why not `FORMAT()`.** `FORMAT()` returns text: the value can no longer be charted, sorted numerically or summed, and each tile needed a text copy of its measure. Moving to format string expressions removed 43 such copies (546 to 503 measures). Narrative sentences still use `FORMAT()` through one helper (`money()` in `scripts/model_def.py`) with the same thresholds, because a sentence is text by nature.
+**Why not `FORMAT()`.** `FORMAT()` returns text: the value can no longer be charted, sorted numerically or summed, and each tile needed a text copy of its measure. Moving to format string expressions removed 43 such copies (546 to 503 measures). Narrative sentences still use `FORMAT()` through the same thresholds written inline in each narrative measure, because a sentence is text by nature.
 
 **Assumptions and trade-offs.**
 - One standard for the whole report: one decimal in millions, whole thousands, negatives in brackets. A statement keeps one unit per column (thousands) because mixed units in a column are hard to add up by eye.

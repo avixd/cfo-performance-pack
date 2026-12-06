@@ -1,20 +1,23 @@
-"""Generate the CFO Performance Pack PBIP (TMDL semantic model + PBIR report) from code.
+"""Generate the CFO Performance Pack report (PBIR) from code.
 
-Usage:  python build_pbip.py <project_root> [--data-root "<path ending in \\data\\>"]
+Usage:  python scripts/build_report.py <project_root>
 
-  * The semantic model is defined in model_def.py (tables, Power Query, DAX measures).
-  * The report pages are defined below (layout, visuals, dynamic titles, colours).
-  * If --data-root is omitted, the DataRoot value already in expressions.tmdl is kept,
-    so the machine-specific path never has to appear in this script or in the repo.
-  * Output overwrites the model and report definition files in place. Open the .pbip in
-    Power BI Desktop afterwards and click Refresh.
+  * The semantic model is the TMDL in CFO-Performance-Pack.SemanticModel/definition: the source of truth, edited in
+    Power BI Desktop (TMDL view), VS Code or Tabular Editor. This script only reads it (tmdl_model.py) to check that
+    every field a visual uses exists and to reuse measure descriptions and folders.
+  * The report pages are defined below (layout, visuals, dynamic titles, colours); report-only settings are in
+    report_config.py.
+  * Output overwrites the report definition files in place. In Power BI Desktop, apply the external changes.
 Deterministic: object IDs are derived from names, so reruns produce identical files.
 """
 import json, os, re, sys, uuid
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import model_def as M  # noqa: E402
+import report_config as RC  # noqa: E402
+from tmdl_model import Model  # noqa: E402
+
+MODEL = Model()
 
 ROOT = sys.argv[1]
 NAME = 'CFO-Performance-Pack'
@@ -50,211 +53,15 @@ def write(path, text):
 
 
 # ============================================================== TMDL
-def q(name):
-    return name if re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', name) else "'" + name.replace("'", "''") + "'"
-
-
-def expr_block(expr, indent):
-    """Return ' = expr' for one-liners, or ' =' plus lines indented `indent` tabs."""
-    expr = expr.strip('\n')
-    if '\n' not in expr:
-        return f' = {expr}', []
-    return ' =', ['\t' * indent + ln for ln in expr.split('\n')]
-
-
-def render_calc_group(t):
-    """Calculation group table (TMDL as Power BI Desktop writes it): items with ordinals, name + ordinal columns."""
-    tn, cg = t['name'], t['calc_group']
-    L = [f"/// {t['desc']}", f'table {q(tn)}', f'\tlineageTag: {tag(tn)}', '', '\tcalculationGroup', f"\t\tprecedence: {cg['precedence']}", '']
-    for i, (name, expr, fmt) in enumerate(cg['items']):
-        head, body = expr_block(expr, 4)
-        L.append(f'\t\tcalculationItem {q(name)}{head}')
-        L.extend(body)
-        if body:
-            L.append('')
-        L.append(f'\t\t\tordinal: {i}')
-        if fmt:
-            L += ['', f'\t\t\tformatStringDefinition = {fmt}']
-        L.append('')
-    (name_col, _, p1), (ord_col, _, p2) = t['cols']
-    L += [f"\t/// {p1['desc']}", f'\tcolumn {q(name_col)}', '\t\tdataType: string', f"\t\tlineageTag: {tag(tn, 'column', name_col)}",
-          '\t\tsummarizeBy: none', '\t\tsourceColumn: Name', f'\t\tsortByColumn: {q(ord_col)}', '',
-          f"\t/// {p2['desc']}", f'\tcolumn {q(ord_col)}', '\t\tdataType: int64', '\t\tisHidden', '\t\tformatString: 0',
-          f"\t\tlineageTag: {tag(tn, 'column', ord_col)}", '\t\tsummarizeBy: none', '\t\tsourceColumn: Ordinal', '',
-          f'\tpartition {q(tn)} = calculationGroup', '\t\tmode: import', '']
-    return '\n'.join(L) + '\n'
-
-
-def render_table(t):
-    if t.get('calc_group'):
-        return render_calc_group(t)
-    tn = t['name']
-    L = []
-    if t.get('desc'):
-        L.append(f"/// {t['desc']}")
-    L.append(f'table {q(tn)}')
-    L.append(f'\tlineageTag: {tag(tn)}')
-    if t.get('hidden'):
-        L.append('\tisHidden')
-    if tn == 'Date':
-        L.append('\tdataCategory: Time')
-    L.append('')
-    if tn == '_Measures':
-        for m in M.MEAS:
-            if m.get('desc'):
-                L.append(f"\t/// {m['desc']}")
-            head, body = expr_block(m['expr'], 3)
-            L.append(f"\tmeasure {q(m['name'])}{head}")
-            L.extend(body)
-            if m.get('fmt') and not m.get('dyn'):
-                L.append(f"\t\tformatString: {m['fmt']}")
-            if m.get('cat'):
-                L.append(f"\t\tdataCategory: {m['cat']}")
-            L.append(f"\t\tdisplayFolder: {m['folder']}")
-            L.append(f"\t\tlineageTag: {tag(tn, 'measure', m['name'])}")
-            if m.get('dyn'):
-                # Dynamic format string: a DAX expression instead of a fixed format (a measure cannot have both).
-                # TMDL wants expression properties after the plain ones, separated by a blank line (this is how Desktop writes it).
-                L.append('')
-                L.append(f"\t\tformatStringDefinition = {m['dyn']}")
-            L.append('')
-    calc_table = 'dax' in t
-    for cn, dt, p in t['cols']:
-        if p.get('desc'):
-            L.append(f"\t/// {p['desc']}")
-        if 'expr' in p:
-            head, body = expr_block(p['expr'], 3)
-            L.append(f'\tcolumn {q(cn)}{head}')
-            L.extend(body)
-        else:
-            L.append(f'\tcolumn {q(cn)}')
-            if not calc_table:
-                L.append(f'\t\tdataType: {dt}')
-        if p.get('hidden'):
-            L.append('\t\tisHidden')
-        if p.get('fmt'):
-            L.append(f"\t\tformatString: {p['fmt']}")
-        L.append(f"\t\tlineageTag: {tag(tn, 'column', cn)}")
-        if dt in ('int64', 'double', 'dateTime', 'decimal'):
-            L.append('\t\tsummarizeBy: none')
-        if calc_table:
-            L.append('\t\tisNameInferred')
-            L.append(f'\t\tsourceColumn: [{cn}]')
-        elif 'expr' not in p:
-            L.append(f'\t\tsourceColumn: {cn}')
-        if p.get('sortBy'):
-            L.append(f"\t\tsortByColumn: {q(p['sortBy'])}")
-        if dt == 'dateTime' and not calc_table and 'expr' not in p:
-            L.append('')
-            L.append('\t\tannotation UnderlyingDateTimeDataType = Date')
-        L.append('')
-    if calc_table:
-        L.append(f'\tpartition {q(tn)} = calculated')
-        L.append('\t\tmode: import')
-        L.append('\t\tsource =')
-        L.extend('\t\t\t\t' + ln for ln in t['dax'].split('\n'))
-        L.append('')
-    else:
-        L.append(f'\tpartition {q(tn)} = m')
-        L.append('\t\tmode: import')
-        if t.get('group'):
-            L.append(f"\t\tqueryGroup: {q(t['group'])}")
-        L.append('\t\tsource =')
-        L.extend('\t\t\t\t' + ln for ln in t['m'].split('\n'))
-        L.append('')
-        L.append('\tannotation PBI_ResultType = Table')
-        L.append('')
-    return '\n'.join(L) + '\n'
-
-
-def current_data_root():
-    path = os.path.join(SM, 'expressions.tmdl')
-    if os.path.exists(path):
-        m = re.search(r'expression DataRoot = "(.*?)" meta', open(path, encoding='utf-8').read())
-        if m:
-            return m.group(1)
-    return PLACEHOLDER
-
-
-def render_expressions(data_root):
-    def fn(name, desc, body):
-        lines = [f'/// {desc}', f'expression {name} =']
-        lines += ['\t\t' + ln for ln in body.split('\n')]
-        lines += [f'\tlineageTag: {tag("expr", name)}', f"\tqueryGroup: {q(M.QUERY_GROUPS[0])}", '', '\tannotation PBI_ResultType = Function', '']
-        return lines
-    L = ['/// Root folder holding reference/, actuals/, budget/, fx/ and inbox/. Change this one value to run the model on another machine.',
-         f'expression DataRoot = "{data_root}" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]',
-         f'\tlineageTag: {tag("expr", "DataRoot")}', f"\tqueryGroup: {q(M.QUERY_GROUPS[0])}", '', '\tannotation PBI_ResultType = Text', '']
-    L += ['/// Privacy mode. true = pseudonymise entity and department names and scale every ledger amount by MaskScale while loading '
-          '(keys, ratios and trends unchanged). Use it before pointing the model at a real source or sharing screenshots.',
-          'expression MaskData = false meta [IsParameterQuery=true, Type="Logical", IsParameterQueryRequired=true]',
-          f'\tlineageTag: {tag("expr", "MaskData")}', f"\tqueryGroup: {q(M.QUERY_GROUPS[0])}", '', '\tannotation PBI_ResultType = Logical', '',
-          '/// Multiplier applied to every ledger amount when MaskData = true (for example 0.73). Choose a private value per sharing; '
-          'it hides absolute size while every %, ratio and day-count stays the same.',
-          'expression MaskScale = 1 meta [IsParameterQuery=true, Type="Number", IsParameterQueryRequired=true]',
-          f'\tlineageTag: {tag("expr", "MaskScale")}', f"\tqueryGroup: {q(M.QUERY_GROUPS[0])}", '', '\tannotation PBI_ResultType = Number', '']
-    L += fn('fnReadCsv', 'Reads one UTF-8 CSV (subfolder of DataRoot, file name) through the single Folder.Files(DataRoot) source; blank strings become null.', M.FN_READ_CSV)
-    L += fn('fnLoadLedgerFolder', 'Combines every GL_*.csv in a subfolder of DataRoot: columns matched by name (order and extra columns ignored), exact duplicate rows removed, blank department mapped to 0 "Unassigned". Adding or removing a file adds or removes a period.', M.FN_LOAD_LEDGER)
-    return '\n'.join(L) + '\n'
-
-
-def render_model():
-    order = ['DataRoot', 'MaskData', 'MaskScale', 'fnReadCsv', 'fnLoadLedgerFolder'] + [t['name'] for t in M.TABLES if 'm' in t]
-    L = ['model Model', '\tculture: en-CA', '\tdefaultPowerBIDataSourceVersion: powerBI_V3', '\tsourceQueryCulture: en-CA',
-         '\tvalueFilterBehavior: independent', '\tdiscourageImplicitMeasures', '\tdataAccessOptions', '\t\tlegacyRedirects', '\t\treturnErrorValuesAsNull', '',
-         'annotation __PBI_TimeIntelligenceEnabled = 0', '',
-         'annotation PBI_ProTooling = ["MCP-PBIModeling","DevMode"]', '',
-         'annotation PBI_QueryOrder = ' + json.dumps(order, separators=(',', ':')), '']
-    for i, g in enumerate(M.QUERY_GROUPS):   # folders in the Power Query Queries pane
-        L += [f'queryGroup {q(g)}', '', f'\tannotation PBI_QueryGroupOrder = {i}', '']
-    L += [f"ref table {q(t['name'])}" for t in M.TABLES]
-    L += ['', 'ref cultureInfo en-CA', '']
-    return '\n'.join(L) + '\n'
-
-
-def render_relationships():
-    L = []
-    for ft, fc, tt, tc in M.RELATIONSHIPS:
-        L += [f'relationship {ft}_{fc}_{tt}_{tc}', f'\tfromColumn: {q(ft)}.{q(fc)}', f'\ttoColumn: {q(tt)}.{q(tc)}', '']
-    return '\n'.join(L) + '\n'
-
-
-def build_model(data_root):
-    write(os.path.join(SM, 'model.tmdl'), render_model())
-    write(os.path.join(SM, 'expressions.tmdl'), render_expressions(data_root))
-    write(os.path.join(SM, 'relationships.tmdl'), render_relationships())
-    for t in M.TABLES:
-        write(os.path.join(SM, 'tables', f"{t['name']}.tmdl"), render_table(t))
-    # row-level security: one file per role (definition/roles/<role>.tmdl); a role with a region filters Entity, which filters the ledger
-    for name, region in getattr(M, 'ROLES', []):
-        L = [f'role {q(name)}', '\tmodelPermission: read', '']
-        if region:
-            L += [f'\ttablePermission Entity = Entity[Region] = "{region}"', '']
-        write(os.path.join(SM, 'roles', f'{name}.tmdl'), '\n'.join(L) + '\n')
-    if getattr(M, 'DYNAMIC_RLS', None):   # one data-driven role: the filter reads the 'User Access' mapping table
-        name, expr = M.DYNAMIC_RLS
-        L = [f'role {q(name)}', '\tmodelPermission: read', '', '\ttablePermission Entity =']
-        L += ['\t\t\t' + ln for ln in expr.split('\n')]
-        L += ['']   # (no row filter on 'User Access' itself: the Entity filter must be able to read the mapping)
-        write(os.path.join(SM, 'roles', f'{name}.tmdl'), '\n'.join(L) + '\n')
-    # model-view layout: fact in the middle, dimensions around it, helper tables in rows below (positions in model_def.DIAGRAM)
-    nodes = [{'location': {'x': x, 'y': y}, 'nodeIndex': name, 'nodeLineageTag': tag(name), 'size': {'height': h, 'width': w}, 'zIndex': i}
-             for i, (name, (x, y, w, h)) in enumerate(M.DIAGRAM.items())]
-    write(os.path.join(os.path.dirname(SM), 'diagramLayout.json'), json.dumps({
-        'version': '1.1.0', 'diagrams': [{'ordinal': 0, 'scrollPosition': {'x': 0, 'y': 0}, 'nodes': nodes, 'name': 'All tables', 'zoomValue': 60,
-                                          'pinKeyFieldsToTop': False, 'showExtraHeaderInfo': False, 'hideKeyFieldsWhenCollapsed': False, 'tablesLocked': False}],
-        'selectedDiagram': 'All tables', 'defaultDiagram': 'All tables'}, indent=2))
-
-
-# ============================================================== PBIR helpers
 VC_SCHEMA = 'https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json'
 PAGE_SCHEMA = 'https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json'
 W, H = 1280, 720
 C = dict(navy='#1F3A5F', ink='#1F2A37', muted='#5B6676', actual='#2F3B4C', budget='#9AA5B4', py='#C9D0D9',
          outlook='#8DB3D9', good='#2E7D32', bad='#C0392B', line='#E3E7ED', panel='#FFFFFF', page='#F4F6F9')
-MEASURE_NAMES = {m['name'] for m in M.MEAS}
-MEASURE_FMT = {m['name']: m.get('fmt') for m in M.MEAS}
-COLUMN_NAMES = {(t['name'], c[0]) for t in M.TABLES for c in t['cols']}
+MEASURE_NAMES = set(MODEL.measures)
+# KPIs with a target for the selected period: the model has a 'KPI Target Text <KPI>' measure for each
+KPI_TARGET = {n[len('KPI Target Text '):] for n in MEASURE_NAMES if n.startswith('KPI Target Text ')}
+COLUMN_NAMES = set(MODEL.columns)
 
 
 def L(v):
@@ -340,7 +147,7 @@ def T(name):          # theme colour (measure-driven); a '#RRGGBB' value is a fi
 
 # Sidebar chrome is dark navy in both modes, so it uses the fixed light-mode palette values instead of the theme measures:
 # every measure-bound colour is a DAX query per visual per render (performance baseline 4 Dec 2026, docs/03).
-SB = {k: M.PALETTE[k][0] for k in ('Sidebar', 'Sidebar Text', 'Sidebar Muted', 'Sidebar Active')}
+SB = RC.SIDEBAR_COLOURS
 RULE = '#8A96A8'      # header/footer rules: one mid grey at 55% transparency reads on both the light and dark page
 
 
@@ -637,7 +444,7 @@ class Page:
         """Standard frame shared by every page (reference layout: dark sidebar, header with chips, numbered footer)."""
         self.rect('bg', 0, 0, W, H, 'Page')
         self.rect('side', 0, 0, PANEL_W, H, SB['Sidebar'])
-        self.static_text('brand', 14, 12, PANEL_W - 22, 22, M.BRAND, 11.5, SB['Sidebar Text'], bold=True)
+        self.static_text('brand', 14, 12, PANEL_W - 22, 22, RC.BRAND, 11.5, SB['Sidebar Text'], bold=True)
         self.textline('brand2', 8, 32, PANEL_W - 16, 22, 'Brand Sub', 8.5, SB['Sidebar Muted'])
         # page navigation: one native page navigator (current page = its selected state)
         y = 58
@@ -668,16 +475,16 @@ class Page:
                         fill=SB['Sidebar Active'], text=SB['Sidebar Text'], outline=None, round_=6)
             y += 24
         if y <= H - 22:   # pages with all seven slicers (Budget vs Actual) have no room: the tagline overlapped the reset button
-            self.static_text('tagline', 14, H - 21, PANEL_W - 22, 19, M.TAGLINE, 7.5, SB['Sidebar Muted'])
+            self.static_text('tagline', 14, H - 21, PANEL_W - 22, 19, RC.TAGLINE, 7.5, SB['Sidebar Muted'])
         # header: title, insight subtitle, filter chips + refresh stamp; utilities top right
         self.textline('title', CX - 4, 4, 540, 32, title_measure, 16, 'Title', bold=True)
         self.textline('subtitle', CX - 4, 34, 640, 22, subtitle_measure, 8.5, 'Muted')
         # filter chips: one SVG image per page (a chip only for a filter this page has) instead of one button per chip
         x = CX
-        chips = M.chip_set(self.key, keep)
+        chips = RC.chip_set(self.key, keep)
         if chips:
-            cw = M.chips_width(chips)
-            self.image('chips', x, 58, cw, 24, M.chips_measure(chips))
+            cw = RC.chips_width(chips)
+            self.image('chips', x, 58, cw, 24, RC.chips_measure(chips))
             x += cw
         ux = 744
         self.textline('hello', ux, 6, 112, 28, 'Greeting', 9, 'Muted', align='right')
@@ -757,7 +564,7 @@ class Page:
         ref, refval, val, lab, acc, img_measures = [], [], [], [], [], []
         for t in tiles:
             md = meta(t)
-            tgt = getattr(M, 'KPI_TARGET', {}).get(t['measure']) if t.get('target', True) else None
+            tgt = t['measure'] in KPI_TARGET if t.get('target', True) else False
             if tgt:   # actual vs target for the selected period: target line + attainment bar under the sparkline
                 t = dict(t, prog_text=f"KPI Target Text {t['measure']}", spark=f"SVG Tile {t['measure']}")
             elif not t.get('spark') and t.get('prog_bar'):
@@ -855,8 +662,7 @@ class Page:
                         container={'padding': [{'properties': {'top': L(0), 'bottom': L(0), 'left': L(0), 'right': L(0)}}]})
 
     def axes(self, extra=None, value_axis=True, legend=True):
-        # Value axes use Auto display units over a plain currency format (the trend-chart measures carry '$#,0', see v19g in
-        # model_def.py). Fixed Millions on top of the dynamic K/M format scaled twice (ticks read "$0MM" / "$0MK").
+        # Value axes use Auto display units over a plain currency format (the trend-chart measures carry '$#,0'). Fixed Millions on top of the dynamic K/M format scaled twice (ticks read "$0MM" / "$0MK").
         o = {'categoryAxis': [{'properties': {'fontSize': L(8.5), 'labelColor': T('Muted')}}],
              'valueAxis': [{'properties': {'show': L(value_axis), 'fontSize': L(8), 'labelColor': T('Muted'),
                                            'labelDisplayUnits': L(0), 'gridlineShow': L(value_axis), 'gridlineColor': solid(SERIES['grid'])}}],
@@ -918,9 +724,9 @@ PAGES_NAV = [('99445311384ca177b853', '1  Overview', '\u2302'), (hexid('page', '
              (hexid('page', 'bs'), '5  Balance Sheet', '\u25a5'), (hexid('page', 'cf'), '6  Cash Flow', '\u21c4'),
              (hexid('page', 'dq'), '7  Data Quality', '\u2713'), (hexid('page', 'dd'), '8  Data Dictionary', '\u2637'), (hexid('page', 'notes'), '9  Notes', '\u2139')]
 TAB = {pid: name.replace('  ', ' · ', 1) for pid, name, _ in PAGES_NAV}     # tab captions: "1 · Overview"
-DESC = {m['name']: m.get('desc') for m in M.MEAS}
+DESC = {n: m.desc for n, m in MODEL.measures.items()}
 ANCHOR = lambda folder: '#' + re.sub(r'[^a-z0-9 -]', '', folder.lower()).replace(' ', '-')
-FOLDER = {m['name']: m['folder'] for m in M.MEAS}
+FOLDER = {n: m.folder for n, m in MODEL.measures.items()}
 
 
 def full(p, key, x, y, w, h, measure, label, glyph, sub=None, sub_colour=None, spark=None, prog=None, bar=None):
@@ -1419,10 +1225,7 @@ def build_report():
 
 
 if __name__ == '__main__':
-    dr = sys.argv[sys.argv.index('--data-root') + 1] if '--data-root' in sys.argv else current_data_root()
-    build_model(dr)
     pages = build_report()
-    print('model:', len(M.TABLES), 'tables,', len(M.MEAS), 'measures,', len(M.RELATIONSHIPS), 'relationships')
+    print('model (read from TMDL):', len(MODEL.tables), 'tables,', len(MODEL.measures), 'measures,', len(MODEL.relationships), 'relationships')
     print('report:', ', '.join(f'{pg.display} ({len(pg.visuals)})' for pg in pages))
     print('files written:', WRITES['written'], '| unchanged:', WRITES['unchanged'])
-    print('DataRoot:', 'kept from existing model' if '--data-root' not in sys.argv else 'set from argument', '| placeholder' if dr == PLACEHOLDER else '')
