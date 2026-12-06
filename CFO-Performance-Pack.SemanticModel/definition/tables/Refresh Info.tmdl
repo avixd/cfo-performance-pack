@@ -5,6 +5,7 @@ table 'Refresh Info'
 
 	/// UTC time of the last refresh.
 	column 'Refreshed At'
+		isAvailableInMdx: false
 		lineageTag: 42695db6-93fa-5a40-a714-a3a2c86fc176
 		summarizeBy: none
 		isNameInferred

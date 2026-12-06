@@ -11,6 +11,7 @@ table 'Display Unit'
 
 	/// Number the amounts are divided by.
 	column Divisor
+		isAvailableInMdx: false
 		dataType: int64
 		isHidden
 		lineageTag: 84731cdb-7857-5b85-b9e4-b77f784629dc

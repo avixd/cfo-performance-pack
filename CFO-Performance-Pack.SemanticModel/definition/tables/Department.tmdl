@@ -4,18 +4,13 @@ table Department
 
 	/// Surrogate key of the department; 0 = Unassigned.
 	column DepartmentKey
+		isAvailableInMdx: false
+		isHidden
+		isKey
 		dataType: int64
 		lineageTag: f1095fc9-fc8e-5834-b06f-e125d1066c4c
 		summarizeBy: none
 		sourceColumn: DepartmentKey
-
-	/// Parent department group.
-	column ParentDepartmentKey
-		dataType: int64
-		isHidden
-		lineageTag: cefac57d-63aa-5ecd-8c46-b09d495e085e
-		summarizeBy: none
-		sourceColumn: ParentDepartmentKey
 
 	/// Department name.
 	column DepartmentName
@@ -34,9 +29,11 @@ table Department
 				    Named = Table.AddColumn(Typed, "__n", each if [ParentDepartmentKey] = null then [DepartmentName] else "Department " & Text.PadStart(Text.From([DepartmentKey]), 2, "0"), type text),
 				    Swapped = Table.ReorderColumns(Table.RenameColumns(Table.RemoveColumns(Named, {"DepartmentName"}), {{"__n", "DepartmentName"}}), Table.ColumnNames(Typed)),
 				    Masked = if MaskData then Swapped else Typed,
-				    WithUnassigned = Table.Combine({Masked, #table(type table [DepartmentKey = Int64.Type, ParentDepartmentKey = Int64.Type, DepartmentName = text], {{0, 1, "Unassigned"}})})
+				    WithUnassigned = Table.Combine({Masked, #table(type table [DepartmentKey = Int64.Type, ParentDepartmentKey = Int64.Type, DepartmentName = text], {{0, 1, "Unassigned"}})}),
+				    // The parent key is only needed above (masked names); the model does not use it.
+				    Out = Table.RemoveColumns(WithUnassigned, {"ParentDepartmentKey"})
 				in
-				    WithUnassigned
+				    Out
 
 	annotation PBI_ResultType = Table
 

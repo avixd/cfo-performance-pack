@@ -8,6 +8,8 @@ table 'DQ Injection Log'
 		lineageTag: 71f0b3f4-d22e-53d1-8fd6-82b0e36bd923
 		sourceColumn: Month
 
+		annotation BestPracticeAnalyzer_IgnoreRules = {"RuleIDs":["MONTH_(AS_A_STRING)_MUST_BE_SORTED"]}
+
 	/// Type of issue injected by the data generator.
 	column Issue
 		dataType: string

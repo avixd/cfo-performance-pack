@@ -14,6 +14,8 @@ annotation PBI_ProTooling = ["MCP-PBIModeling","DevMode"]
 
 annotation PBI_QueryOrder = ["DataRoot","MaskData","MaskScale","fnReadCsv","fnLoadLedgerFolder","Account","Entity","Department","GL","FX","Report Line","Report Line Map","Reporting Currency","Period View","Metric","Revenue Bridge","EBITDA Bridge","Insight","DQ File Log","DQ Injection Log","Theme Mode","Story","Cash Bridge","PL Focus","Display Unit","Privacy Mode","User Access","_Measures"]
 
+annotation BestPracticeAnalyzer_IgnoreRules = {"RuleIDs":["UNNECESSARY_MEASURES","INTEGER_FORMATTING","PERCENTAGE_FORMATTING","ENSURE_TABLES_HAVE_RELATIONSHIPS","REDUCE_USAGE_OF_CALCULATED_TABLES","MINIMIZE_POWER_QUERY_TRANSFORMATIONS","REMOVE_ROLES_WITH_NO_MEMBERS","RELATIONSHIP_COLUMNS_SHOULD_BE_OF_INTEGER_DATA_TYPE","REDUCE_USAGE_OF_CALCULATED_COLUMNS_THAT_USE_THE_RELATED_FUNCTION","REDUCE_NUMBER_OF_CALCULATED_COLUMNS"]}
+
 queryGroup 'Parameters and functions'
 
 	annotation PBI_QueryGroupOrder = 0

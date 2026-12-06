@@ -23,6 +23,8 @@ table 'DQ File Log'
 
 	/// Exact duplicate rows found (and removed).
 	column DuplicateRows
+		isAvailableInMdx: false
+		isHidden
 		dataType: int64
 		lineageTag: d9ead9ec-b159-5f81-89c2-248a339d8758
 		summarizeBy: none
@@ -30,6 +32,8 @@ table 'DQ File Log'
 
 	/// Rows with a blank department.
 	column MissingDepartmentRows
+		isAvailableInMdx: false
+		isHidden
 		dataType: int64
 		lineageTag: 4c5ae651-9a0f-50f7-8395-d398a3bb3a3b
 		summarizeBy: none

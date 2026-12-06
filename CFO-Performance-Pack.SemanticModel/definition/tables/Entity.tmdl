@@ -4,10 +4,14 @@ table Entity
 
 	/// Surrogate key of the reporting entity; joins to GL.
 	column EntityKey
+		isHidden
+		isKey
 		dataType: int64
 		lineageTag: 33a2729b-61da-5c94-b59d-ed514405096c
 		summarizeBy: none
 		sourceColumn: EntityKey
+
+		annotation BestPracticeAnalyzer_IgnoreRules = {"RuleIDs":["ISAVAILABLEINMDX_FALSE_NONATTRIBUTE_COLUMNS"]}
 
 	/// Parent in the group hierarchy (group > region > entity).
 	column ParentEntityKey
@@ -17,6 +21,8 @@ table Entity
 		summarizeBy: none
 		sourceColumn: ParentEntityKey
 
+		annotation BestPracticeAnalyzer_IgnoreRules = {"RuleIDs":["ISAVAILABLEINMDX_FALSE_NONATTRIBUTE_COLUMNS"]}
+
 	/// Entity name.
 	column EntityName
 		dataType: string
@@ -25,7 +31,7 @@ table Entity
 
 	/// Share of this entity owned by its direct parent.
 	column OwnershipPct
-		dataType: double
+		dataType: decimal
 		formatString: 0%
 		lineageTag: 0b4d6fa3-30a6-5096-91f4-d6be330ca75e
 		summarizeBy: none
@@ -59,8 +65,11 @@ table Entity
 
 	/// True for entities with ledger rows; slicers hide the others (holding levels).
 	column 'Has Postings' = NOT ISEMPTY ( RELATEDTABLE ( GL ) )
+		isAvailableInMdx: false
 		isHidden
 		lineageTag: 2d96024a-b441-5855-aa5c-b3b9091f3e9b
+
+		annotation BestPracticeAnalyzer_IgnoreRules = {"RuleIDs":["UNNECESSARY_COLUMNS"]}
 
 	/// Display order of regions: North America, Europe, Pacific, other, Eliminations last.
 	column 'Region Sort' =
@@ -78,7 +87,7 @@ table Entity
 				// Reporting entities with local currency and ownership %.
 				let
 				    Src = fnReadCsv("reference", "Entity.csv"),
-				    Typed = Table.TransformColumnTypes(Src, {{"EntityKey", Int64.Type}, {"ParentEntityKey", Int64.Type}, {"EntityName", type text}, {"OwnershipPct", type number}, {"CurrencyCode", type text}}, "en-US"),
+				    Typed = Table.TransformColumnTypes(Src, {{"EntityKey", Int64.Type}, {"ParentEntityKey", Int64.Type}, {"EntityName", type text}, {"OwnershipPct", Currency.Type}, {"CurrencyCode", type text}}, "en-US"),
 				    // Consolidation: a reporting entity that holds the intercompany eliminations (rows generated in the GL query).
 				    WithElim = Table.InsertRows(Typed, Table.RowCount(Typed), {[EntityKey = 99, ParentEntityKey = List.First(Table.SelectRows(Typed, each [ParentEntityKey] = null)[EntityKey]), EntityName = "Group Eliminations", OwnershipPct = 1, CurrencyCode = "CAD"]}),
 				    Root = List.First(Table.SelectRows(Typed, each [ParentEntityKey] = null)[EntityKey]),

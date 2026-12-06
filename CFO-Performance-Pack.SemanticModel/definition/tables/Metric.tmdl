@@ -11,6 +11,7 @@ table Metric
 
 	/// Report line the metric maps to.
 	column LineKey
+		isAvailableInMdx: false
 		dataType: int64
 		isHidden
 		lineageTag: a9335e70-5b2c-527e-8b8d-ebc36eb29303

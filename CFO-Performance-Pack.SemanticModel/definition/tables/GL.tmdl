@@ -4,8 +4,10 @@ table GL
 
 	/// First day of the posting month.
 	column Month
+		isAvailableInMdx: false
+		isHidden
 		dataType: dateTime
-		formatString: mmm yyyy
+		formatString: MMMM yyyy
 		lineageTag: fb631f95-1592-5da5-ac41-47678fbdaf4d
 		summarizeBy: none
 		sourceColumn: Month
@@ -14,6 +16,7 @@ table GL
 
 	/// Entity that posted the amount.
 	column EntityKey
+		isAvailableInMdx: false
 		dataType: int64
 		isHidden
 		lineageTag: 8186d412-b8a6-5d3e-8dc6-35bfb1520143
@@ -22,6 +25,7 @@ table GL
 
 	/// Department; 0 when blank in the source.
 	column DepartmentKey
+		isAvailableInMdx: false
 		dataType: int64
 		isHidden
 		lineageTag: 139c2e99-a516-5d92-acd3-2d69bae1e6eb
@@ -30,6 +34,7 @@ table GL
 
 	/// Account posted to.
 	column AccountKey
+		isAvailableInMdx: false
 		dataType: int64
 		isHidden
 		lineageTag: 28284f5d-65d7-5130-9b64-d8201a89260e
@@ -38,7 +43,8 @@ table GL
 
 	/// Amount in the entity's local currency, as posted (always positive in the source; closing balance for balance-sheet accounts).
 	column AmountLC
-		dataType: double
+		isAvailableInMdx: false
+		dataType: decimal
 		isHidden
 		formatString: #,0
 		lineageTag: ce9031ba-ed11-5e42-a3fd-3a68fd2dd36b
@@ -59,6 +65,7 @@ table GL
 
 	/// CSV file the row came from; used for data-quality counts.
 	column SourceFile
+		isAvailableInMdx: false
 		dataType: string
 		isHidden
 		lineageTag: 8cd1a9ec-354f-57a6-baae-dc921c33fe52
@@ -66,6 +73,7 @@ table GL
 
 	/// Which exchange rate the row uses: End (balance sheet), Budget (budget rows) or Avg (P&L actuals).
 	column 'Rate Type' = IF ( RELATED ( Account[Statement] ) = "Balance Sheet", "End", IF ( GL[Scenario] = "Budget", "Budget", "Avg" ) )
+		isAvailableInMdx: false
 		isHidden
 		lineageTag: b8359cb2-1fc9-5f81-8f75-3dac04e315a0
 
@@ -79,6 +87,7 @@ table GL
 			        "Budget", LOOKUPVALUE ( FX[BudgetRate], FX[FXKey], k ),
 			        LOOKUPVALUE ( FX[AvgRate], FX[FXKey], k )
 			    )
+		isAvailableInMdx: false
 		isHidden
 		lineageTag: 2b579d5b-43a4-55a9-b568-5a87e3907794
 		summarizeBy: none
@@ -93,12 +102,14 @@ table GL
 			        "Budget", LOOKUPVALUE ( FX[BudgetRate], FX[FXKey], k ),
 			        LOOKUPVALUE ( FX[AvgRate], FX[FXKey], k )
 			    )
+		isAvailableInMdx: false
 		isHidden
 		lineageTag: b88a6597-f683-585f-bdaf-35e3db495ba4
 		summarizeBy: none
 
 	/// Amount in CAD with the reporting sign applied (costs negative). Base of [Amount].
 	column 'Amount CAD' = GL[AmountLC] * GL[Rate to CAD] * RELATED ( Account[Sign] )
+		isAvailableInMdx: false
 		isHidden
 		formatString: #,0
 		lineageTag: aeef14f8-b7d5-5c27-aa95-c74b39da5dd8
@@ -106,6 +117,7 @@ table GL
 
 	/// Amount in USD: the CAD amount divided by the USD rate.
 	column 'Amount USD' = DIVIDE ( GL[Amount CAD], GL[Rate USD to CAD] )
+		isAvailableInMdx: false
 		isHidden
 		formatString: #,0
 		lineageTag: f5e559a8-bd4b-57a4-8042-87b6ed6e43ac
@@ -115,6 +127,7 @@ table GL
 	column 'Amount CAD (budget rate)' =
 			VAR k = GL[CurrencyCode] & "|" & FORMAT ( GL[Month], "yyyy-MM" )
 			RETURN GL[AmountLC] * LOOKUPVALUE ( FX[BudgetRate], FX[FXKey], k ) * RELATED ( Account[Sign] )
+		isAvailableInMdx: false
 		isHidden
 		formatString: #,0
 		lineageTag: 8775e706-4216-5db8-ad76-0799e6c7f40b
@@ -124,6 +137,7 @@ table GL
 	column 'Amount USD (budget rate)' =
 			VAR k = "USD|" & FORMAT ( GL[Month], "yyyy-MM" )
 			RETURN DIVIDE ( GL[Amount CAD (budget rate)], LOOKUPVALUE ( FX[BudgetRate], FX[FXKey], k ) )
+		isAvailableInMdx: false
 		isHidden
 		formatString: #,0
 		lineageTag: 396d31e5-abb2-5590-a92c-77455f7c8a4a
@@ -131,10 +145,13 @@ table GL
 
 	/// Currency of the posting: the entity's currency; eliminations keep the seller's currency.
 	column CurrencyCode
+		isAvailableInMdx: false
 		dataType: string
 		isHidden
 		lineageTag: d2f3b56b-ca97-5a24-99b6-19fa15b3312b
 		sourceColumn: CurrencyCode
+
+		annotation BestPracticeAnalyzer_IgnoreRules = {"RuleIDs":["REMOVE_REDUNDANT_COLUMNS_IN_RELATED_TABLES"]}
 
 	/// Entity = ledger as reported by the entity; Elimination = intercompany elimination generated on consolidation.
 	column Layer
@@ -156,19 +173,19 @@ table GL
 				    // Rows from the source ledger have no BudgetSource: label them "Ledger" (synthetic budget rows already say "Synthetic").
 				    Source = Table.TransformColumns(Renamed, {{"BudgetSource", each if _ = null or _ = "" then "Ledger" else _}}),
 				    // Types are set with the en-US culture because the files use a point as the decimal separator.
-				    Typed = Table.TransformColumnTypes(Source, {{"Month", type date}, {"EntityKey", Int64.Type}, {"DepartmentKey", Int64.Type}, {"AccountKey", Int64.Type}, {"AmountLC", type number}, {"BudgetSource", type text}, {"SourceFile", type text}}, "en-US"),
+				    Typed = Table.TransformColumnTypes(Source, {{"Month", type date}, {"EntityKey", Int64.Type}, {"DepartmentKey", Int64.Type}, {"AccountKey", Int64.Type}, {"AmountLC", Currency.Type}, {"BudgetSource", type text}, {"SourceFile", type text}}, "en-US"),
 				    // Privacy mode: every amount x MaskScale (ratios, % and trends unchanged).
-				    Scaled = if MaskData then Table.TransformColumns(Typed, {{"AmountLC", each if _ = null then null else _ * MaskScale, type number}}) else Typed,
+				    Scaled = if MaskData then Table.TransformColumns(Typed, {{"AmountLC", each if _ = null then null else _ * MaskScale, Currency.Type}}) else Typed,
 				    // Consolidation: intercompany eliminations as rows of the Group Eliminations entity, in the seller's currency.
 				    Currencies = Table.SelectColumns(Entity, {"EntityKey", "CurrencyCode"}),
 				    WithCcy = Table.ExpandTableColumn(Table.NestedJoin(Scaled, {"EntityKey"}, Currencies, {"EntityKey"}, "E", JoinKind.LeftOuter), "E", {"CurrencyCode"}),
 				    IC = Table.SelectRows(WithCcy, each List.Contains({52, 15, 34}, [AccountKey])),
 				    Elims = Table.TransformColumns(Table.AddColumn(Table.Combine({
-				            Table.TransformColumns(Table.SelectRows(IC, each [AccountKey] = 52), {{"AmountLC", each -_, type number}}),
-				            Table.TransformColumns(Table.ReplaceValue(Table.SelectRows(IC, each [AccountKey] = 52), 52, 56, Replacer.ReplaceValue, {"AccountKey"}), {{"AmountLC", each -_, type number}}),
-				            Table.TransformColumns(Table.SelectRows(IC, each [AccountKey] = 15), {{"AmountLC", each -_, type number}}),
-				            Table.TransformColumns(Table.ReplaceValue(Table.SelectRows(IC, each [AccountKey] = 15), 15, 1999, Replacer.ReplaceValue, {"AccountKey"}), {{"AmountLC", each -_, type number}}),
-				            Table.TransformColumns(Table.SelectRows(IC, each [AccountKey] = 34), {{"AmountLC", each -_, type number}}),
+				            Table.TransformColumns(Table.SelectRows(IC, each [AccountKey] = 52), {{"AmountLC", each -_, Currency.Type}}),
+				            Table.TransformColumns(Table.ReplaceValue(Table.SelectRows(IC, each [AccountKey] = 52), 52, 56, Replacer.ReplaceValue, {"AccountKey"}), {{"AmountLC", each -_, Currency.Type}}),
+				            Table.TransformColumns(Table.SelectRows(IC, each [AccountKey] = 15), {{"AmountLC", each -_, Currency.Type}}),
+				            Table.TransformColumns(Table.ReplaceValue(Table.SelectRows(IC, each [AccountKey] = 15), 15, 1999, Replacer.ReplaceValue, {"AccountKey"}), {{"AmountLC", each -_, Currency.Type}}),
+				            Table.TransformColumns(Table.SelectRows(IC, each [AccountKey] = 34), {{"AmountLC", each -_, Currency.Type}}),
 				            Table.ReplaceValue(Table.SelectRows(IC, each [AccountKey] = 34), 34, 1999, Replacer.ReplaceValue, {"AccountKey"})}),
 				        "Layer", each "Elimination", type text), {{"EntityKey", each 99, Int64.Type}, {"SourceFile", each "Eliminations (generated)", type text}}),
 				    Consolidated = Table.Combine({Table.AddColumn(WithCcy, "Layer", each "Entity", type text), Elims})
