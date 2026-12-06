@@ -40,7 +40,7 @@ table _Measures
 
 	/// Fiscal month number of the selected month (April = 1, March = 12).
 	measure 'Fiscal Month Of Selection' = MOD ( MONTH ( [Selected Month] ) + 8, 12 ) + 1
-		formatString: 0
+		formatString: #,0
 		displayFolder: 0 Base
 		lineageTag: 3ed48db8-424a-5540-aba3-57c4c7486ead
 
@@ -66,21 +66,11 @@ table _Measures
 
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
-	/// Actual for the selected month only. Ignores the date slicer except to find the selected month.
-	measure 'Actual MTD' =
-			// Date pattern: the date slicers are removed and replaced by an explicit month window built from [Selected Month], so every visual agrees on the period.
-			VAR m = [Selected Month]
-			RETURN CALCULATE ( [Actual], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = m )
-		displayFolder: 1 Period (fiscal)
-		lineageTag: ee31ae98-7067-53c5-9b4c-d1c8d9cb9224
-
-		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
-
 	/// Actual for the calendar quarter to the selected month. Ignores the date slicer except to find the selected month.
 	measure 'Actual QTD' =
 			// Date pattern: the date slicers are removed and replaced by an explicit month window built from [Selected Month], so every visual agrees on the period.
 			VAR m = [Selected Month]
-			RETURN CALCULATE ( [Actual], REMOVEFILTERS ( 'Date' ), 'Date'[Month] >= DATE ( YEAR ( m ), INT ( ( MONTH ( m ) - 1 ) / 3 ) * 3 + 1, 1 ) && 'Date'[Month] <= m )
+			RETURN CALCULATE ( [Actual], REMOVEFILTERS ( 'Date' ), 'Date'[Month] >= DATE ( YEAR ( m ), QUOTIENT ( MONTH ( m ) - 1, 3 ) * 3 + 1, 1 ) && 'Date'[Month] <= m )
 		displayFolder: 1 Period (fiscal)
 		lineageTag: 2e5ce83c-5899-55d6-8452-bb5d8dc39ad9
 
@@ -104,7 +94,7 @@ table _Measures
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// Actual for the period chosen in the Period slicer (MTD, QTD or YTD) ending at the selected month.
-	measure 'Actual (Period)' = SWITCH ( [Period Code], "MTD", [Actual MTD], "QTD", [Actual QTD], "FY", [Actual FY], "OUTLOOK", [Actual YTD] + [Budget Rest of Year], [Actual YTD] )
+	measure 'Actual (Period)' = VAR m = [Selected Month] RETURN SWITCH ( [Period Code], "MTD", CALCULATE ( [Actual], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = m ), "QTD", [Actual QTD], "FY", [Actual FY], "OUTLOOK", [Actual YTD] + [Budget Rest of Year], [Actual YTD] )
 		displayFolder: 1 Period (fiscal)
 		lineageTag: 06aaf99d-8d29-5c67-a737-3c28bd5c11fd
 
@@ -710,7 +700,7 @@ table _Measures
 
 	/// Number of entities with actuals in the selected month.
 	measure 'Entities Reporting' = VAR m = [Selected Month] RETURN CALCULATE ( DISTINCTCOUNT ( GL[EntityKey] ), GL[Scenario] = "Actual", GL[Layer] = "Entity", REMOVEFILTERS ( 'Date' ), 'Date'[Month] = m )
-		formatString: 0
+		formatString: #,0
 		displayFolder: 3 KPIs\Perimeter
 		lineageTag: a2100f31-b0dd-51ef-8078-6d56e6bb23ef
 
@@ -813,12 +803,6 @@ table _Measures
 		isHidden
 		displayFolder: 8 Formatting
 		lineageTag: 8e1d3b0f-c606-5a1b-8b4e-3081d4e0fb67
-
-	/// Balance-sheet movements are shown neutral: a rise in receivables or debt is not good or bad by itself. The cash bridge colours them by cash effect instead.
-	measure 'Balance Change Color' = [Col Text]
-		isHidden
-		displayFolder: 8 Formatting
-		lineageTag: 6979cca6-6713-574b-a78e-7a770a05a537
 
 	/// Name of the P&L measure picked in the Metric slicer (Revenue when nothing is selected).
 	measure 'Metric Name' = SELECTEDVALUE ( Metric[Metric], "Revenue" )
@@ -1015,7 +999,7 @@ table _Measures
 	measure 'DSO (days)' =
 			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
 			DIVIDE ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 102 ), Account[AccountKey] ) ), [Revenue TTM] ) * 365
-		formatString: 0
+		formatString: #,0
 		displayFolder: 4 Balance Sheet KPIs
 		lineageTag: 9ec9739c-fdb4-5153-a735-54c34a596305
 
@@ -1023,7 +1007,7 @@ table _Measures
 	measure 'DPO (days)' =
 			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
 			DIVIDE ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 109 ), Account[AccountKey] ) ), -[Cost of Sales TTM] ) * 365
-		formatString: 0
+		formatString: #,0
 		displayFolder: 4 Balance Sheet KPIs
 		lineageTag: 4a877de0-5353-51fe-841f-1e8c950bd98c
 
@@ -1031,13 +1015,13 @@ table _Measures
 	measure 'DIO (days)' =
 			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
 			DIVIDE ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 103 ), Account[AccountKey] ) ), -[Cost of Sales TTM] ) * 365
-		formatString: 0
+		formatString: #,0
 		displayFolder: 4 Balance Sheet KPIs
 		lineageTag: 51d5c246-fb7d-5a22-bb03-3ad8d66cf234
 
 	/// Receivable days + inventory days - payable days: days of trading the group must finance.
 	measure 'Cash Conversion Cycle (days)' = [DSO (days)] + [DIO (days)] - [DPO (days)]
-		formatString: 0
+		formatString: #,0
 		displayFolder: 4 Balance Sheet KPIs
 		lineageTag: bc16a9d4-2705-5d1b-84a6-d7f5e5b6fc0f
 
@@ -1136,37 +1120,37 @@ table _Measures
 
 	/// Account keys in the ledger that are not in the chart of accounts. Must be 0.
 	measure 'DQ Accounts Missing From Chart' = COUNTROWS ( FILTER ( VALUES ( GL[AccountKey] ), ISBLANK ( LOOKUPVALUE ( Account[AccountKey], Account[AccountKey], GL[AccountKey] ) ) ) ) + 0
-		formatString: 0
+		formatString: #,0
 		displayFolder: 9 Data Quality
 		lineageTag: 1dcb461d-e9da-5d81-a589-79d266b076c0
 
 	/// Ledger rows for which no exchange rate was found. Must be 0.
 	measure 'DQ Rows Missing FX Rate' = COUNTROWS ( FILTER ( GL, ISBLANK ( GL[Rate to CAD] ) ) ) + 0
-		formatString: 0
+		formatString: #,0
 		displayFolder: 9 Data Quality
 		lineageTag: 7ff34a3a-c0d3-5b6b-94db-51af73affb2d
 
 	/// Exact duplicate rows found in source files and removed by Power Query.
 	measure 'DQ Duplicates Removed' = SUM ( 'DQ File Log'[DuplicateRows] ) + 0
-		formatString: 0
+		formatString: #,0
 		displayFolder: 9 Data Quality
 		lineageTag: 2c4e593e-4ec7-599b-9fe4-4fbcb0eceb91
 
 	/// Rows with a blank department in the source, mapped to department 0 "Unassigned".
 	measure 'DQ Blank Departments Fixed' = SUM ( 'DQ File Log'[MissingDepartmentRows] ) + 0
-		formatString: 0
+		formatString: #,0
 		displayFolder: 9 Data Quality
 		lineageTag: 12e9b875-e289-5865-b299-f005c2605722
 
 	/// Source files whose columns were reordered or extended; columns are matched by name.
 	measure 'DQ Files With Schema Drift' = CALCULATE ( COUNTROWS ( 'DQ File Log' ), 'DQ File Log'[SchemaDrift] = TRUE () ) + 0
-		formatString: 0
+		formatString: #,0
 		displayFolder: 9 Data Quality
 		lineageTag: 4697f630-9b87-588d-968b-7a7f8e126848
 
 	/// Number of ledger files (actuals and budget) currently loaded.
 	measure 'DQ Files Loaded' = DISTINCTCOUNT ( GL[SourceFile] )
-		formatString: 0
+		formatString: #,0
 		displayFolder: 9 Data Quality
 		lineageTag: 0cd9c979-2b05-573a-b323-70abd1c9fc59
 
@@ -1491,7 +1475,7 @@ table _Measures
 			    VAR grid = CROSSJOIN ( ALLSELECTED ( Entity[EntityName] ),
 			        CALCULATETABLE ( VALUES ( 'Report Line'[LineKey] ), REMOVEFILTERS ( 'Report Line' ), 'Report Line'[LineType] = "Detail", 'Report Line'[Statement] = "Income Statement" ) )
 			    RETURN IF ( NOT ISBLANK ( cur ), RANKX ( grid, CALCULATE ( ABS ( [Line Var vs Budget] ), REMOVEFILTERS ( 'Report Line'[LineName] ) ), cur, DESC, Dense ) ) )
-		formatString: 0
+		formatString: #,0
 		displayFolder: 7 Exceptions
 		lineageTag: 29b7188a-1d83-5d8e-9782-c2b5527874bd
 
@@ -1516,7 +1500,7 @@ table _Measures
 
 	/// Rank 1 to 5 for the exception rows; blank for everything else.
 	measure 'Exception Rank Shown' = IF ( [Exception Rank] <= 5, [Exception Rank] )
-		formatString: 0
+		formatString: #,0
 		displayFolder: 7 Exceptions
 		lineageTag: 771f4717-56ab-5938-bf79-25e68007c397
 
@@ -1680,7 +1664,7 @@ table _Measures
 			VAR curCore = CALCULATE ( [Revenue Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy, 'Date'[IsClosed] = TRUE (), KEEPFILTERS ( Entity[Region] = core ) )
 			VAR py = CALCULATE ( [Revenue Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy - 1 )
 			VAR pyCore = CALCULATE ( [Revenue Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy - 1, KEEPFILTERS ( Entity[Region] = core ) )
-			RETURN "Regions outside " & core & " are " & FORMAT ( 1 - DIVIDE ( curCore, cur ), "0%" ) & " of FY" & fy & " revenue to date (FY" & ( fy - 1 ) & ": " & FORMAT ( 1 - DIVIDE ( pyCore, py ), "0%" ) & ")."
+			RETURN "Regions outside " & core & " are " & FORMAT ( DIVIDE ( cur - curCore, cur ), "0%" ) & " of FY" & fy & " revenue to date (FY" & ( fy - 1 ) & ": " & FORMAT ( DIVIDE ( py - pyCore, py ), "0%" ) & ")."
 		isHidden
 		displayFolder: 6 Narrative\Subtitles
 		lineageTag: 0a617e96-2214-5c84-9a58-95428eff2f92
@@ -2049,9 +2033,9 @@ table _Measures
 			VAR t = ADDCOLUMNS ( GENERATESERIES ( 1, 12, 1 ), "@d", DATE ( fy - 1, 3 + [Value], 1 ) )
 			VAR t2 = FILTER ( ADDCOLUMNS ( t, "@v", VAR d = [@d] RETURN CALCULATE ( CALCULATE ( [Actual], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 3 ), Account[AccountKey] ) ), REMOVEFILTERS ( 'Date' ), 'Date'[Month] = d ) ), [@d] <= sel && NOT ISBLANK ( [@v] ) )
 			VAR mn = MINX ( t2, [@v] ) VAR mx = MAXX ( t2, [@v] ) VAR rng = IF ( mx = mn, 1, mx - mn )
-			VAR pts = CONCATENATEX ( t2, FORMAT ( ( [Value] - 1 ) * 10 + 5, "0.0" ) & "," & FORMAT ( 35 - ( [@v] - mn ) / rng * 30, "0.0" ), " ", [Value], ASC )
+			VAR pts = CONCATENATEX ( t2, FORMAT ( ( [Value] - 1 ) * 10 + 5, "0.0" ) & "," & FORMAT ( 35 - 30 * DIVIDE ( [@v] - mn, rng ), "0.0" ), " ", [Value], ASC )
 			VAR lst = TOPN ( 1, t2, [Value], DESC )
-			VAR lx = FORMAT ( ( MAXX ( lst, [Value] ) - 1 ) * 10 + 5, "0.0" ) VAR ly = FORMAT ( 35 - ( MAXX ( lst, [@v] ) - mn ) / rng * 30, "0.0" )
+			VAR lx = FORMAT ( ( MAXX ( lst, [Value] ) - 1 ) * 10 + 5, "0.0" ) VAR ly = FORMAT ( 35 - 30 * DIVIDE ( MAXX ( lst, [@v] ) - mn, rng ), "0.0" )
 			RETURN IF ( COUNTROWS ( t2 ) > 1, SUBSTITUTE ( "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 40' preserveAspectRatio='none'>"
 			    & "<polyline points='" & pts & "' fill='none' stroke='" & [Col Accent] & "' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' vector-effect='non-scaling-stroke'/>"
 			    & "<circle cx='" & lx & "' cy='" & ly & "' r='2.5' fill='" & [Col Accent] & "'/></svg>", "#", "%23" ) )
@@ -2070,9 +2054,9 @@ table _Measures
 			VAR t = ADDCOLUMNS ( GENERATESERIES ( 1, 12, 1 ), "@d", DATE ( fy - 1, 3 + [Value], 1 ) )
 			VAR t2 = FILTER ( ADDCOLUMNS ( t, "@v", VAR d = [@d] RETURN CALCULATE ( DIVIDE ( CALCULATE ( [Actual], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 5 ), Account[AccountKey] ) ), CALCULATE ( [Actual], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 3 ), Account[AccountKey] ) ) ), REMOVEFILTERS ( 'Date' ), 'Date'[Month] = d ) ), [@d] <= sel && NOT ISBLANK ( [@v] ) )
 			VAR mn = MINX ( t2, [@v] ) VAR mx = MAXX ( t2, [@v] ) VAR rng = IF ( mx = mn, 1, mx - mn )
-			VAR pts = CONCATENATEX ( t2, FORMAT ( ( [Value] - 1 ) * 10 + 5, "0.0" ) & "," & FORMAT ( 35 - ( [@v] - mn ) / rng * 30, "0.0" ), " ", [Value], ASC )
+			VAR pts = CONCATENATEX ( t2, FORMAT ( ( [Value] - 1 ) * 10 + 5, "0.0" ) & "," & FORMAT ( 35 - 30 * DIVIDE ( [@v] - mn, rng ), "0.0" ), " ", [Value], ASC )
 			VAR lst = TOPN ( 1, t2, [Value], DESC )
-			VAR lx = FORMAT ( ( MAXX ( lst, [Value] ) - 1 ) * 10 + 5, "0.0" ) VAR ly = FORMAT ( 35 - ( MAXX ( lst, [@v] ) - mn ) / rng * 30, "0.0" )
+			VAR lx = FORMAT ( ( MAXX ( lst, [Value] ) - 1 ) * 10 + 5, "0.0" ) VAR ly = FORMAT ( 35 - 30 * DIVIDE ( MAXX ( lst, [@v] ) - mn, rng ), "0.0" )
 			RETURN IF ( COUNTROWS ( t2 ) > 1, SUBSTITUTE ( "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 40' preserveAspectRatio='none'>"
 			    & "<polyline points='" & pts & "' fill='none' stroke='" & [Col Accent] & "' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' vector-effect='non-scaling-stroke'/>"
 			    & "<circle cx='" & lx & "' cy='" & ly & "' r='2.5' fill='" & [Col Accent] & "'/></svg>", "#", "%23" ) )
@@ -2091,9 +2075,9 @@ table _Measures
 			VAR t = ADDCOLUMNS ( GENERATESERIES ( 1, 12, 1 ), "@d", DATE ( fy - 1, 3 + [Value], 1 ) )
 			VAR t2 = FILTER ( ADDCOLUMNS ( t, "@v", VAR d = [@d] RETURN CALCULATE ( CALCULATE ( [Actual], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 13 ), Account[AccountKey] ) ), REMOVEFILTERS ( 'Date' ), 'Date'[Month] = d ) ), [@d] <= sel && NOT ISBLANK ( [@v] ) )
 			VAR mn = MINX ( t2, [@v] ) VAR mx = MAXX ( t2, [@v] ) VAR rng = IF ( mx = mn, 1, mx - mn )
-			VAR pts = CONCATENATEX ( t2, FORMAT ( ( [Value] - 1 ) * 10 + 5, "0.0" ) & "," & FORMAT ( 35 - ( [@v] - mn ) / rng * 30, "0.0" ), " ", [Value], ASC )
+			VAR pts = CONCATENATEX ( t2, FORMAT ( ( [Value] - 1 ) * 10 + 5, "0.0" ) & "," & FORMAT ( 35 - 30 * DIVIDE ( [@v] - mn, rng ), "0.0" ), " ", [Value], ASC )
 			VAR lst = TOPN ( 1, t2, [Value], DESC )
-			VAR lx = FORMAT ( ( MAXX ( lst, [Value] ) - 1 ) * 10 + 5, "0.0" ) VAR ly = FORMAT ( 35 - ( MAXX ( lst, [@v] ) - mn ) / rng * 30, "0.0" )
+			VAR lx = FORMAT ( ( MAXX ( lst, [Value] ) - 1 ) * 10 + 5, "0.0" ) VAR ly = FORMAT ( 35 - 30 * DIVIDE ( MAXX ( lst, [@v] ) - mn, rng ), "0.0" )
 			RETURN IF ( COUNTROWS ( t2 ) > 1, SUBSTITUTE ( "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 40' preserveAspectRatio='none'>"
 			    & "<polyline points='" & pts & "' fill='none' stroke='" & [Col Accent] & "' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' vector-effect='non-scaling-stroke'/>"
 			    & "<circle cx='" & lx & "' cy='" & ly & "' r='2.5' fill='" & [Col Accent] & "'/></svg>", "#", "%23" ) )
@@ -2112,9 +2096,9 @@ table _Measures
 			VAR t = ADDCOLUMNS ( GENERATESERIES ( 1, 12, 1 ), "@d", DATE ( fy - 1, 3 + [Value], 1 ) )
 			VAR t2 = FILTER ( ADDCOLUMNS ( t, "@v", VAR d = [@d] RETURN CALCULATE ( CALCULATE ( [Actual], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 20 ), Account[AccountKey] ) ), REMOVEFILTERS ( 'Date' ), 'Date'[Month] = d ) ), [@d] <= sel && NOT ISBLANK ( [@v] ) )
 			VAR mn = MINX ( t2, [@v] ) VAR mx = MAXX ( t2, [@v] ) VAR rng = IF ( mx = mn, 1, mx - mn )
-			VAR pts = CONCATENATEX ( t2, FORMAT ( ( [Value] - 1 ) * 10 + 5, "0.0" ) & "," & FORMAT ( 35 - ( [@v] - mn ) / rng * 30, "0.0" ), " ", [Value], ASC )
+			VAR pts = CONCATENATEX ( t2, FORMAT ( ( [Value] - 1 ) * 10 + 5, "0.0" ) & "," & FORMAT ( 35 - 30 * DIVIDE ( [@v] - mn, rng ), "0.0" ), " ", [Value], ASC )
 			VAR lst = TOPN ( 1, t2, [Value], DESC )
-			VAR lx = FORMAT ( ( MAXX ( lst, [Value] ) - 1 ) * 10 + 5, "0.0" ) VAR ly = FORMAT ( 35 - ( MAXX ( lst, [@v] ) - mn ) / rng * 30, "0.0" )
+			VAR lx = FORMAT ( ( MAXX ( lst, [Value] ) - 1 ) * 10 + 5, "0.0" ) VAR ly = FORMAT ( 35 - 30 * DIVIDE ( MAXX ( lst, [@v] ) - mn, rng ), "0.0" )
 			RETURN IF ( COUNTROWS ( t2 ) > 1, SUBSTITUTE ( "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 40' preserveAspectRatio='none'>"
 			    & "<polyline points='" & pts & "' fill='none' stroke='" & [Col Accent] & "' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' vector-effect='non-scaling-stroke'/>"
 			    & "<circle cx='" & lx & "' cy='" & ly & "' r='2.5' fill='" & [Col Accent] & "'/></svg>", "#", "%23" ) )
@@ -2133,9 +2117,9 @@ table _Measures
 			VAR t = ADDCOLUMNS ( GENERATESERIES ( 1, 12, 1 ), "@d", DATE ( fy - 1, 3 + [Value], 1 ) )
 			VAR t2 = FILTER ( ADDCOLUMNS ( t, "@v", VAR d = [@d] RETURN CALCULATE ( CALCULATE ( [Actual], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 101 ), Account[AccountKey] ) ), REMOVEFILTERS ( 'Date' ), 'Date'[Month] = d ) ), [@d] <= sel && NOT ISBLANK ( [@v] ) )
 			VAR mn = MINX ( t2, [@v] ) VAR mx = MAXX ( t2, [@v] ) VAR rng = IF ( mx = mn, 1, mx - mn )
-			VAR pts = CONCATENATEX ( t2, FORMAT ( ( [Value] - 1 ) * 10 + 5, "0.0" ) & "," & FORMAT ( 35 - ( [@v] - mn ) / rng * 30, "0.0" ), " ", [Value], ASC )
+			VAR pts = CONCATENATEX ( t2, FORMAT ( ( [Value] - 1 ) * 10 + 5, "0.0" ) & "," & FORMAT ( 35 - 30 * DIVIDE ( [@v] - mn, rng ), "0.0" ), " ", [Value], ASC )
 			VAR lst = TOPN ( 1, t2, [Value], DESC )
-			VAR lx = FORMAT ( ( MAXX ( lst, [Value] ) - 1 ) * 10 + 5, "0.0" ) VAR ly = FORMAT ( 35 - ( MAXX ( lst, [@v] ) - mn ) / rng * 30, "0.0" )
+			VAR lx = FORMAT ( ( MAXX ( lst, [Value] ) - 1 ) * 10 + 5, "0.0" ) VAR ly = FORMAT ( 35 - 30 * DIVIDE ( MAXX ( lst, [@v] ) - mn, rng ), "0.0" )
 			RETURN IF ( COUNTROWS ( t2 ) > 1, SUBSTITUTE ( "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 40' preserveAspectRatio='none'>"
 			    & "<polyline points='" & pts & "' fill='none' stroke='" & [Col Accent] & "' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' vector-effect='non-scaling-stroke'/>"
 			    & "<circle cx='" & lx & "' cy='" & ly & "' r='2.5' fill='" & [Col Accent] & "'/></svg>", "#", "%23" ) )
@@ -2153,9 +2137,9 @@ table _Measures
 			VAR t = ADDCOLUMNS ( GENERATESERIES ( 1, 12, 1 ), "@d", DATE ( fy - 1, 3 + [Value], 1 ) )
 			VAR t2 = FILTER ( ADDCOLUMNS ( t, "@v", VAR d = [@d] RETURN CALCULATE ( [Metric Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = d ) ), [@d] <= sel && NOT ISBLANK ( [@v] ) )
 			VAR mn = MINX ( t2, [@v] ) VAR mx = MAXX ( t2, [@v] ) VAR rng = IF ( mx = mn, 1, mx - mn )
-			VAR pts = CONCATENATEX ( t2, FORMAT ( ( [Value] - 1 ) * 10 + 5, "0.0" ) & "," & FORMAT ( 35 - ( [@v] - mn ) / rng * 30, "0.0" ), " ", [Value], ASC )
+			VAR pts = CONCATENATEX ( t2, FORMAT ( ( [Value] - 1 ) * 10 + 5, "0.0" ) & "," & FORMAT ( 35 - 30 * DIVIDE ( [@v] - mn, rng ), "0.0" ), " ", [Value], ASC )
 			VAR lst = TOPN ( 1, t2, [Value], DESC )
-			VAR lx = FORMAT ( ( MAXX ( lst, [Value] ) - 1 ) * 10 + 5, "0.0" ) VAR ly = FORMAT ( 35 - ( MAXX ( lst, [@v] ) - mn ) / rng * 30, "0.0" )
+			VAR lx = FORMAT ( ( MAXX ( lst, [Value] ) - 1 ) * 10 + 5, "0.0" ) VAR ly = FORMAT ( 35 - 30 * DIVIDE ( MAXX ( lst, [@v] ) - mn, rng ), "0.0" )
 			RETURN IF ( COUNTROWS ( t2 ) > 1, SUBSTITUTE ( "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 40' preserveAspectRatio='none'>"
 			    & "<polyline points='" & pts & "' fill='none' stroke='" & [Col Accent] & "' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' vector-effect='non-scaling-stroke'/>"
 			    & "<circle cx='" & lx & "' cy='" & ly & "' r='2.5' fill='" & [Col Accent] & "'/></svg>", "#", "%23" ) )
@@ -2173,9 +2157,9 @@ table _Measures
 			VAR t = ADDCOLUMNS ( GENERATESERIES ( 1, 12, 1 ), "@d", DATE ( fy - 1, 3 + [Value], 1 ) )
 			VAR t2 = FILTER ( ADDCOLUMNS ( t, "@v", VAR d = [@d] RETURN CALCULATE ( [Metric Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = EDATE ( d, -12 ) ) ), TRUE () && NOT ISBLANK ( [@v] ) )
 			VAR mn = MINX ( t2, [@v] ) VAR mx = MAXX ( t2, [@v] ) VAR rng = IF ( mx = mn, 1, mx - mn )
-			VAR pts = CONCATENATEX ( t2, FORMAT ( ( [Value] - 1 ) * 10 + 5, "0.0" ) & "," & FORMAT ( 35 - ( [@v] - mn ) / rng * 30, "0.0" ), " ", [Value], ASC )
+			VAR pts = CONCATENATEX ( t2, FORMAT ( ( [Value] - 1 ) * 10 + 5, "0.0" ) & "," & FORMAT ( 35 - 30 * DIVIDE ( [@v] - mn, rng ), "0.0" ), " ", [Value], ASC )
 			VAR lst = TOPN ( 1, t2, [Value], DESC )
-			VAR lx = FORMAT ( ( MAXX ( lst, [Value] ) - 1 ) * 10 + 5, "0.0" ) VAR ly = FORMAT ( 35 - ( MAXX ( lst, [@v] ) - mn ) / rng * 30, "0.0" )
+			VAR lx = FORMAT ( ( MAXX ( lst, [Value] ) - 1 ) * 10 + 5, "0.0" ) VAR ly = FORMAT ( 35 - 30 * DIVIDE ( MAXX ( lst, [@v] ) - mn, rng ), "0.0" )
 			RETURN IF ( COUNTROWS ( t2 ) > 1, SUBSTITUTE ( "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 40' preserveAspectRatio='none'>"
 			    & "<polyline points='" & pts & "' fill='none' stroke='" & [Col Accent] & "' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' vector-effect='non-scaling-stroke'/>"
 			    & "<circle cx='" & lx & "' cy='" & ly & "' r='2.5' fill='" & [Col Accent] & "'/></svg>", "#", "%23" ) )
@@ -2190,7 +2174,7 @@ table _Measures
 			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
 			VAR p = [Net Income Outlook Progress] VAR e = [Year Elapsed %]
 			VAR s = MAX ( 1, MIN ( p, 3 ) )                       -- scale: 100% of the bar = s x budget
-			VAR w = MIN ( MAX ( p, 0 ), 3 ) / s * 300             -- filled width
+			VAR w = DIVIDE ( MIN ( MAX ( p, 0 ), 3 ), s ) * 300             -- filled width
 			VAR b = 300 / s                                       -- where 100% of budget sits
 			RETURN IF ( NOT ISBLANK ( p ), SUBSTITUTE ( "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 12' preserveAspectRatio='none'>"
 			    & "<rect x='0' y='3' width='300' height='6' rx='3' fill='" & [Col Track] & "'/>"
@@ -2209,7 +2193,7 @@ table _Measures
 			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
 			VAR p = [Metric Outlook Progress] VAR e = [Year Elapsed %]
 			VAR s = MAX ( 1, MIN ( p, 3 ) )                       -- scale: 100% of the bar = s x budget
-			VAR w = MIN ( MAX ( p, 0 ), 3 ) / s * 300             -- filled width
+			VAR w = DIVIDE ( MIN ( MAX ( p, 0 ), 3 ), s ) * 300             -- filled width
 			VAR b = 300 / s                                       -- where 100% of budget sits
 			RETURN IF ( NOT ISBLANK ( p ), SUBSTITUTE ( "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 12' preserveAspectRatio='none'>"
 			    & "<rect x='0' y='3' width='300' height='6' rx='3' fill='" & [Col Track] & "'/>"
@@ -2318,7 +2302,7 @@ table _Measures
 	measure 'DSO (year end)' =
 			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
 			DIVIDE ( CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 102 ), Account[AccountKey] ) ), [Revenue TTM (year end)] ) * 365
-		formatString: 0
+		formatString: #,0
 		displayFolder: 4 Balance Sheet KPIs\Year-end comparatives
 		lineageTag: 9d6a8890-b1c1-58e2-982d-1ea4af0ea43d
 
@@ -2326,7 +2310,7 @@ table _Measures
 	measure 'DIO (year end)' =
 			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
 			DIVIDE ( CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 103 ), Account[AccountKey] ) ), -[Cost of Sales TTM (year end)] ) * 365
-		formatString: 0
+		formatString: #,0
 		displayFolder: 4 Balance Sheet KPIs\Year-end comparatives
 		lineageTag: 4ab42d79-6751-50cd-ac58-d8b954293f52
 
@@ -2334,13 +2318,13 @@ table _Measures
 	measure 'DPO (year end)' =
 			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
 			DIVIDE ( CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 109 ), Account[AccountKey] ) ), -[Cost of Sales TTM (year end)] ) * 365
-		formatString: 0
+		formatString: #,0
 		displayFolder: 4 Balance Sheet KPIs\Year-end comparatives
 		lineageTag: eecc9195-dc95-57bc-846c-2ec3f79b53e7
 
 	/// Cash conversion cycle at the previous fiscal year end.
 	measure 'Cash Conversion Cycle (year end)' = [DSO (year end)] + [DIO (year end)] - [DPO (year end)]
-		formatString: 0
+		formatString: #,0
 		displayFolder: 4 Balance Sheet KPIs\Year-end comparatives
 		lineageTag: 79278bd8-83a6-598b-961b-9f96e60813ae
 
@@ -2379,12 +2363,6 @@ table _Measures
 		isHidden
 		displayFolder: 4 Balance Sheet KPIs\Year-end comparatives
 		lineageTag: 913eea5f-2789-53b9-b19d-5d6649c98b44
-
-	/// Neutral: longer payment terms help cash but can strain suppliers, so no good/bad colour is applied.
-	measure 'DPO Change Color' = [Col Muted]
-		isHidden
-		displayFolder: 8 Formatting
-		lineageTag: c7a31770-2305-5f7c-9ac7-36becf5c2ece
 
 	/// Change in Cash Conversion Cycle (days) since the previous fiscal year end.
 	measure 'CCC Change Text' = VAR d = [Cash Conversion Cycle (days)] - [Cash Conversion Cycle (year end)] RETURN IF ( NOT ISBLANK ( [Cash Conversion Cycle (year end)] ), FORMAT ( d, "▲ #,0;▼ #,0;#,0" ) & " days vs " & [Year-End Label] )
@@ -2520,7 +2498,7 @@ table _Measures
 			VAR m = [Selected Month]
 			VAR winStart = SWITCH ( SELECTEDVALUE ( 'Period View'[View], "YTD" ),
 			    "MTD", m,
-			    "QTD", DATE ( YEAR ( m ), INT ( ( MONTH ( m ) - 1 ) / 3 ) * 3 + 1, 1 ),
+			    "QTD", DATE ( YEAR ( m ), QUOTIENT ( MONTH ( m ) - 1, 3 ) * 3 + 1, 1 ),
 			    DATE ( ( YEAR ( m ) + IF ( MONTH ( m ) >= 4, 1, 0 ) ) - 1, 4, 1 ) )
 			RETURN CALCULATE ( [Actual at Budget Rate], REMOVEFILTERS ( 'Date' ), 'Date'[Month] >= winStart && 'Date'[Month] <= m )
 		displayFolder: 3 KPIs\Currency effect
@@ -2637,31 +2615,31 @@ table _Measures
 
 	/// Number of model objects in the current dictionary selection.
 	measure 'DD Objects' = COUNTROWS ( 'Data Dictionary' )
-		formatString: 0
+		formatString: #,0
 		displayFolder: 12 Data Dictionary
 		lineageTag: 7899e491-8d2e-59b6-8db7-3e0c689a7e93
 
 	/// Number of tables in the current dictionary selection.
 	measure 'DD Tables' = CALCULATE ( COUNTROWS ( 'Data Dictionary' ), KEEPFILTERS ( 'Data Dictionary'[Object Type] = "Table" ) ) + 0
-		formatString: 0
+		formatString: #,0
 		displayFolder: 12 Data Dictionary
 		lineageTag: afb43f4d-f103-5546-9898-b6ef4b510419
 
 	/// Number of columns in the current dictionary selection.
 	measure 'DD Columns' = CALCULATE ( COUNTROWS ( 'Data Dictionary' ), KEEPFILTERS ( 'Data Dictionary'[Object Type] = "Column" ) ) + 0
-		formatString: 0
+		formatString: #,0
 		displayFolder: 12 Data Dictionary
 		lineageTag: f5fb1c2d-28d4-5e82-9aa0-7e990d64da09
 
 	/// Number of measures in the current dictionary selection.
 	measure 'DD Measures' = CALCULATE ( COUNTROWS ( 'Data Dictionary' ), KEEPFILTERS ( 'Data Dictionary'[Object Type] = "Measure" ) ) + 0
-		formatString: 0
+		formatString: #,0
 		displayFolder: 12 Data Dictionary
 		lineageTag: b459e5fb-1be5-5f06-a5f4-e030527fec9c
 
 	/// Number of relationships in the current dictionary selection.
 	measure 'DD Relationships' = CALCULATE ( COUNTROWS ( 'Data Dictionary' ), KEEPFILTERS ( 'Data Dictionary'[Object Type] = "Relationship" ) ) + 0
-		formatString: 0
+		formatString: #,0
 		displayFolder: 12 Data Dictionary
 		lineageTag: cffba213-8efb-5573-8f4d-6d4ebdc33c6f
 
@@ -2709,12 +2687,12 @@ table _Measures
 
 	/// Divisor chosen with the Thousand / Absolute toggle (thousand by default).
 	measure 'Unit Divisor' = SELECTEDVALUE ( 'Display Unit'[Divisor], 1000 )
-		formatString: 0
+		formatString: #,0
 		displayFolder: 13 Statement Explorer
 		lineageTag: f9eaa55b-b8bb-5810-b3a9-0346ff5d2e05
 
-	/// Current period for the section or line on the row. A section header shows the union of its lines' accounts, i.e. the section total.
-	measure 'IS CY Raw' =
+	/// Current period for the section or line on the row. A section header shows the union of its lines' accounts, i.e. the section total. The Thousand / Absolute toggle sets the format string; the value is not divided.
+	measure 'IS CY' =
 			// Template pattern: the report line (or metric) in context decides which accounts are summed, via TREATAS.
 			IF ( HASONEVALUE ( 'Report Line'[Section] ),
 			    VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), TREATAS ( VALUES ( 'Report Line'[LineKey] ), 'Report Line Map'[LineKey] ) )
@@ -2723,10 +2701,10 @@ table _Measures
 		displayFolder: 13 Statement Explorer
 		lineageTag: 7545b6fa-95eb-541b-878c-944e5df625b4
 
-		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
+		formatStringDefinition = IF ( [Unit Divisor] = 1000, "#,0,;(#,0,);-", "#,0;(#,0);-" )
 
-	/// Same period last year for the section or line on the row.
-	measure 'IS PY Raw' =
+	/// Same period last year for the section or line on the row. The Thousand / Absolute toggle sets the format string; the value is not divided.
+	measure 'IS PY' =
 			// Template pattern: the report line (or metric) in context decides which accounts are summed, via TREATAS.
 			IF ( HASONEVALUE ( 'Report Line'[Section] ),
 			    VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), TREATAS ( VALUES ( 'Report Line'[LineKey] ), 'Report Line Map'[LineKey] ) )
@@ -2735,26 +2713,12 @@ table _Measures
 		displayFolder: 13 Statement Explorer
 		lineageTag: 8582c869-2866-559d-ad51-1af33852e9c7
 
-		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
-
-	/// Current period. The Thousand / Absolute toggle sets the format string; the value is not divided.
-	measure 'IS CY' = [IS CY Raw]
-		displayFolder: 13 Statement Explorer
-		lineageTag: 769921c0-6a55-5e0c-a5fc-d4de84a4952f
-
-		formatStringDefinition = IF ( [Unit Divisor] = 1000, "#,0,;(#,0,);-", "#,0;(#,0);-" )
-
-	/// Prior year. The Thousand / Absolute toggle sets the format string; the value is not divided.
-	measure 'IS PY' = [IS PY Raw]
-		displayFolder: 13 Statement Explorer
-		lineageTag: bef1e4f4-70ef-5532-9a91-64e7a60a8920
-
 		formatStringDefinition = IF ( [Unit Divisor] = 1000, "#,0,;(#,0,);-", "#,0;(#,0);-" )
 
 	/// Current period as a share of net revenue (common size).
 	measure 'IS CY % Rev' =
 			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
-			DIVIDE ( [IS CY Raw], CALCULATE ( [Actual (Period)], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 3 ), Account[AccountKey] ) ) )
+			DIVIDE ( [IS CY], CALCULATE ( [Actual (Period)], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 3 ), Account[AccountKey] ) ) )
 		formatString: 0.00%
 		displayFolder: 13 Statement Explorer
 		lineageTag: ef165994-ecb9-5ccb-84a6-8392a552449b
@@ -2762,20 +2726,20 @@ table _Measures
 	/// Prior year as a share of prior-year net revenue.
 	measure 'IS PY % Rev' =
 			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
-			DIVIDE ( [IS PY Raw], CALCULATE ( [Prior Year (Period)], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 3 ), Account[AccountKey] ) ) )
+			DIVIDE ( [IS PY], CALCULATE ( [Prior Year (Period)], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 3 ), Account[AccountKey] ) ) )
 		formatString: 0.00%
 		displayFolder: 13 Statement Explorer
 		lineageTag: 4bf3c87c-9288-56b0-8a00-5b990198dc59
 
 	/// Change versus prior year. Positive = favourable, because costs are stored negative. The toggle sets the format string.
-	measure 'IS Chg PY' = [IS CY Raw] - [IS PY Raw]
+	measure 'IS Chg PY' = [IS CY] - [IS PY]
 		displayFolder: 13 Statement Explorer
 		lineageTag: 473050a1-1dbf-5d8b-aac6-53bcf379fbf4
 
 		formatStringDefinition = IF ( [Unit Divisor] = 1000, "#,0,;(#,0,);-", "#,0;(#,0);-" )
 
 	/// Change versus prior year in %. Blank when the signs differ or the change exceeds 1,000%.
-	measure 'IS Chg % PY' = VAR p = IF ( [IS CY Raw] * [IS PY Raw] > 0, DIVIDE ( [IS CY Raw] - [IS PY Raw], ABS ( [IS PY Raw] ) ) ) RETURN IF ( ABS ( p ) < 10, p )
+	measure 'IS Chg % PY' = VAR p = IF ( [IS CY] * [IS PY] > 0, DIVIDE ( [IS CY] - [IS PY], ABS ( [IS PY] ) ) ) RETURN IF ( ABS ( p ) < 10, p )
 		displayFolder: 13 Statement Explorer
 		lineageTag: bec556db-a04d-5b20-9b7d-5ab5acc4321b
 
@@ -2790,7 +2754,7 @@ table _Measures
 	/// Green when the row is favourable to prior year (higher revenue or profit, lower cost).
 	measure 'IS Chg Color' =
 			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR g = IF ( NOT ISBLANK ( [IS CY Raw] ) && NOT ISBLANK ( [IS PY Raw] ), [IS CY Raw] >= [IS PY Raw] ) RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+			VAR g = IF ( NOT ISBLANK ( [IS CY] ) && NOT ISBLANK ( [IS PY] ), [IS CY] >= [IS PY] ) RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 		isHidden
 		displayFolder: 8 Formatting
 		lineageTag: 838540aa-4eb5-5010-9fb1-edacf9940a5a
@@ -2804,7 +2768,7 @@ table _Measures
 	/// Date range covered by the current Period view, e.g. 01-Apr-26 to 31-Oct-26.
 	measure 'IS Range' =
 			VAR m = [Selected Month]
-			VAR winStart = SWITCH ( SELECTEDVALUE ( 'Period View'[View], "YTD" ), "MTD", m, "QTD", DATE ( YEAR ( m ), INT ( ( MONTH ( m ) - 1 ) / 3 ) * 3 + 1, 1 ), DATE ( ( YEAR ( m ) + IF ( MONTH ( m ) >= 4, 1, 0 ) ) - 1, 4, 1 ) )
+			VAR winStart = SWITCH ( SELECTEDVALUE ( 'Period View'[View], "YTD" ), "MTD", m, "QTD", DATE ( YEAR ( m ), QUOTIENT ( MONTH ( m ) - 1, 3 ) * 3 + 1, 1 ), DATE ( ( YEAR ( m ) + IF ( MONTH ( m ) >= 4, 1, 0 ) ) - 1, 4, 1 ) )
 			RETURN FORMAT ( winStart, "dd-mmm-yy" ) & " to " & FORMAT ( EOMONTH ( m, 0 ), "dd-mmm-yy" )
 		isHidden
 		displayFolder: 13 Statement Explorer
@@ -3202,13 +3166,13 @@ table _Measures
 
 	/// Fiscal months closed at the cut-off (April = 1).
 	measure 'RF Months Elapsed' = VAR cut = [RF Cutoff] RETURN MOD ( MONTH ( cut ) + 8, 12 ) + 1
-		formatString: 0
+		formatString: #,0
 		displayFolder: 14 Rolling Forecast
 		lineageTag: 580ec6bd-5297-55c8-9db7-ab5ce322db97
 
 	/// Fiscal months after the cut-off.
 	measure 'RF Months Left' = 12 - [RF Months Elapsed]
-		formatString: 0
+		formatString: #,0
 		displayFolder: 14 Rolling Forecast
 		lineageTag: 7b7cb628-aba0-5d30-bcc7-3f8e5007a233
 
@@ -3437,7 +3401,7 @@ table _Measures
 
 	/// Receivable-days target (assumption agreed 17 Nov 2026: B2B net-30 terms plus collection slippage). Change here.
 	measure 'DSO Target (days)' = 45
-		formatString: 0
+		formatString: #,0
 		displayFolder: 4 Balance Sheet KPIs\Year-end comparatives
 		lineageTag: 8cf1c522-60ed-5b91-960e-b394154e62b2
 
@@ -3491,7 +3455,7 @@ table _Measures
 			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
 			VAR sp = [SVG Spark Revenue]
 			VAR p = [KPI Attainment Revenue]
-			VAR s = MAX ( 1, MIN ( p, 3 ) ) VAR w = MIN ( MAX ( p, 0 ), 3 ) / s * 120 VAR b = 120 / s
+			VAR s = MAX ( 1, MIN ( p, 3 ) ) VAR w = DIVIDE ( MIN ( MAX ( p, 0 ), 3 ), s ) * 120 VAR b = 120 / s
 			VAR spark = IF ( NOT ISBLANK ( sp ), SUBSTITUTE ( sp, "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' ", "<svg x='0' y='0' width='120' height='30' " ) )
 			VAR bar = IF ( NOT ISBLANK ( p ),
 			    "<rect x='0' y='37' width='120' height='5' rx='2.5' fill='" & [Col Track] & "'/>"
@@ -3526,7 +3490,7 @@ table _Measures
 			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
 			VAR sp = [SVG Spark EBITDA]
 			VAR p = [KPI Attainment EBITDA]
-			VAR s = MAX ( 1, MIN ( p, 3 ) ) VAR w = MIN ( MAX ( p, 0 ), 3 ) / s * 120 VAR b = 120 / s
+			VAR s = MAX ( 1, MIN ( p, 3 ) ) VAR w = DIVIDE ( MIN ( MAX ( p, 0 ), 3 ), s ) * 120 VAR b = 120 / s
 			VAR spark = IF ( NOT ISBLANK ( sp ), SUBSTITUTE ( sp, "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' ", "<svg x='0' y='0' width='120' height='30' " ) )
 			VAR bar = IF ( NOT ISBLANK ( p ),
 			    "<rect x='0' y='37' width='120' height='5' rx='2.5' fill='" & [Col Track] & "'/>"
@@ -3561,7 +3525,7 @@ table _Measures
 			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
 			VAR sp = [SVG Spark Net Income]
 			VAR p = [KPI Attainment Net Income]
-			VAR s = MAX ( 1, MIN ( p, 3 ) ) VAR w = MIN ( MAX ( p, 0 ), 3 ) / s * 120 VAR b = 120 / s
+			VAR s = MAX ( 1, MIN ( p, 3 ) ) VAR w = DIVIDE ( MIN ( MAX ( p, 0 ), 3 ), s ) * 120 VAR b = 120 / s
 			VAR spark = IF ( NOT ISBLANK ( sp ), SUBSTITUTE ( sp, "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' ", "<svg x='0' y='0' width='120' height='30' " ) )
 			VAR bar = IF ( NOT ISBLANK ( p ),
 			    "<rect x='0' y='37' width='120' height='5' rx='2.5' fill='" & [Col Track] & "'/>"
@@ -3596,7 +3560,7 @@ table _Measures
 			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
 			VAR sp = [SVG Spark Metric]
 			VAR p = [KPI Attainment Metric Actual]
-			VAR s = MAX ( 1, MIN ( p, 3 ) ) VAR w = MIN ( MAX ( p, 0 ), 3 ) / s * 120 VAR b = 120 / s
+			VAR s = MAX ( 1, MIN ( p, 3 ) ) VAR w = DIVIDE ( MIN ( MAX ( p, 0 ), 3 ), s ) * 120 VAR b = 120 / s
 			VAR spark = IF ( NOT ISBLANK ( sp ), SUBSTITUTE ( sp, "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' ", "<svg x='0' y='0' width='120' height='30' " ) )
 			VAR bar = IF ( NOT ISBLANK ( p ),
 			    "<rect x='0' y='37' width='120' height='5' rx='2.5' fill='" & [Col Track] & "'/>"
@@ -3629,7 +3593,7 @@ table _Measures
 			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
 			VAR sp = [SVG Spark Gross Margin]
 			VAR p = [KPI Attainment Gross Profit Margin %]
-			VAR s = MAX ( 1, MIN ( p, 3 ) ) VAR w = MIN ( MAX ( p, 0 ), 3 ) / s * 120 VAR b = 120 / s
+			VAR s = MAX ( 1, MIN ( p, 3 ) ) VAR w = DIVIDE ( MIN ( MAX ( p, 0 ), 3 ), s ) * 120 VAR b = 120 / s
 			VAR spark = IF ( NOT ISBLANK ( sp ), SUBSTITUTE ( sp, "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' ", "<svg x='0' y='0' width='120' height='30' " ) )
 			VAR bar = IF ( NOT ISBLANK ( p ),
 			    "<rect x='0' y='37' width='120' height='5' rx='2.5' fill='" & [Col Track] & "'/>"
@@ -3972,12 +3936,6 @@ table _Measures
 		displayFolder: 11 KPI Cards
 		lineageTag: 7c3bcbd9-5f0e-5e0e-87f1-18930e41c94f
 
-	/// Muted text colour for neutral KPI second lines.
-	measure 'Neutral Color' = [Col Muted]
-		isHidden
-		displayFolder: 8 Formatting
-		lineageTag: ab19ff40-93f1-5c0e-aeda-95761e9e5f5a
-
 	/// Card text: where the unexplained retained-earnings movement is shown.
 	measure 'Unreconciled Equity Text' = "Shown on its own row · see Data Quality"
 		isHidden
@@ -3986,13 +3944,13 @@ table _Measures
 
 	/// Receivable, inventory or payable days at the selected month end, for the working-capital item in context.
 	measure 'WC Days Now' = SWITCH ( SELECTEDVALUE ( 'WC Bridge'[Item] ), "Receivables", [DSO (days)], "Inventory", [DIO (days)], "Payables", [DPO (days)] )
-		formatString: 0.0
+		formatString: #,0.0
 		displayFolder: 4 Balance Sheet KPIs\Cash flow
 		lineageTag: e1cff7c7-bee6-5a68-acec-ca5125f7c0fe
 
 	/// The same days at the previous fiscal year end.
 	measure 'WC Days Year End' = SWITCH ( SELECTEDVALUE ( 'WC Bridge'[Item] ), "Receivables", [DSO (year end)], "Inventory", [DIO (year end)], "Payables", [DPO (year end)] )
-		formatString: 0.0
+		formatString: #,0.0
 		displayFolder: 4 Balance Sheet KPIs\Cash flow
 		lineageTag: 5f2cef64-cd7d-5d41-b555-57517e1321f8
 
@@ -4162,7 +4120,7 @@ table _Measures
 	measure 'FC Best Method Key' =
 			VAR t = ADDCOLUMNS ( ALL ( 'Forecast Method'[MethodKey], 'Forecast Method'[Method] ), "@e", [FC Backtest MAPE] )
 			RETURN MAXX ( TOPN ( 1, FILTER ( t, NOT ISBLANK ( [@e] ) ), [@e], ASC, 'Forecast Method'[MethodKey], ASC ), 'Forecast Method'[MethodKey] )
-		formatString: 0
+		formatString: #,0
 		displayFolder: 14 Rolling Forecast
 		lineageTag: 33a6dbc8-53fb-5070-beeb-2ba0489e1046
 
@@ -4274,10 +4232,13 @@ table _Measures
 
 	/// Empty column: a table needs one column to exist.
 	column Placeholder
+		isAvailableInMdx: false
 		dataType: string
 		isHidden
 		lineageTag: 66e1d7ac-a462-5b8b-8976-c05915894fa6
 		sourceColumn: Placeholder
+
+		annotation BestPracticeAnalyzer_IgnoreRules = {"RuleIDs":["UNNECESSARY_COLUMNS"]}
 
 	partition _Measures = m
 		mode: import

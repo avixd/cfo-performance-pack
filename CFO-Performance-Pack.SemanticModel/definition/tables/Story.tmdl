@@ -4,10 +4,13 @@ table Story
 
 	/// Page the row belongs to (Overview, DQ, Notes, Defs).
 	column Page
+		isAvailableInMdx: false
 		dataType: string
 		isHidden
 		lineageTag: d483c579-8d7e-59ea-862a-52ce634f5082
 		sourceColumn: Page
+
+		annotation BestPracticeAnalyzer_IgnoreRules = {"RuleIDs":["UNNECESSARY_COLUMNS"]}
 
 	/// Display order within the page.
 	column Sort

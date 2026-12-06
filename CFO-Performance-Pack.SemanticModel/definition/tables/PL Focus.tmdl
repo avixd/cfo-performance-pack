@@ -11,6 +11,7 @@ table 'PL Focus'
 
 	/// Report line the focus maps to.
 	column LineKey
+		isAvailableInMdx: false
 		dataType: int64
 		isHidden
 		lineageTag: e050ec36-e788-586c-83d8-563f40267500

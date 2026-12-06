@@ -5,6 +5,7 @@ table 'Report Line Map'
 
 	/// Report line.
 	column LineKey
+		isAvailableInMdx: false
 		dataType: int64
 		lineageTag: 032721d5-4435-5bd3-bef2-10c6f3470bf6
 		summarizeBy: none
@@ -12,6 +13,8 @@ table 'Report Line Map'
 
 	/// Account included in that line.
 	column AccountKey
+		isAvailableInMdx: false
+		isHidden
 		dataType: int64
 		lineageTag: 779669a5-e2b4-569f-b342-62e679f1f524
 		summarizeBy: none

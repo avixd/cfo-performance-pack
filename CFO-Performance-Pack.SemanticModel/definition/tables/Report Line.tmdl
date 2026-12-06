@@ -4,6 +4,7 @@ table 'Report Line'
 
 	/// Line number; also the display order. 1-20 income statement, 101-120 balance sheet.
 	column LineKey
+		isHidden
 		dataType: int64
 		lineageTag: cc4ba022-4a7a-5139-b269-c204e481ca99
 		summarizeBy: none
@@ -45,10 +46,13 @@ table 'Report Line'
 
 	/// No for subtotal lines whose section already has detail lines: the matrix shows the section header as that subtotal, so the line would repeat.
 	column MatrixRow
+		isAvailableInMdx: false
 		dataType: string
 		isHidden
 		lineageTag: 5a922697-6e67-5352-94ca-aa11d9934eb7
 		sourceColumn: MatrixRow
+
+		annotation BestPracticeAnalyzer_IgnoreRules = {"RuleIDs":["UNNECESSARY_COLUMNS"]}
 
 	partition 'Report Line' = m
 		mode: import

@@ -4,6 +4,7 @@ table 'Actuals Until'
 
 	/// First day of a closed month.
 	column Month
+		isAvailableInMdx: false
 		isHidden
 		formatString: mmm yyyy
 		lineageTag: d77a7c6e-10ec-5b0c-97ac-b4834993403c

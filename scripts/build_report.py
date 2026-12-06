@@ -859,12 +859,12 @@ def page_balance():
     p = Page(hexid('page', 'bs'), TAB[hexid('page', 'bs')], 'BS')
     p.chrome('PT BS', 'Sub Cash')
     cols = [('Line Closing Balance', 'Closing'), ('Line Prior Year-End Balance', 'Year end'), ('Line Balance Change', 'Change')]
-    p.statement('bs', 16, 74, 600, 630, 'Balance Sheet', cols, [('Line Balance Change', 'Balance Change Color')], '=VT BS', 'Sub BS')
+    p.statement('bs', 16, 74, 600, 630, 'Balance Sheet', cols, [('Line Balance Change', 'Col Text')], '=VT BS', 'Sub BS')
     tiles = [('Cash', 'Cash', 'Cash Change Text', 'Cash Change Color'), ('Current Ratio', 'Current ratio', 'Current Ratio Change Text', 'Current Ratio Change Color'),
              ('Debt to Equity', 'Debt to equity', 'Debt to Equity Change Text', 'Debt to Equity Change Color'),
              ('Cash Conversion Cycle (days)', 'Cash cycle (days)', 'CCC Change Text', 'CCC Change Color'),
              ('DSO (days)', 'Receivable days', 'DSO Target Text', 'DSO Target Color'), ('DIO (days)', 'Inventory days', 'DIO Change Text', 'DIO Change Color'),
-             ('DPO (days)', 'Payable days', 'DPO Change Text', 'DPO Change Color'),
+             ('DPO (days)', 'Payable days', 'DPO Change Text', 'Col Muted'),
              ('DQ Balance Sheet Difference', 'Balance check', 'Balance Check Text', 'Balance Check Color')]
     w = (648 - 3 * 10) / 4
     for i, (m, lab, sub, col) in enumerate(tiles):
@@ -903,9 +903,9 @@ def page_cashflow():
           roles={'Values': [('Cash Flow Line[LineName]', 'Line'), ('CF Value', 'Year to date'), ('CF Value Prior Year', 'Prior year to date'), ('CF Value Change', 'Change')]},
           objects=obj, title='=VT Cash Flow', subtitle='Sub Cash Flow', sort=[('Cash Flow Line[LineName]', 'Ascending')])
     tiles = [('Cash from Operations', 'Cash from operations', 'CFO vs PY Text', 'CFO vs PY Color'),
-             ('Free Cash Flow', 'Free cash flow', 'FCF Text', 'Neutral Color'),
-             ('Cash Conversion %', 'Cash conversion', 'Cash Conversion Text', 'Neutral Color'),
-             ('CF Unreconciled Equity', 'Unexplained equity', 'Unreconciled Equity Text', 'Neutral Color')]
+             ('Free Cash Flow', 'Free cash flow', 'FCF Text', 'Col Muted'),
+             ('Cash Conversion %', 'Cash conversion', 'Cash Conversion Text', 'Col Muted'),
+             ('CF Unreconciled Equity', 'Unexplained equity', 'Unreconciled Equity Text', 'Col Muted')]
     w = (648 - 3 * 10) / 4
     for i, (m, lab, sub, col) in enumerate(tiles):
         p.kpi(f'k{i}', 626 + i * (w + 10), 74, w, 110, m, lab, sub, col)

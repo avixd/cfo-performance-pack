@@ -5,12 +5,14 @@ table 'User Access'
 
 	/// Sign-in name (UPN) as returned by USERPRINCIPALNAME().
 	column UserPrincipalName
+		isAvailableInMdx: false
 		dataType: string
 		lineageTag: 8f6eb5b2-644f-5d6a-bfc9-fda5063d68f3
 		sourceColumn: UserPrincipalName
 
 	/// Region the user may see, or "All".
 	column Region
+		isAvailableInMdx: false
 		dataType: string
 		lineageTag: 44707426-8bfd-537a-83b6-70f1cbfb451f
 		sourceColumn: Region

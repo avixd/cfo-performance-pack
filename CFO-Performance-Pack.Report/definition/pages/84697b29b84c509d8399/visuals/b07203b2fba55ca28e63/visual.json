@@ -643,7 +643,7 @@
                           "Entity": "_Measures"
                         }
                       },
-                      "Property": "Neutral Color"
+                      "Property": "Col Muted"
                     }
                   }
                 }
@@ -681,7 +681,7 @@
                           "Entity": "_Measures"
                         }
                       },
-                      "Property": "Neutral Color"
+                      "Property": "Col Muted"
                     }
                   }
                 }
@@ -719,7 +719,7 @@
                           "Entity": "_Measures"
                         }
                       },
-                      "Property": "Neutral Color"
+                      "Property": "Col Muted"
                     }
                   }
                 }
@@ -1012,7 +1012,7 @@
                           "Entity": "_Measures"
                         }
                       },
-                      "Property": "Neutral Color"
+                      "Property": "Col Muted"
                     }
                   }
                 }
@@ -1056,7 +1056,7 @@
                           "Entity": "_Measures"
                         }
                       },
-                      "Property": "Neutral Color"
+                      "Property": "Col Muted"
                     }
                   }
                 }
@@ -1100,7 +1100,7 @@
                           "Entity": "_Measures"
                         }
                       },
-                      "Property": "Neutral Color"
+                      "Property": "Col Muted"
                     }
                   }
                 }

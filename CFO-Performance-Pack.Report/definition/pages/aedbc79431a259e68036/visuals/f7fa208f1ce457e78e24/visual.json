@@ -681,7 +681,7 @@
                           "Entity": "_Measures"
                         }
                       },
-                      "Property": "DPO Change Color"
+                      "Property": "Col Muted"
                     }
                   }
                 }
@@ -1056,7 +1056,7 @@
                           "Entity": "_Measures"
                         }
                       },
-                      "Property": "DPO Change Color"
+                      "Property": "Col Muted"
                     }
                   }
                 }

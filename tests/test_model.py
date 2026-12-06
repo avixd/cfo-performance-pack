@@ -113,6 +113,18 @@ _all = '\n'.join(m.expr for m in measures.values())
 _unused = [n for n in measures if f'"Property": "{n}"' not in _vis and f'[{n}]' not in _all]
 check(not _unused, f'{len(_unused)} unused measures (delete them from _Measures.tmdl): {_unused[:12]}')
 
+# 12 Best Practice Analyzer exemptions are documented, and the house number formats replace the two format rules exempted
+HOUSE_FORMATS = {'#,0', '#,0.0', '#,0;(#,0);-', '#,0;(#,0);0', '#,0,;(#,0,);-', '$#,0;($#,0);$0', '0.0%;-0.0%;-', '+0.0%;-0.0%;-',
+                 '0.00%', '0%', '0.00\\x', '0.0000', 'mmm yyyy'}
+for n, m in measures.items():
+    if not m.hidden and not M.table[m.table].hidden and m.fmt:
+        check(m.fmt in HOUSE_FORMATS, f'measure {n}: format {m.fmt!r} is not a house format (tests/test_model.py HOUSE_FORMATS)')
+_bpa_doc = open(os.path.join(ROOT, '.github', 'bpa', 'README.md'), encoding='utf-8').read()
+for _f in glob.glob(os.path.join(SM, '**', '*.tmdl'), recursive=True):
+    for _rules in re.findall(r'annotation BestPracticeAnalyzer_IgnoreRules = (\{.*\})', open(_f, encoding='utf-8').read()):
+        for _rid in json.loads(_rules)['RuleIDs']:
+            check(f'`{_rid}`' in _bpa_doc, f'{os.path.basename(_f)}: analyzer rule {_rid} is ignored but not documented in .github/bpa/README.md')
+
 # 11 accessibility: every visual except decorative shapes (empty text boxes) has alt text for screen readers
 _noalt = []
 for _f in _glob.glob(os.path.join(ROOT, 'CFO-Performance-Pack.Report', 'definition', 'pages', '*', 'visuals', '*', 'visual.json')):

@@ -4,6 +4,7 @@ table FX
 
 	/// Currency code | yyyy-MM; lookup key used by the GL rate columns.
 	column FXKey
+		isAvailableInMdx: false
 		dataType: string
 		isHidden
 		lineageTag: 76d0e50f-7920-500e-9627-87b352d8b132
@@ -18,7 +19,7 @@ table FX
 	/// First day of the month.
 	column Month
 		dataType: dateTime
-		formatString: mmm yyyy
+		formatString: MMMM yyyy
 		lineageTag: fa2a6b9f-ce77-59e2-ba3c-083172e7e913
 		summarizeBy: none
 		sourceColumn: Month
@@ -27,7 +28,7 @@ table FX
 
 	/// Monthly average rate, CAD per unit (P&L actuals).
 	column AvgRate
-		dataType: double
+		dataType: decimal
 		formatString: 0.0000
 		lineageTag: 8f165b4d-180c-50f2-b41a-82f6bbd55b9f
 		summarizeBy: none
@@ -35,7 +36,7 @@ table FX
 
 	/// Month-end rate, CAD per unit (balance sheet).
 	column EndRate
-		dataType: double
+		dataType: decimal
 		formatString: 0.0000
 		lineageTag: 14d1080d-96ff-57af-b5ed-e384d055b33b
 		summarizeBy: none
@@ -43,7 +44,7 @@ table FX
 
 	/// Average rate of the previous fiscal year (budget and constant currency).
 	column BudgetRate
-		dataType: double
+		dataType: decimal
 		formatString: 0.0000
 		lineageTag: 3a192a9e-aecc-5bea-aace-c1709a97b6a0
 		summarizeBy: none
@@ -64,7 +65,7 @@ table FX
 				    // Fiscal year of a date: April to March, named by the year it ends.
 				    FY = (d as date) as number => Date.Year(d) + (if Date.Month(d) >= 4 then 1 else 0),
 				    Src = fnReadCsv("fx", "FX_Rates.csv"),
-				    Typed = Table.TransformColumnTypes(Src, {{"Month", type date}, {"CurrencyCode", type text}, {"AvgRate", type number}, {"EndRate", type number}}, "en-US"),
+				    Typed = Table.TransformColumnTypes(Src, {{"Month", type date}, {"CurrencyCode", type text}, {"AvgRate", Currency.Type}, {"EndRate", Currency.Type}}, "en-US"),
 				    // Rates published by the Bank of Canada (CAD per unit).
 				    Observed = Table.SelectColumns(Typed, {"Month", "CurrencyCode", "AvgRate", "EndRate"}),
 				    LastObserved = List.Max(Observed[Month]),
@@ -93,7 +94,7 @@ table FX
 				    // Text key "CCY|yyyy-MM" used by LOOKUPVALUE in the GL rate columns.
 				    Keyed = Table.AddColumn(BudgetFix, "FXKey", each [CurrencyCode] & "|" & Date.ToText([Month], "yyyy-MM"), type text),
 				    Final = Table.RenameColumns(Table.SelectColumns(Keyed, {"FXKey", "CurrencyCode", "Month", "AvgRate", "EndRate", "BudgetRate2", "RateStatus"}), {{"BudgetRate2", "BudgetRate"}}),
-				    Typed2 = Table.TransformColumnTypes(Final, {{"AvgRate", type number}, {"EndRate", type number}, {"BudgetRate", type number}})
+				    Typed2 = Table.TransformColumnTypes(Final, {{"AvgRate", Currency.Type}, {"EndRate", Currency.Type}, {"BudgetRate", Currency.Type}})
 				in
 				    Typed2
 

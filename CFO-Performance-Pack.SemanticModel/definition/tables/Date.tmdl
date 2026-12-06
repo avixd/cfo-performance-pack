@@ -5,12 +5,17 @@ table Date
 
 	/// First day of the month; key of the calendar.
 	column Month
+		isAvailableInMdx: false
+		isHidden
+		isKey
 		dataType: dateTime
 		formatString: mmm yyyy
 		lineageTag: c8717b2f-aa94-597e-bbf4-4b5e030b578d
 		summarizeBy: none
 		isNameInferred
 		sourceColumn: [Month]
+
+		annotation BestPracticeAnalyzer_IgnoreRules = {"RuleIDs":["MONTHCOLUMN_FORMATSTRING"]}
 
 	/// Calendar year.
 	column Year
