@@ -1,4 +1,5 @@
-"""Static checks on the generated model and report. Run: python tests/test_model.py   (CI runs it on every push).
+"""Static checks on the model (TMDL, the source of truth) and the generated report. Run: python tests/test_model.py
+(CI runs it on every push).
 
 No Power BI needed. What the engine must compute (balance sheet balances, bridges tie) is in tests/live_checks.dax,
 which is run against the open model (DAX query view or any XMLA client) before a release.
@@ -7,7 +8,9 @@ import glob, json, os, re, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'scripts'))
-import model_def as M  # noqa: E402
+from tmdl_model import Model, relationship_columns  # noqa: E402
+
+M = Model()
 
 SM = os.path.join(ROOT, 'CFO-Performance-Pack.SemanticModel', 'definition')
 RP = os.path.join(ROOT, 'CFO-Performance-Pack.Report', 'definition')
@@ -19,19 +22,23 @@ def check(ok, msg):
         FAIL.append(msg)
 
 
-measures = {m['name']: m for m in M.MEAS}
-columns = {(t['name'], c[0]) for t in M.TABLES for c in t.get('cols', [])}
-tables = {t['name'] for t in M.TABLES}
+measures = M.measures
+columns = set(M.columns)
+tables = set(M.table)
 
-# 1 every measure is documented and has one kind of format
+# 0 the TMDL reads cleanly: every table file parsed, every relationship joins existing columns
+check(len(M.tables) == len(glob.glob(os.path.join(SM, 'tables', '*.tmdl'))), 'a table file did not parse')
+check(sum(len(t.measures) for t in M.tables) == len(measures), 'duplicate measure names')
+for rel in M.relationships:
+    ft, fc, tt, tc = relationship_columns(rel)
+    check((ft, fc) in columns and (tt, tc) in columns, f"relationship {rel['name']}: unknown column")
+
+# 1 every measure is documented
 for n, m in measures.items():
-    check(bool(m.get('desc')), f'measure without description: {n}')
-check(len(measures) == len(M.MEAS), 'duplicate measure names')
+    check(bool(m.desc), f'measure without description: {n}')
 # 1b every visible column is documented (the Data Dictionary page shows these descriptions)
-for t in M.TABLES:
-    for c in t.get('cols', []):
-        opts = c[2] if len(c) > 2 and isinstance(c[2], dict) else {}
-        check(opts.get('hidden') or bool(opts.get('desc')), f"column without description: {t['name']}[{c[0]}]")
+for (tn, cn), c in M.columns.items():
+    check(c.hidden or M.table[tn].hidden or bool(c.desc), f"column without description: {tn}[{cn}]")
 
 # 2 DAX variable names must not be DAX function names or keywords (broke measures twice: use, start, cos, top)
 RESERVED = {'use', 'start', 'end', 'cos', 'sin', 'top', 'value', 'values', 'filter', 'all', 'sum', 'min', 'max', 'count', 'rank', 'date', 'time',
@@ -41,12 +48,12 @@ RESERVED = {'use', 'start', 'end', 'cos', 'sin', 'top', 'value', 'values', 'filt
             'median', 'product', 'related', 'calculate', 'earlier', 'earliest', 'first', 'last', 'next', 'previous', 'offset', 'index', 'window',
             'measure', 'column', 'table', 'define', 'evaluate', 'order', 'by', 'currency', 'boolean', 'double', 'integer', 'string', 'datetime'}
 for n, m in measures.items():
-    for v in re.findall(r'\bVAR\s+([A-Za-z_]\w*)', m['expr']):
+    for v in re.findall(r'\bVAR\s+([A-Za-z_]\w*)', m.expr):
         check(v.lower() not in RESERVED, f'measure {n}: reserved word used as VAR name: {v}')
 
 # 3 measure references in DAX resolve ([Name] not preceded by a table name, not a VAR-table column like [@v])
 for n, m in measures.items():
-    code = re.sub(r'(//|--)[^\n]*', '', m['expr'])            # comments may mention measures by pattern ([Col ...])
+    code = re.sub(r'(//|--)[^\n]*', '', m.expr)            # comments may mention measures by pattern ([Col ...])
     code = re.sub(r'"(?:[^"]|"")*"', '""', code)               # and so may string literals (SVG, sentences)
     for ref in re.findall(r"(?<![\w'\]])\[([^\]@][^\]]*)\]", code):
         ok = ref in measures or any(c == ref for _, c in columns) or ref in ('Value', 'Value1', 'Value2')
@@ -68,18 +75,20 @@ for block in re.split(r'\n\tmeasure ', tm)[1:]:
         check('formatString:' not in block, f'TMDL {name}: both formatString and formatStringDefinition')
         check(block.index('formatStringDefinition') > block.index('lineageTag'), f'TMDL {name}: formatStringDefinition before plain properties')
 
-# 6 narrative rows unique, roles present
-keys = [(r[0], r[1]) for r in M.STORY_ROWS]
-check(len(keys) == len(set(keys)), 'duplicate Story (Page, Sort) rows')
-for name, _ in getattr(M, 'ROLES', []):
-    check(os.path.exists(os.path.join(SM, 'roles', f'{name}.tmdl')), f'missing role file {name}')
+# 6 narrative rows unique; every role filter names a real table
+keys = re.findall(r'\{"([^"]+)", (\d+), "', M.table['Story'].source)
+check(len(keys) > 0 and len(keys) == len(set(keys)), 'Story rows missing or duplicate (Page, Sort)')
+for rf in glob.glob(os.path.join(SM, 'roles', '*.tmdl')):
+    for tn in re.findall(r"tablePermission ('(?:[^']|'')+'|\S+)", open(rf, encoding='utf-8').read()):
+        check(tn.strip("'") in tables, f'{os.path.basename(rf)}: unknown table {tn}')
 
-# 7 generated files are in sync with the scripts (the scripts are the source of truth, not Desktop's re-saves)
+# 7 the report and the model reference are in sync with their sources (report: scripts/build_report.py; reference: the TMDL)
 if '--no-build' not in sys.argv:
-    subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'build_pbip.py'), ROOT], check=True, capture_output=True)
-    diff = subprocess.run(['git', 'status', '--porcelain', '--', 'CFO-Performance-Pack.SemanticModel', 'CFO-Performance-Pack.Report'],
+    subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'build_report.py'), ROOT], check=True, capture_output=True)
+    subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'document_model.py')], check=True, capture_output=True)
+    diff = subprocess.run(['git', 'status', '--porcelain', '--', 'CFO-Performance-Pack.Report', 'docs/01-semantic-model.md'],
                           cwd=ROOT, capture_output=True, text=True).stdout.strip()
-    check(not diff, 'generated files differ from the scripts; run scripts/build_pbip.py and commit:\n' + diff[:800])
+    check(not diff, 'generated files differ; run scripts/build_report.py and scripts/document_model.py and commit:\n' + diff[:800])
 
 # 8 privacy mode: parameters exist and every masked query reads them
 EXPR = open(os.path.join(SM, 'expressions.tmdl'), encoding='utf-8').read()
@@ -98,11 +107,11 @@ with tempfile.TemporaryDirectory() as _tmp:
     check(r.returncode == 0, 'anonymiser validation failed:\n' + r.stdout[-600:])
 
 # 10 no unused measures: every measure is shown by a visual or used by another measure (keeps generated families lean)
-import glob as _glob, re as _re
+import glob as _glob
 _vis = ''.join(open(f, encoding='utf-8').read() for f in _glob.glob(os.path.join(ROOT, 'CFO-Performance-Pack.Report', 'definition', '**', '*.json'), recursive=True))
-_all = '\n'.join(m['expr'] for m in M.MEAS)
-_unused = [m['name'] for m in M.MEAS if f'"Property": "{m["name"]}"' not in _vis and f'[{m["name"]}]' not in _all]
-check(not _unused, f'{len(_unused)} unused measures (drop them in model_def.DROPPED): {_unused[:12]}')
+_all = '\n'.join(m.expr for m in measures.values())
+_unused = [n for n in measures if f'"Property": "{n}"' not in _vis and f'[{n}]' not in _all]
+check(not _unused, f'{len(_unused)} unused measures (delete them from _Measures.tmdl): {_unused[:12]}')
 
 # 11 accessibility: every visual except decorative shapes (empty text boxes) has alt text for screen readers
 _noalt = []
@@ -113,7 +122,7 @@ for _f in _glob.glob(os.path.join(ROOT, 'CFO-Performance-Pack.Report', 'definiti
 check(not _noalt, f'{len(_noalt)} visuals without alt text: {_noalt[:6]}')
 
 FAIL = [f for f in FAIL if f]
-print(f'{len(measures)} measures, {len(M.TABLES)} tables checked')
+print(f'{len(measures)} measures, {len(M.tables)} tables checked')
 if FAIL:
     print('FAILED (%d):' % len(FAIL)); print('\n'.join(' - ' + f for f in FAIL[:60])); sys.exit(1)
 print('All checks passed.')

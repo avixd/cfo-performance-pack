@@ -23,7 +23,7 @@ The steps below map to the video's chapters. The method is credited to the video
 | FY2026 to FY2028 budgets | **Synthetic**: prior-year actual x growth x seeded noise, tagged `BudgetSource = Synthetic` | Same seeded build (seed `20261111`) |
 | Data-quality issues (duplicates, blank departments, schema drift, new account) | **Injected on purpose**, seeded and logged in `data/dq_injection_log.csv` | Same seeded build |
 | Exchange rates (`data/fx/FX_Rates.csv`) | **Real public data**: Bank of Canada Valet API monthly averages and month-end rates (CAD per unit). Not company data | A 33-value sample was checked against the Bank of Canada on 2026-11-12 |
-| Narrative (company story, Notes page) | Written for this portfolio piece | `scripts/model_def.py` |
+| Narrative (company story, Notes page) | Written for this portfolio piece | `Story` table in the TMDL |
 
 ### Validate it yourself
 
@@ -120,9 +120,9 @@ The project is saved as a **Power BI Project (PBIP)**, a folder of text files:
 | `scripts/`, `tests/`, `docs/` | Your real `DataRoot` path (it names your user folder) |
 | | Screenshots or PDFs showing the "Hello, …" greeting (it shows the sign-in name, or the Windows user name when signed out) |
 
-`.gitignore` excludes the cache and local settings. `scripts/privacy_check.sh` (also run in CI) blocks real Windows user paths, OneDrive folder paths, tenant domains and personal e-mail addresses. `scripts/build_pbip.py` always writes the `DataRoot` placeholder unless a local path is already in place, and the copy on GitHub is generated with the placeholder.
+`.gitignore` excludes the cache and local settings. `scripts/privacy_check.sh` (also run in CI) blocks real Windows user paths, OneDrive folder paths, tenant domains and personal e-mail addresses. The copy on GitHub always holds the `DataRoot` placeholder; a test fails if a real path is committed.
 
-So an assistant can read and change every measure, query and visual from the TMDL/PBIR text without receiving a single data row. This is how this project was built: the assistant edited `scripts/model_def.py` and `scripts/build_pbip.py`, and only ever saw the fictitious sample.
+So an assistant can read and change every measure, query and visual from the TMDL/PBIR text without receiving a single data row. This is how this project was built: the assistant edited the model definition and the report builder as text, and only ever saw the fictitious sample.
 
 ---
 

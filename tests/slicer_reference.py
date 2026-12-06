@@ -17,7 +17,7 @@ import pandas as pd
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, 'data')
 sys.path.insert(0, os.path.join(ROOT, 'scripts'))
-import model_def as M  # noqa: E402  (only M.LINES: report-line -> account mapping)
+from tmdl_model import Model, report_lines  # noqa: E402  (report-line -> account mapping, read from the TMDL)
 
 COLS = ['Month', 'EntityKey', 'DepartmentKey', 'AccountKey', 'AmountLC']
 
@@ -99,7 +99,7 @@ gl['CAD'] = [a * rate(c, m, k) * s for a, c, m, k, s in zip(gl['AmountLC'], gl['
 gl['USD'] = [v / rate('USD', m, k) for v, m, k in zip(gl['CAD'], gl['Month'], gl['RateType'])]
 
 AS_OF = gl.loc[gl['Scenario'] == 'Actual', 'Month'].max()
-LINE_ACCTS = {k: set(a) for k, _, _, _, _, a in M.LINES}   # includes suspense 1999 under intercompany payables
+LINE_ACCTS = {k: set(a) for k, _, _, a in report_lines(Model())}   # includes suspense 1999 under intercompany payables
 MONTH_ABBR = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 

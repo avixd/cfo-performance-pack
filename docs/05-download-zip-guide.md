@@ -94,14 +94,14 @@ When you save, Desktop writes your local data path into `CFO-Performance-Pack.Se
 
 ## Optional: regenerate from Python
 
-Only needed if you want to change measures, pages or the data. Requires Python 3.10+ (standard library only; the optional `scripts/eda.py` also needs `pandas`, `numpy`, `scipy` and `matplotlib`). On Windows, use `py` instead of `python`.
+Only needed if you want to change report pages or the data. Requires Python 3.10+ (standard library only; the optional `scripts/eda.py` also needs `pandas`, `numpy`, `scipy` and `matplotlib`). On Windows, use `py` instead of `python`.
 
 ```bash
-python scripts/build_pbip.py .            # rewrite the TMDL model and PBIR report from scripts/model_def.py (keeps your DataRoot)
+python scripts/build_report.py .          # rewrite the PBIR report pages (reads the model from the TMDL)
 python scripts/document_model.py          # rewrite docs/01-semantic-model.md
 python tests/test_model.py                # model and report consistency checks
 ```
 
-Edit `scripts/model_def.py` or `scripts/build_pbip.py`, not the generated TMDL/PBIR files: the next build overwrites them.
+Change the model in Power BI Desktop or in the `.tmdl` files (they are the source of truth). Change report pages in `scripts/build_report.py`, not in the generated PBIR files: the next build overwrites them.
 
 Then click **Apply external changes** in Desktop. `scripts/build_data.py` rebuilds the `data` folder from the public AdventureWorksDW CSVs (see the README).
