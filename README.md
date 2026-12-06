@@ -115,7 +115,7 @@ tests/live_checks.dax                   reconciliation checks to paste into Desk
 
 The model and report were never assembled by hand in the Power BI canvas. The workflow was:
 
-1. **Generate:** the model was first generated from Python and, from v1.3, is maintained directly as TMDL, the standard PBIP workflow (see *Code structure* below). `scripts/build_report.py` renders every page and visual to PBIR JSON (positions, fields, conditional colours, measure-driven titles, synced slicers, theme) and refuses to reference a measure or column the TMDL does not define.
+1. **Generate:** the model was first generated from Python and, from v1.2, is maintained directly as TMDL, the standard PBIP workflow (see *Code structure* below). `scripts/build_report.py` renders every page and visual to PBIR JSON (positions, fields, conditional colours, measure-driven titles, synced slicers, theme) and refuses to reference a measure or column the TMDL does not define.
 2. **Apply:** Power BI Desktop picks up the regenerated files with *Apply external changes* (or a reopen) and refreshes.
 3. **Validate:** DAX queries run against the live model through the Power BI Modeling MCP bridge reconcile every headline number to the independent pandas EDA, and the rendered pages are reviewed visually before each commit.
 
@@ -125,12 +125,12 @@ That loop caught real defects that a screenshot-only review would have missed. T
 
 | Layer | Source of truth | How it is changed | What guards it |
 |---|---|---|---|
-| Semantic model (tables, Power Query, 532 measures, roles) | TMDL files in `CFO-Performance-Pack.SemanticModel/definition` | Power BI Desktop (TMDL view), VS Code or Tabular Editor; reviewed as a diff | `tests/test_model.py` (descriptions, references, reserved words, unused measures, relationships, roles) and Best Practice Analyzer rules in CI |
+| Semantic model (tables, Power Query, 532 measures, roles) | TMDL files in `CFO-Performance-Pack.SemanticModel/definition` | Power BI Desktop (TMDL view), VS Code or Tabular Editor; reviewed as a diff | `tests/test_model.py` (descriptions, references, reserved words, unused measures, relationships, roles) |
 | Report (13 pages) | `scripts/build_report.py` + `scripts/report_config.py` | Python; deterministic IDs, so a rebuild with no change rewrites nothing | CI rebuilds the report and fails if the committed pages differ; every field must exist in the TMDL |
 | Model reference | `docs/01-semantic-model.md` | Generated from the TMDL by `scripts/document_model.py` | CI regenerates it and fails on a difference |
 | Data | `data/` | Rebuilt from the public sample by `scripts/build_data.py` | CI rebuilds it and compares all files with `data/MANIFEST.sha256` |
 
-Up to v1.2 the model itself was also generated from Python (a 2,454-line `model_def.py` that had grown in 14 layers, with 79 statements rewriting earlier definitions). In v1.3 the TMDL became the source of truth instead: it is the format Power BI teams already review and deploy (Fabric Git integration, deployment pipelines, `fabric-cicd`), and every measure is now defined exactly once, in one place. The switch was verified byte for byte: the model files did not change, and the report rebuilt from the TMDL with 0 of 445 files changed. The old generator is in the Git history (tag `v1.1`).
+Up to v1.1 the model itself was also generated from Python (a 2,454-line `model_def.py` in which later sections rewrote measures defined earlier). In v1.2 the TMDL became the source of truth instead: it is the format Power BI teams already review and deploy (Fabric Git integration, deployment pipelines, `fabric-cicd`), and every measure is now defined exactly once, in one place. The switch was verified byte for byte: the model files did not change, and the report rebuilt from the TMDL with 0 of 445 files changed. The old generator is in the Git history (tag `v1.1`).
 
 ## Run it
 
