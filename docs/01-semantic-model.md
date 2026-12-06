@@ -193,10 +193,10 @@ General ledger fact in local currency: actuals one file per month, budgets one f
 | Rate Type | inferred (DAX) | calculated; hidden; Which exchange rate the row uses: End (balance sheet), Budget (budget rows) or Avg (P&L actuals). |
 | Rate to CAD | inferred (DAX) | calculated; hidden; CAD per unit of the entity currency for the row's month and rate type. |
 | Rate USD to CAD | inferred (DAX) | calculated; hidden; CAD per USD for the row's month and rate type; used to present results in USD. |
-| Amount CAD | inferred (DAX) | calculated; hidden; Amount in CAD with the reporting sign applied (costs negative). Base of [Amount]. |
-| Amount USD | inferred (DAX) | calculated; hidden; Amount in USD: the CAD amount divided by the USD rate. |
-| Amount CAD (budget rate) | inferred (DAX) | calculated; hidden; Local-currency amount translated to CAD at the budget rate (prior fiscal-year average) instead of the actual rate: the constant-currency view of P&L rows. |
-| Amount USD (budget rate) | inferred (DAX) | calculated; hidden; Constant-currency amount expressed in USD, using the budget USD/CAD rate. |
+| Amount CAD | decimal | calculated; hidden; Amount in CAD with the reporting sign applied (costs negative). Base of [Amount]. |
+| Amount USD | decimal | calculated; hidden; Amount in USD: the CAD amount divided by the USD rate. |
+| Amount CAD (budget rate) | decimal | calculated; hidden; Local-currency amount translated to CAD at the budget rate (prior fiscal-year average) instead of the actual rate: the constant-currency view of P&L rows. |
+| Amount USD (budget rate) | decimal | calculated; hidden; Constant-currency amount expressed in USD, using the budget USD/CAD rate. |
 | CurrencyCode | string | hidden; Currency of the posting: the entity's currency; eliminations keep the seller's currency. |
 | Layer | string | Entity = ledger as reported by the entity; Elimination = intercompany elimination generated on consolidation. |
 
@@ -1579,7 +1579,7 @@ VAR m = [Selected Month] VAR ye = DATE ( ( YEAR ( m ) + IF ( MONTH ( m ) >= 4, 1
 RETURN CALCULATE ( [Actual], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = ye )
 ```
 
-**Year Elapsed %** · format `0%`  
+**Year Elapsed %** · format `0.0%;-0.0%;-`  
 Share of the fiscal year closed at the selected month.
 ```dax
 DIVIDE ( [Fiscal Month Of Selection], 12 )
@@ -2007,7 +2007,7 @@ RETURN IF ( HASONEVALUE ( 'Date'[Fiscal Month Number] ),
 Green when the rolling forecast reaches the target.
 ```dax
 // Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-VAR g = IF ( NOT ISBLANK ( [RF Target] ), [RF Gap] >= 0 ) RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+VAR g = IF ( NOT ISBLANK ( [RF Target] ) && NOT ( SELECTEDVALUE ( Entity[Region] ) = "Eliminations" ), [RF Gap] >= 0 ) RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 ```
 
 **RF Required Color**  
@@ -2452,14 +2452,13 @@ CALCULATE ( MIN ( GL[Month] ), GL[Scenario] = "Actual", REMOVEFILTERS ( 'Date' )
 **Entity Joined FY**  
 Fiscal year in which the entity first reported actuals.
 ```dax
-VAR m = [Entity First Month] RETURN IF ( NOT ISBLANK ( m ), "FY" & ( YEAR ( m ) + IF ( MONTH ( m ) >= 4, 1, 0 ) ) )
+IF ( SELECTEDVALUE ( Entity[Region] ) = "Eliminations", "—", VAR m = [Entity First Month] RETURN IF ( NOT ISBLANK ( m ), "FY" & ( YEAR ( m ) + IF ( MONTH ( m ) >= 4, 1, 0 ) ) ) )
 ```
 
 **Entity Budget Status**  
 Not budgeted = no budget for the period; Under-budgeted = actual revenue more than twice budget (budget not credible).
 ```dax
-IF ( NOT ISBLANK ( [Entity First Month] ),
-    IF ( ISBLANK ( [Revenue Budget] ), "Not budgeted", IF ( DIVIDE ( [Revenue], [Revenue Budget] ) > 2, "Under-budgeted", "Budgeted" ) ) )
+IF ( SELECTEDVALUE ( Entity[Region] ) = "Eliminations", "—", IF ( NOT ISBLANK ( [Entity First Month] ), IF ( ISBLANK ( [Revenue Budget] ), "Not budgeted", IF ( DIVIDE ( [Revenue], [Revenue Budget] ) > 2, "Under-budgeted", "Budgeted" ) ) ) )
 ```
 
 **Core Region**  
@@ -2959,7 +2958,7 @@ CALCULATE ( COUNTROWS ( 'DQ File Log' ), 'DQ File Log'[SchemaDrift] = TRUE () ) 
 **DQ Files Loaded** · format `#,0`  
 Number of ledger files (actuals and budget) currently loaded.
 ```dax
-DISTINCTCOUNT ( GL[SourceFile] )
+CALCULATE ( DISTINCTCOUNT ( GL[SourceFile] ), GL[Layer] = "Entity" )
 ```
 
 **DQ Synthetic Budget Share** · format `0.0%;-0.0%;-`  
@@ -3410,7 +3409,7 @@ IF ( [Exception Rank] <= 5, [Line Var vs Budget] )
 **Exception Var %** · format: dynamic (DAX format-string expression)  
 Budget variance % for the top-5 exception rows.
 ```dax
-IF ( [Exception Rank] <= 5, [Line Var % vs Budget] )
+IF ( [Exception Rank] <= 5, VAR v = [Line Var % vs Budget] RETURN IF ( ISBLANK ( v ) && NOT ISBLANK ( [Line Actual] ), 10, v ) ) -- no budget reads n.m., like a tiny one (the format string shows n.m. above 999%)
 ```
 
 **Exception Actual** · format `#,0,;(#,0,);-`  
@@ -3652,12 +3651,7 @@ Insight subtitle: one sentence computed from the data behind the visual; rewrite
 Insight subtitle: one sentence computed from the data behind the visual; rewrites itself with every filter.
 ```dax
 // Date pattern: the date slicers are removed and replaced by an explicit month window built from [Selected Month], so every visual agrees on the period.
-VAR core = [Core Region] VAR fy = ( YEAR ( [Selected Month] ) + IF ( MONTH ( [Selected Month] ) >= 4, 1, 0 ) )
-VAR cur = CALCULATE ( [Revenue Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy, 'Date'[IsClosed] = TRUE () )
-VAR curCore = CALCULATE ( [Revenue Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy, 'Date'[IsClosed] = TRUE (), KEEPFILTERS ( Entity[Region] = core ) )
-VAR py = CALCULATE ( [Revenue Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy - 1 )
-VAR pyCore = CALCULATE ( [Revenue Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy - 1, KEEPFILTERS ( Entity[Region] = core ) )
-RETURN "Regions outside " & core & " are " & FORMAT ( DIVIDE ( cur - curCore, cur ), "0%" ) & " of FY" & fy & " revenue to date (FY" & ( fy - 1 ) & ": " & FORMAT ( DIVIDE ( py - pyCore, py ), "0%" ) & ")."
+VAR core = [Core Region] VAR fy = ( YEAR ( [Selected Month] ) + IF ( MONTH ( [Selected Month] ) >= 4, 1, 0 ) ) VAR cur = CALCULATE ( [Revenue Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy, 'Date'[IsClosed] = TRUE (), KEEPFILTERS ( Entity[Region] <> "Eliminations" ) ) VAR curCore = CALCULATE ( [Revenue Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy, 'Date'[IsClosed] = TRUE (), KEEPFILTERS ( Entity[Region] = core ) ) VAR py = CALCULATE ( [Revenue Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy - 1, KEEPFILTERS ( Entity[Region] <> "Eliminations" ) ) VAR pyCore = CALCULATE ( [Revenue Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy - 1, KEEPFILTERS ( Entity[Region] = core ) ) RETURN "Regions outside " & core & " are " & FORMAT ( DIVIDE ( cur - curCore, cur ), "0%" ) & " of FY" & fy & " revenue to date before intercompany eliminations (FY" & ( fy - 1 ) & ": " & FORMAT ( DIVIDE ( py - pyCore, py ), "0%" ) & ")."
 ```
 
 **Sub Entities**  
@@ -3856,14 +3850,13 @@ Insight subtitle: one sentence computed from the data behind the visual; rewrite
 **Sub RF Table**  
 Insight subtitle: one sentence computed from the data behind the visual; rewrites itself with every filter.
 ```dax
-VAR t = FILTER ( ADDCOLUMNS ( VALUES ( Entity[EntityName] ), "@g", [RF Gap], "@t", [RF Target] ), NOT ISBLANK ( [@t] ) )
-RETURN COUNTROWS ( FILTER ( t, [@g] >= 0 ) ) + 0 & " of " & COUNTROWS ( t ) + 0 & " budgeted entities are on track. Required = what each remaining month must deliver; compare it with the average so far."
+VAR t = FILTER ( ADDCOLUMNS ( CALCULATETABLE ( VALUES ( Entity[EntityName] ), KEEPFILTERS ( Entity[Region] <> "Eliminations" ) ), "@g", [RF Gap], "@t", [RF Target] ), NOT ISBLANK ( [@t] ) ) RETURN COUNTROWS ( FILTER ( t, [@g] >= 0 ) ) + 0 & " of " & COUNTROWS ( t ) + 0 & " budgeted entities are on track. Required = what each remaining month must deliver; compare it with the average so far."
 ```
 
 **Sub Sankey**  
 Insight subtitle: one sentence computed from the data behind the visual; rewrites itself with every filter.
 ```dax
-"Blue = revenue, green = what is kept at each level, red = what is spent. Percentages are shares of net revenue. Follows every slicer."
+"Blue = revenue, green = what is kept at each level, red = what is spent. Percentages are shares of net revenue. Regions are shown before intercompany eliminations, so together they exceed net revenue. Follows every slicer."
 ```
 
 **Sub Cash Flow**  
@@ -4737,14 +4730,14 @@ IF ( HASONEVALUE ( 'Report Line'[Section] ),
 )
 ```
 
-**IS CY % Rev** · format `0.00%`  
+**IS CY % Rev** · format `0.0%;-0.0%;-`  
 Current period as a share of net revenue (common size).
 ```dax
 // Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
 DIVIDE ( [IS CY], CALCULATE ( [Actual (Period)], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 3 ), Account[AccountKey] ) ) )
 ```
 
-**IS PY % Rev** · format `0.00%`  
+**IS PY % Rev** · format `0.0%;-0.0%;-`  
 Prior year as a share of prior-year net revenue.
 ```dax
 // Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
@@ -4763,7 +4756,7 @@ Change versus prior year in %. Blank when the signs differ or the change exceeds
 VAR p = IF ( [IS CY] * [IS PY] > 0, DIVIDE ( [IS CY] - [IS PY], ABS ( [IS PY] ) ) ) RETURN IF ( ABS ( p ) < 10, p )
 ```
 
-**IS Chg Rev bps** · format `#,0.0`  
+**IS Chg Rev bps** · format `#,0`  
 Change in the share of revenue, in basis points (100 bps = 1 percentage point).
 ```dax
 ( [IS CY % Rev] - [IS PY % Rev] ) * 10000
@@ -5008,7 +5001,7 @@ IF ( NOT ISBLANK ( [RF Target] ), [RF Total] - [RF Target] )
 **RF Attainment %** · format: dynamic (DAX format-string expression)  
 Rolling forecast as a share of the target.
 ```dax
-DIVIDE ( [RF Total], [RF Target] )
+IF ( NOT ( SELECTEDVALUE ( Entity[Region] ) = "Eliminations" ), DIVIDE ( [RF Total], [RF Target] ) )
 ```
 
 **RF Months Elapsed** · format `#,0`  
@@ -5050,7 +5043,7 @@ IF ( NOT ISBLANK ( [RF Target] ), [RF Run-Rate Total] - [RF Target] )
 **RF Status**  
 On track when the rolling forecast is at or above target.
 ```dax
-IF ( NOT ISBLANK ( [RF Total] ), IF ( NOT ISBLANK ( [RF Target] ), IF ( [RF Gap] >= 0, "✓ On track", "✗ Short" ), "No target" ) )
+IF ( SELECTEDVALUE ( Entity[Region] ) = "Eliminations", "— consolidation", IF ( NOT ISBLANK ( [RF Total] ), IF ( NOT ISBLANK ( [RF Target] ), IF ( [RF Gap] >= 0, "✓ On track", "✗ Short" ), "No target" ) ) )
 ```
 
 **RF Run-Rate Status**  

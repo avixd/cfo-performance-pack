@@ -531,6 +531,7 @@ class Page:
         obj = self.table_objects(['Insight[Topic]', 'Insight Text'], size=9.5, wrap=True)
         obj['columnWidth'] = [{'properties': {'value': L(100)}, 'selector': {'metadata': 'Insight.Topic'}},
                               {'properties': {'value': L(w * SX - 144)}, 'selector': {'metadata': '_Measures.Insight Text'}}]
+        obj['columnFormatting'] = [{'properties': {'alignment': L('Left')}, 'selector': {'metadata': '_Measures.Insight Text'}}]   # narrative reads left to right; measures default to right
         topics = {1: 'Growth quality', 2: 'Cost absorption', 3: 'Full-year outlook', 4: 'People cost', 5: 'Currency effect'}
         return self.add(key, 'tableEx', x, y, w, h, roles={'Values': [('Insight[Topic]', 'Topic'), ('Insight Text', 'What the numbers say')]},
                         objects=obj, title='=VT Insights', subtitle='Sub Insights', sort=[('Insight[Topic]', 'Ascending')],
@@ -816,15 +817,15 @@ def page_bva():
              ('Metric PY', 'Prior year', '\u21ba', 'Metric Growth Text', 'Metric Growth Color', 'SVG Spark Metric PY', None, None),
              ('Metric Outlook FY', 'Full-year outlook', '\u2197', 'Metric Gap Text', 'Metric Gap Color', None, 'Metric Outlook Progress Text', 'SVG Bar Metric Outlook')]
     for i, t in enumerate(tiles):
-        full(p, f'k{i}', 16 + i * (w + 10), 124, w, 132, *t)
-    combo(p, 'trend', 16, 264, 620, 226, '=Title BvA Trend', 'Sub Monthly')
+        full(p, f'k{i}', 16 + i * (w + 10), 124, w, 138, *t)    # 138: the second reference line was clipped at 132
+    combo(p, 'trend', 16, 270, 620, 220, '=Title BvA Trend', 'Sub Monthly')
     obj = p.axes({'dataPoint': [{'properties': {'fill': solid(SERIES['actual'])}, 'selector': {'metadata': '_Measures.Metric Cumulative Actual'}},
                                 {'properties': {'fill': solid(SERIES['outlook'])}, 'selector': {'metadata': '_Measures.Metric Cumulative Outlook'}},
                                 {'properties': {'fill': solid(SERIES['budget'])}, 'selector': {'metadata': '_Measures.Metric Cumulative Budget'}}],
                   'lineStyles': [{'properties': {'lineStyle': L('dashed')}, 'selector': {'metadata': '_Measures.Metric Cumulative Outlook'}},
                                  {'properties': {'lineStyle': L('dotted')}, 'selector': {'metadata': '_Measures.Metric Cumulative Budget'}},
                                  {'properties': {'strokeWidth': L(3)}, 'selector': {'metadata': '_Measures.Metric Cumulative Actual'}}]})
-    p.add('cum', 'lineChart', 646, 264, 618, 226,
+    p.add('cum', 'lineChart', 646, 270, 618, 220,
           roles={'Category': ['Date[Month Name]'],
                  'Y': [('Metric Cumulative Actual', 'Actual YTD'), ('Metric Cumulative Outlook', 'Outlook'), ('Metric Cumulative Budget', 'Budget')]},
           objects=obj, title='=Title BvA Outlook', subtitle='Sub Cumulative', sort=[('Date[Month Name]', 'Ascending')])
@@ -1081,8 +1082,7 @@ def page_isx():
     obj = p.axes({'dataPoint': [{'properties': {'fill': solid(SERIES['actual'])}, 'selector': {'metadata': '_Measures.Focus Monthly CY'}},
                                 {'properties': {'fill': solid(SERIES['py'])}, 'selector': {'metadata': '_Measures.Focus Monthly PY'}}],
                   'lineStyles': [{'properties': {'lineChartType': L('smooth'), 'strokeWidth': L(2), 'showMarker': L(True)}}],
-                  'labels': [{'properties': {'show': L(True), 'labelDisplayUnits': L(1), 'fontSize': L(7.5), 'color': T('Text')}},
-                             {'properties': {'showSeries': L(False)}, 'selector': {'metadata': '_Measures.Focus Monthly PY'}}]}, value_axis=False)
+                  'labels': [{'properties': {'show': L(False)}}]}, value_axis=False)   # labels collided with the PY line; the summary bullets and tooltips carry the values
     p.add('trend', 'lineChart', 16, 530, 470, 174, roles={'Category': ['Date[Month Name]'], 'Y': [('Focus Monthly CY', 'CY'), ('Focus Monthly PY', 'PY')]},
           objects=obj, title='=VT Focus Trend', subtitle='Sub Focus Trend', sort=[('Date[Month Name]', 'Ascending')])
     # right: unit toggle, expandable statement matrix, method notes

@@ -313,6 +313,22 @@
             "metadata": "_Measures.Insight Text"
           }
         }
+      ],
+      "columnFormatting": [
+        {
+          "properties": {
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Left'"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "_Measures.Insight Text"
+          }
+        }
       ]
     },
     "visualContainerObjects": {

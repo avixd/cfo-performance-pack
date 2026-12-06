@@ -115,7 +115,7 @@ check(not _unused, f'{len(_unused)} unused measures (delete them from _Measures.
 
 # 12 Best Practice Analyzer exemptions are documented, and the house number formats replace the two format rules exempted
 HOUSE_FORMATS = {'#,0', '#,0.0', '#,0;(#,0);-', '#,0;(#,0);0', '#,0,;(#,0,);-', '$#,0;($#,0);$0', '0.0%;-0.0%;-', '+0.0%;-0.0%;-',
-                 '0.00%', '0%', '0.00\\x', '0.0000', 'mmm yyyy'}
+                 '0.00\\x', '0.0000', 'mmm yyyy'}   # percentages: one decimal, the policy on the Notes page
 for n, m in measures.items():
     if not m.hidden and not M.table[m.table].hidden and m.fmt:
         check(m.fmt in HOUSE_FORMATS, f'measure {n}: format {m.fmt!r} is not a house format (tests/test_model.py HOUSE_FORMATS)')
