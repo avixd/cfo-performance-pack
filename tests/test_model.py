@@ -32,6 +32,9 @@ check(sum(len(t.measures) for t in M.tables) == len(measures), 'duplicate measur
 for rel in M.relationships:
     ft, fc, tt, tc = relationship_columns(rel)
     check((ft, fc) in columns and (tt, tc) in columns, f"relationship {rel['name']}: unknown column")
+    _a, _b = M.columns.get((ft, fc)), M.columns.get((tt, tc))
+    if _a and _b and _a.data_type and _b.data_type:      # calculated columns infer their type; only declared types are compared
+        check(_a.data_type == _b.data_type, f"relationship {rel['name']}: {ft}[{fc}] is {_a.data_type} but {tt}[{tc}] is {_b.data_type}")
 
 # 1 every measure is documented
 for n, m in measures.items():

@@ -192,9 +192,11 @@ table GL
 				            Table.TransformColumns(Table.SelectRows(IC, each [AccountKey] = 34), {{"AmountLC", each -_, Currency.Type}}),
 				            Table.ReplaceValue(Table.SelectRows(IC, each [AccountKey] = 34), 34, 1999, Replacer.ReplaceValue, {"AccountKey"})}),
 				        "Layer", each "Elimination", type text), {{"EntityKey", each 99, Int64.Type}, {"SourceFile", each "Eliminations (generated)", type text}}),
-				    Consolidated = Table.Combine({Table.AddColumn(WithCcy, "Layer", each "Entity", type text), Elims})
+				    Consolidated = Table.Combine({Table.AddColumn(WithCcy, "Layer", each "Entity", type text), Elims}),
+				    // ReplaceValue drops the column type; restore the keys so the relationships join int64 to int64.
+				    Keys = Table.TransformColumnTypes(Consolidated, {{"AccountKey", Int64.Type}, {"EntityKey", Int64.Type}})
 				in
-				    Consolidated
+				    Keys
 
 	annotation PBI_ResultType = Table
 
