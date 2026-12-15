@@ -40,3 +40,31 @@ The first version of `CF Value` looked up each balance-sheet line with its own `
 
 The measure now computes every account's month-end and previous year-end balance once, in one table variable. It then sums that table by statement line. The same query takes 0.73 s with 83 storage-engine queries, and all 40 cells match the old version to the cent. The lesson for any statement built from balance movements: evaluate the expensive context (the selected month) once, then aggregate in memory.
 
+## Re-measured 6 Dec 2026 (after the TMDL and best-practice changes)
+
+Performance Analyzer, all 13 pages, first render after a full refresh. The times include queueing: every visual on a page sends its query at once.
+
+| Page | Visuals | Slowest visual (render) | Slowest query (DAX) |
+|---|---|---|---|
+| 6 · Cash Flow | 33 | 25.0 s | 17.5 s |
+| H2 · Income Statement Explorer | 42 | 23.8 s | 11.3 s |
+| 2 · Executive | 43 | 14.9 s | 7.4 s |
+| 5 · Balance Sheet | 34 | 14.7 s | 7.4 s |
+| H3 · Rolling Forecast | 34 | 14.0 s | 11.7 s |
+| D1 · Ledger detail | 22 | 12.8 s | 10.8 s |
+| 1 · Overview | 36 | 12.1 s | 5.5 s |
+| 3 · Budget vs Actual | 39 | 11.8 s | 4.8 s |
+| H1 · Revenue Flow | 36 | 11.5 s | 6.6 s |
+| 4 · P&L | 37 | 10.7 s | 2.3 s |
+| 8 · Data Dictionary | 27 | 8.9 s | 0.1 s |
+| 7 · Data Quality | 24 | 7.5 s | 0.5 s |
+| 9 · Notes | 22 | 6.7 s | 0.1 s |
+
+Run alone with a cleared cache, the heaviest queries are smaller but still too slow:
+
+| Query | Total | Storage engine | Storage-engine queries |
+|---|---|---|---|
+| Cash Flow statement (20 rows, CY / PY / change) | 4.1 s | 0.7 s | 342 |
+| Rolling forecast entity table | 2.9 s | 0.7 s | 298 |
+
+Both are formula-engine bound: the storage engine answers in 0.7 s and the rest is the formula engine walking hundreds of small results. The cash-flow statement measured 0.73 s with 83 storage-engine queries on 4 Dec, so it has regressed by a factor of about 5 since; the cause is not yet isolated (one candidate: the translated amounts became fixed decimal on 6 Dec). **Open item:** bring every page's slowest visual under 3 s on first render, starting with these two queries, and re-measure with the same method.

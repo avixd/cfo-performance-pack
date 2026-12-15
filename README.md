@@ -24,6 +24,7 @@ The project is a PBIP (TMDL + PBIR text files), so every measure, visual and col
 | Review, collaborate or share it securely | [docs/07-review-and-share.md](docs/07-review-and-share.md) | A GitHub account to comment |
 | Use an AI assistant or a real data source safely | [docs/06-ai-safe-workflow.md](docs/06-ai-safe-workflow.md) | |
 | See how it would run in production (Dev/Test/Prod, refresh, security, BCBS 239) | [docs/09-production-architecture.md](docs/09-production-architecture.md) | |
+| Check what each requirement is, where it is met and which test proves it | [docs/10-requirements-traceability.md](docs/10-requirements-traceability.md) | |
 | Change measures, pages or data | [Rebuild everything from source](#rebuild-everything-from-source) below | Python 3.10+ |
 
 New to the project? Open the report first (row 2), then read the page guide with the report open beside it.
@@ -87,6 +88,7 @@ docs/03-page-guide.md                   what each page shows and what to click
 docs/04-methodology.md                  method, assumptions and limits of the deep-dive pages (incl. the forecast backtest)
 docs/08-performance.md                  performance baseline, what changed and what is still slow
 docs/09-production-architecture.md      production design: Git and deployment pipelines, incremental refresh, security, BCBS 239 lineage
+docs/10-requirements-traceability.md    each requirement, where it is met, the measures behind it and the test that proves it
 docs/executive-brief.md                 one-page executive brief (also docs/CFO-Executive-Brief.pdf)
 docs/05-download-zip-guide.md           open and refresh the report from a GitHub ZIP download (no Git or Python)
 docs/06-ai-safe-workflow.md             fictitious-data proof; anonymise, fake data, swap source, schema-only sharing
@@ -99,7 +101,7 @@ scripts/build_data.py                   builds data/ from AdventureWorksDW (seed
 scripts/verify_data.py                  proves data/ (or a rebuild) matches the seeded build: data/MANIFEST.sha256
 scripts/anonymise_data.py               masked copy of any source folder (pseudonyms, scaled amounts) + validation report
 scripts/eda.py                          data-quality checks and EDA -> docs/eda/
-CFO-Performance-Pack.SemanticModel/     the semantic model as TMDL (source of truth): Power Query, tables, 532 measures
+CFO-Performance-Pack.SemanticModel/     the semantic model as TMDL (source of truth): Power Query, tables, 526 measures
 scripts/build_report.py                 writes the 13 PBIR report pages (reads the model from the TMDL)
 scripts/tmdl_model.py                   small TMDL reader used by the report builder, the docs and the tests
 scripts/report_config.py                report-only settings: branding, sidebar colours, header chips
@@ -125,7 +127,7 @@ That loop caught real defects that a screenshot-only review would have missed. T
 
 | Layer | Source of truth | How it is changed | What guards it |
 |---|---|---|---|
-| Semantic model (tables, Power Query, 532 measures, roles) | TMDL files in `CFO-Performance-Pack.SemanticModel/definition` | Power BI Desktop (TMDL view), VS Code or Tabular Editor; reviewed as a diff | `tests/test_model.py` (descriptions, references, reserved words, unused measures, relationships, roles) and Microsoft's Best Practice Analyzer rules (Tabular Editor 2, error-level rules fail the build; see `.github/bpa`) |
+| Semantic model (tables, Power Query, 526 measures, roles) | TMDL files in `CFO-Performance-Pack.SemanticModel/definition` | Power BI Desktop (TMDL view), VS Code or Tabular Editor; reviewed as a diff | `tests/test_model.py` (descriptions, references, reserved words, unused measures, relationships, roles) and Microsoft's Best Practice Analyzer rules (Tabular Editor 2, error-level rules fail the build; see `.github/bpa`) |
 | Report (13 pages) | `scripts/build_report.py` + `scripts/report_config.py` | Python; deterministic IDs, so a rebuild with no change rewrites nothing | CI rebuilds the report and fails if the committed pages differ; every field must exist in the TMDL |
 | Model reference | `docs/01-semantic-model.md` | Generated from the TMDL by `scripts/document_model.py` | CI regenerates it and fails on a difference |
 | Data | `data/` | Rebuilt from the public sample by `scripts/build_data.py` | CI rebuilds it and compares all files with `data/MANIFEST.sha256` |

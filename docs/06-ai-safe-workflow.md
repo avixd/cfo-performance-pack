@@ -96,16 +96,15 @@ A typical sequence:
 2. **Try a real source safely:** run step 1 into `…\masked\` and point `DataRoot` there, or point `DataRoot` at the real export and set `MaskData = true` with a private `MaskScale`. Refresh. The footer of every page then reads *"MASKED DATA: entity and department names are pseudonyms; amounts are scaled…"* and the brand line says *Masked group*, so nobody mistakes a masked screenshot for real figures.
 3. **Go live:** set `MaskData = false`, point `DataRoot` at the real source, refresh, and stop sharing screenshots or AI sessions from that file.
 
-**Tested end to end (17 Nov 2026, live model):**
+**Tested end to end (re-run 6 Dec 2026 on the live model, YTD Oct 2026, CAD):**
 
 | Test | Revenue (CAD) | Gross margin | Revenue vs budget | Names |
 |---|---|---|---|---|
-| Sample data, `MaskData = false` | 36,185,471 | 69.32% | +22.2% | Sample names |
-| Sample data, `MaskData = true`, `MaskScale = 0.5` | 18,092,735 | 69.32% | +22.2% | `Group`, `Entity NN`, `Department NN`; footer notice on |
-| `DataRoot` swapped to a step-1 masked copy (seed 3, scale 0.738) | 26,703,597 | 69.32% | +22.2% | `Entity NN`, `Department NN` |
-| `DataRoot` and `MaskData` back to defaults | 36,185,471 | 69.32% | +22.2% | Sample names |
+| Sample data, `MaskData = false` | 34,366,250 | 72.99% | +21.9% | Sample names |
+| Sample data, `MaskData = true`, `MaskScale = 0.5` | 17,183,125 (exactly half) | 72.99% | +21.9% | `Group`, region names kept, `Entity NN`, `Department NN` (Corporate and Unassigned kept); footer notice on |
+| `MaskData` back to `false`, `MaskScale` back to `1` | 34,366,250 | 72.99% | +21.9% | Sample names |
 
-These figures predate the intercompany eliminations added on 4 Dec 2026 (consolidated revenue is now CAD 34,366,250). The test is about masking: names change and amounts scale, while every ratio stays identical, and that has not changed.
+The swap to a step-1 masked copy (`DataRoot` pointed at `…\masked\`, seed 3, scale 0.738) was tested on 17 Nov 2026, before the intercompany eliminations were added; it behaved the same way: names replaced, amounts scaled, every ratio unchanged.
 
 Masking happens inside Power Query, before rows reach the model. An assistant that queries the model (for example through the Power BI Modeling MCP server) then only ever receives masked names and scaled amounts. Power Query itself still reads the real files on your machine, so for the strictest setting use step 1 and never give the real folder to the AI at all.
 
@@ -115,7 +114,7 @@ The project is saved as a **Power BI Project (PBIP)**, a folder of text files:
 
 | Shareable (schema, logic, layout) | Never share (data or personal) |
 |---|---|
-| `*.SemanticModel/definition/` TMDL: tables, columns, relationships, 532 measures, Power Query, roles | `**/.pbi/cache.abf`: the imported data rows |
+| `*.SemanticModel/definition/` TMDL: tables, columns, relationships, 526 measures, Power Query, roles | `**/.pbi/cache.abf`: the imported data rows |
 | `*.Report/definition/` PBIR: pages, visuals, theme | `**/.pbi/localSettings.json`: local settings |
 | `scripts/`, `tests/`, `docs/` | Your real `DataRoot` path (it names your user folder) |
 | | Screenshots or PDFs showing the "Hello, …" greeting (it shows the sign-in name, or the Windows user name when signed out) |

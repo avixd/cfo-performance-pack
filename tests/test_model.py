@@ -136,6 +136,23 @@ for _f in glob.glob(os.path.join(SM, '**', '*.tmdl'), recursive=True):
             if re.match(r'\t+    [A-Za-z#]\w* = ', _b) and not _a.rstrip().endswith(','):
                 check(False, f'{os.path.basename(_f)}: Power Query step before "{_b.strip()[:40]}" has no trailing comma')
 
+# 14 counts quoted in the docs match the model (they drifted twice: 493, then 532)
+for _doc in ['README.md', 'docs/06-ai-safe-workflow.md', 'docs/07-review-and-share.md', 'docs/09-production-architecture.md']:
+    _t = open(os.path.join(ROOT, _doc), encoding='utf-8').read()
+    for _n in re.findall(r'(\d[\d,]*) measures', _t):
+        check(int(_n.replace(',', '')) == len(measures), f'{_doc}: says {_n} measures, the model has {len(measures)}')
+    for _n in re.findall(r'(\d+) tables', _t):
+        check(int(_n) == len(M.tables), f'{_doc}: says {_n} tables, the model has {len(M.tables)}')
+
+# 15 every model name quoted in the requirements traceability doc exists (measures, Table[Column], tables, roles, parameters)
+_roles = {os.path.splitext(os.path.basename(f))[0] for f in glob.glob(os.path.join(SM, 'roles', '*.tmdl'))}
+for _name in re.findall(r'`([^`]+)`', open(os.path.join(ROOT, 'docs', '10-requirements-traceability.md'), encoding='utf-8').read()):
+    if re.search(r'[/\\]|\.(py|dax|md|json|sha256)$', _name):
+        continue                                                  # a file path, not a model object
+    _m = re.fullmatch(r"'?([^'\[]+)'?\[([^\]]+)\]", _name)
+    _ok = ((_m.group(1), _m.group(2)) in columns) if _m else (_name in measures or _name in tables or _name in _roles or _name in ('MaskData', 'MaskScale'))
+    check(_ok, f'docs/10-requirements-traceability.md: `{_name}` is not in the model')
+
 # 11 accessibility: every visual except decorative shapes (empty text boxes) has alt text for screen readers
 _noalt = []
 for _f in _glob.glob(os.path.join(ROOT, 'CFO-Performance-Pack.Report', 'definition', 'pages', '*', 'visuals', '*', 'visual.json')):

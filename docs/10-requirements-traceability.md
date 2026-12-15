@@ -1,0 +1,54 @@
+# Requirements traceability
+
+Each requirement of the pack, where it is met in the report, which measures compute it, and the test that proves it. Measure and column names are exact (they are checked against the model by `tests/test_model.py`, check 15). Evidence dates are the last time the test was run against the live model.
+
+How the tests are run:
+
+| Test | What it proves | How it runs | Last result |
+|---|---|---|---|
+| `tests/test_model.py` | Static checks (numbered 0 to 15): descriptions, references, formats, relationships, roles, unused measures, alt text, privacy parameters, counts quoted in the docs | CI, every push | Pass |
+| Best Practice Analyzer (`.github/bpa`) | Microsoft's 71 model rules; error-level rules fail the build | CI, every push | 0 findings |
+| `scripts/verify_data.py` (CI job "replicate-data") | `data/` is rebuilt byte for byte from Microsoft's public sample with the seeded generator | CI, every push | Pass |
+| `tests/live_checks.dax` | 10 reconciliations: balance sheet balances, cash / revenue / EBITDA bridges tie, rolling-forecast identities, FX and chart-of-accounts coverage, KPI attainment, privacy off | By hand against the open model | 10 of 10 pass (6 Dec 2026) |
+| `tests/slicer_reference.py` + `tests/slicer_checks.dax` | An independent pandas calculation from the CSV files (no DAX, no Power Query) agrees with the model for 23 slicer combinations | By hand against the open model | 251 of 251 values match (6 Dec 2026) |
+| Desktop review | All 13 pages read against a checklist (no broken visuals, titles match the state, house formats, colour meaning, no clipping) | By hand | Defects F1 to F10 fixed (6 Dec 2026) |
+
+## Business questions (from [00-company-and-thesis.md](00-company-and-thesis.md))
+
+| # | Requirement | Where | Key measures | Verified by |
+|---|---|---|---|---|
+| Q1 | Separate organic growth from growth bought through new entities; show that a budget beat on unbudgeted entities is not outperformance | 1 · Overview (KPI cards, perimeter table); 2 · Executive (revenue growth bridge); 3 · Budget vs Actual (variance by entity) | `Organic Growth %`, `Revenue New Entities`, `Entity Budget Status`, `Revenue Var vs Budget (constant currency)` | Slicer reference (revenue and budget by entity and region); Desktop review (F4: eliminations are not an entity) |
+| Q2 | Show whether cost growth is eating the upside | 2 · Executive (EBITDA bridge); 3 · Budget vs Actual (opex by department); 4 · P&L | `EBITDA Bridge Value`, `EBITDA Var vs Budget`, `OpEx % of Revenue`, `Gross Profit Margin %` | Live check "EBITDA bridge = EBITDA variance to budget"; slicer reference (gross profit, operating expenses, EBITDA) |
+| Q3 | Show where FY2027 will land: actuals to date plus remaining budget against the full-year budget, and which forecast method to trust | 3 · Budget vs Actual (outlook card and cumulative chart); H3 · Rolling Forecast | `Metric Outlook FY`, `RF Total`, `RF Target`, `RF Required per Month`, `FC Backtest MAPE` | Live checks "Rolling forecast = metric outlook" and "Required per month x months left"; slicer reference (budget FY, outlook FY) |
+| Q4 | Show whether the balance sheet is funding the growth: cash, working-capital days, leverage | 5 · Balance Sheet; 6 · Cash Flow | `Cash`, `DSO (days)`, `DIO (days)`, `DPO (days)`, `Cash Conversion Cycle (days)`, `Current Ratio`, `Debt to Equity`, `CF Value` | Live checks "Balance sheet balances" and "Cash bridge steps add up"; slicer reference (cash) |
+
+## Reporting rules
+
+| # | Requirement | Where it is implemented | Verified by |
+|---|---|---|---|
+| R1 | Fiscal year April to March, named by the year it ends; MTD, QTD and YTD views | `Date` table; `Selected Month`, `Actual (Period)` | Slicer reference: FY, month and period-view combinations |
+| R2 | Reporting currency CAD, with a USD view and a constant-currency view at budget rates | `GL[Amount CAD]`, `GL[Amount USD]`, `GL[Amount CAD (budget rate)]`; `Reporting Currency` slicer | Slicer reference: USD scenarios; budget rates rounded to 4 decimals in both the model and the reference |
+| R3 | Consolidation: entities fully consolidated, effective ownership down the hierarchy, non-controlling interest split out, intercompany eliminated | `Entity[Effective Ownership]`, `Net Income Attributable to NCI`, GL eliminations layer | Live check "Balance sheet balances"; Desktop review F1 to F4 (eliminations kept out of entity views and file counts) |
+| R4 | Comparisons: budget, prior year, full-year budget and outlook | `Comparison` calculation group | Slicer reference: revenue PY, budget FY, outlook FY in every scenario |
+| R5 | Budget credibility: flag entities that are not budgeted or budgeted far below actual | `Entity Budget Status` | Desktop review (Overview perimeter table) |
+| R6 | One number format for the whole report: millions to one decimal, whole thousands, negatives in brackets, percentages to one decimal, "n.m." above 999% | Format strings on every visible measure; Notes page | Static check 12 (house formats); Desktop review F5 to F7 |
+| R7 | Every number can be traced to ledger rows | D1 · Ledger detail (drillthrough) | Desktop review: the drillthrough total equals the statement line (net income 7,794,375) |
+| R8 | The data's quality is shown, not assumed | 7 · Data Quality | Live checks "Every ledger row has an FX rate" and "Every ledger account is in the chart of accounts"; injected issues all detected (30/30, 30/30, 1/1) |
+| R9 | The model documents itself | 8 · Data Dictionary (built from the INFO.VIEW functions on every refresh); `docs/01-semantic-model.md` | Static check 1 (every measure has a description); CI regenerates the reference doc |
+
+## Non-functional requirements
+
+| # | Requirement | Where | Verified by | Status |
+|---|---|---|---|---|
+| N1 | Row-level security by region, static and dynamic | Roles `Europe`, `North America`, `Pacific`, `Group`, `Regional access`; table `User Access` | Role filters evaluated in DAX for every role and user (6 Dec 2026): each region sees only itself, Group sees all | Met |
+| N2 | Privacy: no real data in the repository; a switch masks names and scales amounts before rows reach the model | `MaskData`, `MaskScale` parameters; `scripts/anonymise_data.py` | Privacy check in CI; masking test (6 Dec 2026): revenue exactly halves at scale 0.5, ratios unchanged | Met |
+| N3 | Reproducible data | `scripts/build_data.py`, `data/MANIFEST.sha256` | CI job "replicate-data" | Met |
+| N4 | Maintainable model: one source of truth, reviewed as text, best practices enforced | TMDL in Git; `.github/bpa` | Best Practice Analyzer in CI; static checks | Met |
+| N5 | Accessible: every visual has alt text; colour is never the only signal | Alt text on every visual; arrows and labels beside colours | Static check 11 | Met |
+| N6 | Fast enough to present: slowest visual on any page under 3 s on first render | Whole report | Performance Analyzer (6 Dec 2026), see [08-performance.md](08-performance.md) | **Not met**: slowest first render 25 s (Cash Flow); slowest query alone 4.1 s |
+
+## Open items
+
+1. **N6 performance.** Cash Flow statement and rolling-forecast entity table are formula-engine bound (4.1 s and 2.9 s alone). Target: every page under 3 s on first render.
+2. **Regression files in CI.** `tests/live_checks.dax` and `tests/slicer_checks.dax` need a live model, so they run by hand; in production they would run against a Test workspace (see [09-production-architecture.md](09-production-architecture.md)).
+3. **Balance-sheet residue.** The balance check shows 0.0002 (two hundredths of a cent): amounts are translated row by row and stored to four decimals. An exact zero would need translation after aggregation.

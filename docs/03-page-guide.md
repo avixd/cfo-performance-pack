@@ -68,7 +68,7 @@ All company data is fictitious (Microsoft's AdventureWorksDW sample, seeded synt
 ## 1 · Overview
 **Purpose.** Context before numbers: the company, its history, and the four questions the pack answers.
 **On the page.** Story table (who we are, FY2025 to FY2027, the four questions, disclosure); four KPI cards (net revenue, organic growth, new-entity revenue, entities reporting); revenue by fiscal year and region; group perimeter table with ownership and budget status; "What the numbers say".
-**How to read it.** Start with the perimeter table: entities marked *Not budgeted* or *Under-budgeted* explain why a revenue beat can be a planning gap.
+**How to read it.** Start with the perimeter table: entities marked *Not budgeted* or *Under-budgeted* explain why a revenue beat can be a planning gap. Group Eliminations is the consolidation layer, not an entity, so its joined and budget columns show a dash; the regional share in the chart subtitle is measured before eliminations.
 **Walkthrough.** 1) Read the four questions. 2) Point at the regional mix shift in the stacked columns. 3) Show the amber and red budget statuses. 4) Use the sidebar to move to tab 2.
 **Key measures.** `Revenue`, `Organic Growth %`, `Revenue New Entities`, `Entity Budget Status`.
 
@@ -110,8 +110,8 @@ All company data is fictitious (Microsoft's AdventureWorksDW sample, seeded synt
 
 ## 7 · Data Quality
 **Purpose.** Evidence that the numbers can be trusted.
-**On the page.** Eight tiles (files, duplicates removed, blank departments fixed, schema drift, and three integrity checks with pass/fail); injected vs detected issues; per-file profile; findings from the independent analysis.
-**Walkthrough.** 1) Every injected issue is detected: 30/30, 30/30, 1/1. 2) The three checks pass. 3) 76% of budget rows are synthetic, stated openly.
+**On the page.** Eight tiles (ledger files loaded, duplicates removed, blank departments fixed, and five integrity checks: equity roll-forward, balance-sheet difference, rows missing an FX rate, unknown accounts, intercompany difference); injected vs detected issues; per-file profile with schema drift; findings from the independent analysis.
+**Walkthrough.** 1) Every injected issue is detected: 30/30, 30/30, 1/1. 2) The three checks pass. 3) 75% of budget rows are synthetic, stated openly.
 **Key measures.** `DQ Duplicates Removed`, `DQ Balance Sheet Difference`, `DQ Synthetic Budget Share`.
 
 ## 8 · Data Dictionary
@@ -129,7 +129,7 @@ All company data is fictitious (Microsoft's AdventureWorksDW sample, seeded synt
 ## H1 · Revenue Flow (Sankey) (hidden)
 **Purpose.** One picture of the income statement: revenue by region flows into net revenue, which splits into cost of sales, operating expenses, items below EBITDA and net income.
 **How it is built.** Power BI has no built-in Sankey. The chart is one DAX measure (`SVG Sankey`) that returns an SVG image; band width is proportional to the amount. No custom visual has to be installed or trusted.
-**Trade-offs.** It follows every slicer and the Light/Dark toggle, but it is an image: no tooltips or cross-highlighting, and the node list is fixed in the measure. A Sankey cannot draw negative flows, so the measure shows a message when a profit level is negative.
+**Trade-offs.** It follows every slicer and the Light/Dark toggle, but it is an image: no tooltips or cross-highlighting, and the node list is fixed in the measure. A Sankey cannot draw negative flows, so the measure shows a message when a profit level is negative. For the same reason the region bands are drawn before intercompany eliminations and add up to more than net revenue; the subtitle says so.
 **Walkthrough.** 1) Read the subtitle: of every $100 of revenue, how much reaches net income. 2) Filter to one region and watch the bands resize.
 
 ## H2 · Income Statement Explorer (hidden)
@@ -140,7 +140,7 @@ All company data is fictitious (Microsoft's AdventureWorksDW sample, seeded synt
 
 ## H3 · Rolling Forecast (hidden)
 **Purpose.** Will we reach the target? Same components as the Goodly Budget vs Actual page: an "Actuals Until" selector and a month matrix showing actuals up to that month and budget after it.
-**On the page.** Actuals Until and Metric selectors; four cards (rolling forecast, target, required per remaining month, and the reforecast from the method with the lowest backtest error); entity by month matrix (blue = actual, red tint = budget, Total = rolling forecast); target table per entity (gap, attainment, required vs average per month, status); forecast-method table: five methods, their full-year forecast, gap to target, backtest error (MAPE) and bias on the last complete year, with the most accurate in green.
+**On the page.** Actuals Until and Metric selectors; four cards (rolling forecast, target, required per remaining month, and the reforecast from the method with the lowest backtest error); entity by month matrix (blue = actual, red tint = budget, Total = rolling forecast); target table per entity (gap, attainment, required vs average per month, status; Group Eliminations shows *consolidation* and is left out of the on-track count); forecast-method table: five methods, their full-year forecast, gap to target, backtest error (MAPE) and bias on the last complete year, with the most accurate in green.
 **Walkthrough.** 1) Move Actuals Until back to June and watch blue months turn red. 2) Compare "required per month" with "average so far". 3) Sort the table by gap to find entities that will miss. 4) Read the method table: the most accurate method on last year's data is the one to trust, and its bias says whether the plan tends to run high or low.
 **Method and limits.** See [04-methodology.md](04-methodology.md).
 

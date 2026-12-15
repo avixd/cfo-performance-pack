@@ -46,12 +46,15 @@ The pack is built to answer four questions, in order:
 
 ## How each report page serves the thesis
 
-| Page | Question | Primary view |
+| Tab | Question | Primary view |
 |---|---|---|
-| Company Overview | Who are we and what changed? | Perimeter timeline, entity map, headline KPIs |
-| Executive Summary | Are we on plan? | KPI cards vs budget and prior year, EBITDA bridge, top exceptions |
-| Budget vs Actual | Where are the variances? | Goodly rolling actual/budget view, variance by line, entity and department |
-| Income Statement | How did each line perform? | Dynamic P&L with variance, growth and % of revenue |
-| Balance Sheet and Cash | Is the group liquid and solvent? | Closing balances, working-capital days, leverage |
-| Outlook | Where will the year land? | Actual + remaining budget vs full-year budget |
-| Data Quality | Can I trust it? | File log, injected-vs-detected reconciliation, integrity checks |
+| 1 · Overview | Who are we and what changed? | Group story, perimeter table with ownership and budget status, headline KPIs (Q1) |
+| 2 · Executive | Are we on plan, and is the headline as good as it looks? | KPI cards vs budget and prior year, revenue growth and EBITDA bridges, top variances (Q1, Q2) |
+| 3 · Budget vs Actual | Where are the variances, and where will the year land? | Monthly actual / outlook / budget, full-year outlook, variance by entity and department (Q2, Q3) |
+| 4 · P&L | How did each line perform? | Management P&L with variance, growth and % of revenue (Q2) |
+| 5 · Balance Sheet | Is growth turning into cash? | Closing balances, working-capital days, leverage, cash waterfall (Q4) |
+| 6 · Cash Flow | How much cash did we generate? | Indirect cash-flow statement, working-capital drivers (Q4) |
+| 7 · Data Quality | Can I trust it? | File log, injected-vs-detected reconciliation, integrity checks |
+| H3 · Rolling Forecast | Will we reach the target? | Rolling forecast, required run rate, backtested forecast methods (Q3) |
+
+Requirement-by-requirement traceability, with the tests that prove each one, is in [10-requirements-traceability.md](10-requirements-traceability.md).
