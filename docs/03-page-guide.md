@@ -117,7 +117,7 @@ All company data is fictitious (Microsoft's AdventureWorksDW sample, seeded synt
 ## 8 · Data Dictionary
 **Purpose.** Explore the model without downloading it.
 **On the page.** Counts of tables, columns, measures and relationships; four slicers (object type tiles and searchable Table, Folder and Name dropdowns; type in a dropdown to search); one table with type, table, name, description, expression and folder.
-**How it works.** The calculated table `Data Dictionary` unions `INFO.VIEW.TABLES`, `COLUMNS`, `MEASURES` and `RELATIONSHIPS` (one variable per object type, as in the INFO.VIEW documentation technique), so it is rebuilt from the model on every refresh and cannot drift. Hidden objects are left out, and the table leaves itself out.
+**How it works.** The calculated table `Data Dictionary` unions `INFO.VIEW.TABLES`, `COLUMNS`, `MEASURES` and `RELATIONSHIPS` (one variable per object type, as in the INFO.VIEW documentation technique), so it is rebuilt from the model on every refresh and cannot drift. Hidden objects are left out, and the table leaves itself out, so the counts on the page are lower than the model totals in the README: the helper measures behind titles, colours and format strings are hidden.
 **Walkthrough.** 1) Click *Measure*. 2) Open *Name (type to search)* and type "cash". 3) Read the description and the DAX of `Cash Bridge Value`. 4) Click *Relationship* to see the star schema as rows.
 **Key measures.** `DD Objects`, `DD Documented %`.
 
@@ -147,5 +147,5 @@ All company data is fictitious (Microsoft's AdventureWorksDW sample, seeded synt
 ## D1 · Ledger detail (drillthrough)
 **Purpose.** Audit trail: show the ledger rows behind any statement line or entity, so every number traces to a booked row and its source file.
 **How to reach it.** Right-click a line on the P&L, Balance Sheet or another statement table, or an entity in any table or chart, then choose **Drill through > Ledger detail**. All filters on the source page (year, month, currency, region) carry over. **Back** (top left) returns you to the source page.
-**On the page.** One row per month, entity, account and department, showing the local amount with the account sign applied, the rate to CAD, the amount in the reporting currency and the source file. The total ties to the statement line: period actual for P&L lines, month-end balance for balance-sheet lines. With only an entity in context it shows net income.
+**On the page.** One row per month, entity, account and department, showing the local amount with the account sign applied, the rate to CAD, the amount in the reporting currency and the source file. The total ties to the statement line: period actual for P&L lines, month-end balance for balance-sheet lines. With only an entity in context it shows net income. The title names the line ("Ledger · Net Revenue"); the subtitle gives entity, period or as-at month, row count and total, so long line names fit.
 **Key measures.** `Drill Amount`, `Drill Amount LC`, `Drill Rate`, `Drill Rows`.

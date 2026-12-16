@@ -4191,14 +4191,14 @@ table _Measures
 		displayFolder: 12 Drillthrough
 		lineageTag: 6fc6c73a-35ca-580d-9b04-c67ddcb66605
 
-	/// Page title of the ledger-detail drillthrough: line, entity and period.
-	measure 'PT GL' = "Ledger detail · " & IF ( ISFILTERED ( 'Report Line' ), CONCATENATEX ( VALUES ( 'Report Line'[LineName] ), 'Report Line'[LineName], ", " ), "Net income" ) & " · " & [Ctx Entity] & " · " & IF ( ISFILTERED ( 'Report Line' ) && SELECTEDVALUE ( 'Report Line'[Statement] ) = "Balance Sheet", "as at " & FORMAT ( [Selected Month], "mmm yyyy" ), [Ctx Period] )
+	/// Page title of the ledger-detail drillthrough: the statement line (entity and period are in the subtitle, so a long line name fits).
+	measure 'PT GL' = "Ledger · " & IF ( ISFILTERED ( 'Report Line' ), CONCATENATEX ( VALUES ( 'Report Line'[LineName] ), 'Report Line'[LineName], ", " ), "Net income" )
 		isHidden
 		displayFolder: 6 Narrative\Page headers
 		lineageTag: 7f2c2be5-7e39-5165-b514-17929dbb5ed7
 
-	/// Page subtitle of the ledger-detail drillthrough: row count and total.
-	measure 'PS GL' = [Drill Rows] & " ledger rows · total " & ( VAR _x = [Drill Amount] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " · ties to the statement line; each row names its source file"
+	/// Page subtitle of the ledger-detail drillthrough: entity, period, row count and total.
+	measure 'PS GL' = [Ctx Entity] & " · " & IF ( ISFILTERED ( 'Report Line' ) && SELECTEDVALUE ( 'Report Line'[Statement] ) = "Balance Sheet", "as at " & FORMAT ( [Selected Month], "mmm yyyy" ), [Ctx Period] ) & " · " & FORMAT ( [Drill Rows], "#,0" ) & " ledger rows · total " & ( VAR _x = [Drill Amount] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " · ties to the statement line"
 		isHidden
 		displayFolder: 6 Narrative\Page headers
 		lineageTag: 3313dfaa-8e4f-57f4-9468-37099b2086c2

@@ -137,10 +137,12 @@ for _f in glob.glob(os.path.join(SM, '**', '*.tmdl'), recursive=True):
                 check(False, f'{os.path.basename(_f)}: Power Query step before "{_b.strip()[:40]}" has no trailing comma')
 
 # 14 counts quoted in the docs match the model (they drifted twice: 493, then 532)
-for _doc in ['README.md', 'docs/06-ai-safe-workflow.md', 'docs/07-review-and-share.md', 'docs/09-production-architecture.md']:
+for _doc in ['README.md', 'docs/06-ai-safe-workflow.md', 'docs/07-review-and-share.md', 'docs/09-production-architecture.md', 'scripts/build_video.py']:
     _t = open(os.path.join(ROOT, _doc), encoding='utf-8').read()
     for _n in re.findall(r'(\d[\d,]*) measures', _t):
         check(int(_n.replace(',', '')) == len(measures), f'{_doc}: says {_n} measures, the model has {len(measures)}')
+    for _n in re.findall(r"\('(\d+)', 'DAX measures", _t):        # the video's 'Built as code' card
+        check(int(_n) == len(measures), f'{_doc}: card says {_n} measures, the model has {len(measures)}')
     for _n in re.findall(r'(\d+) tables', _t):
         check(int(_n) == len(M.tables), f'{_doc}: says {_n} tables, the model has {len(M.tables)}')
 

@@ -4029,15 +4029,15 @@ Page subtitle of the Cash Flow page: operating cash, free cash flow and the chan
 ```
 
 **PT GL**  
-Page title of the ledger-detail drillthrough: line, entity and period.
+Page title of the ledger-detail drillthrough: the statement line (entity and period are in the subtitle, so a long line name fits).
 ```dax
-"Ledger detail · " & IF ( ISFILTERED ( 'Report Line' ), CONCATENATEX ( VALUES ( 'Report Line'[LineName] ), 'Report Line'[LineName], ", " ), "Net income" ) & " · " & [Ctx Entity] & " · " & IF ( ISFILTERED ( 'Report Line' ) && SELECTEDVALUE ( 'Report Line'[Statement] ) = "Balance Sheet", "as at " & FORMAT ( [Selected Month], "mmm yyyy" ), [Ctx Period] )
+"Ledger · " & IF ( ISFILTERED ( 'Report Line' ), CONCATENATEX ( VALUES ( 'Report Line'[LineName] ), 'Report Line'[LineName], ", " ), "Net income" )
 ```
 
 **PS GL**  
-Page subtitle of the ledger-detail drillthrough: row count and total.
+Page subtitle of the ledger-detail drillthrough: entity, period, row count and total.
 ```dax
-[Drill Rows] & " ledger rows · total " & ( VAR _x = [Drill Amount] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " · ties to the statement line; each row names its source file"
+[Ctx Entity] & " · " & IF ( ISFILTERED ( 'Report Line' ) && SELECTEDVALUE ( 'Report Line'[Statement] ) = "Balance Sheet", "as at " & FORMAT ( [Selected Month], "mmm yyyy" ), [Ctx Period] ) & " · " & FORMAT ( [Drill Rows], "#,0" ) & " ledger rows · total " & ( VAR _x = [Drill Amount] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " · ties to the statement line"
 ```
 
 ### 11 KPI Cards
