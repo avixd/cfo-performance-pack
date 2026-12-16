@@ -3,7 +3,7 @@
 Tab numbers match the report. Tabs 1 to 9 are visible; H1 to H3 are hidden analysis pages (visible in Power BI Desktop, hidden from report readers). D1 is a drillthrough page, reached by right-click from other pages, not from the navigation.
 Each section is written so it can be read out as a walkthrough: what the page is for, what is on it, and what to click.
 
-Every page shares one frame: sidebar (page navigator, filters, Reset all filters), header (dynamic title, one-line summary, current-filter chips, greeting, Report an issue / Request support, Light/Dark toggle, refresh stamp) and a footer with numbered notes. Filters in the sidebar apply to every page.
+Every page shares one frame: sidebar (page navigator, filters, Reset all filters), header (dynamic title, one-line summary, current-filter chips, greeting, Report an issue / Request support, Light/Dark toggle, refresh stamp) and a footer with numbered notes. Filters in the sidebar apply to every page. On 1 Overview and 2 Executive the header also carries a data-checks status (for example "⚠ 2 data checks open in the source data · explained on Data Quality ›", green "✓ All data checks pass" when none are open); clicking it opens 7 Data Quality. If the selected months are not closed yet, that warning takes its place.
 
 | Tab | Name | Question it answers |
 |---|---|---|
@@ -102,7 +102,7 @@ All company data is fictitious (Microsoft's AdventureWorksDW sample, seeded synt
 
 ## 6 · Cash Flow
 **Purpose.** How much cash the business generated, where it went, and whether working capital is getting better or worse.
-**On the page.** Cash-flow statement (indirect method), fiscal year to date to the selected month, next to the prior year to date. Four tiles: cash from operations, free cash flow, cash conversion (operating cash / EBITDA) and the retained-earnings movement the source data does not explain. A working-capital bridge, and a drivers table with days at the year end, days now and the cash effect.
+**On the page.** Cash-flow statement (indirect method), fiscal year to date to the selected month, next to the prior year to date. Four tiles: cash from operations, free cash flow, cash conversion (operating cash / EBITDA) and cash at month end with its change since the year end. The retained-earnings movement the source data does not explain stays as its own statement line, so the statement still ties to the balance sheet; the check itself and its cause are on 7 Data Quality. A working-capital bridge, and a drivers table with days at the year end, days now and the cash effect.
 **How to read it.** The statement starts from net income, adds back D&A, then adds each balance-sheet movement by its cash effect. The last row checks the result against the balance-sheet change in cash and must show 0 (green). The bridge splits each trade balance's change into **activity** (sales or cost growth at the year-end days) and **days** (collection, stock and payment speed). Green releases cash and red ties it up. The steps add up exactly to the balance changes.
 **Walkthrough.** 1) Operating cash is about 80% of EBITDA, which is healthy. 2) Inventory days fell sharply and released cash. Receivable days rose and tied some up again. 3) A large retained-earnings movement is not explained by profit. It is shown on its own row, not hidden in financing, and the Data Quality page flags the same figure.
 **Limits.** This is not a statutory statement. Balances use month-end FX rates, so the movements include translation. Capex is derived (change in net PP&E + D&A) because the source has no fixed-asset register.
@@ -111,7 +111,7 @@ All company data is fictitious (Microsoft's AdventureWorksDW sample, seeded synt
 ## 7 · Data Quality
 **Purpose.** Evidence that the numbers can be trusted.
 **On the page.** Eight tiles (ledger files loaded, duplicates removed, blank departments fixed, and five integrity checks: equity roll-forward, balance-sheet difference, rows missing an FX rate, unknown accounts, intercompany difference); injected vs detected issues; per-file profile with schema drift; findings from the independent analysis.
-**Walkthrough.** 1) Every injected issue is detected: 30/30, 30/30, 1/1. 2) Three of the five checks pass; equity roll-forward and intercompany difference are flagged, because the source never closes the year and AR and AP disagree. 3) 75% of budget rows are synthetic, stated openly.
+**Walkthrough.** 1) Every injected issue is detected: 30/30, 30/30, 1/1. 2) Three of the five checks pass; equity roll-forward and intercompany difference are flagged, because the source never closes the year and AR and AP disagree. The "Open checks" note under the tiles gives the cause, the impact (the balance sheet still balances and the cash-flow check is 0) and the owner (group controller, fix in the ERP close). 3) 75% of budget rows are synthetic, stated openly.
 **Key measures.** `DQ Duplicates Removed`, `DQ Balance Sheet Difference`, `DQ Synthetic Budget Share`.
 
 ## 8 · Data Dictionary

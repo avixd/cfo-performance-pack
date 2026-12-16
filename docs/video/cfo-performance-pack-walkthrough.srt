@@ -76,7 +76,7 @@ are all detected and reconciled on the data-quality page.
 
 20
 00:02:05,421 --> 00:02:13,827
-508 measures and every page and colour are generated from Python, in the open PBIP format.
+511 measures and every page and colour are generated from Python, in the open PBIP format.
 
 21
 00:02:14,127 --> 00:02:20,249

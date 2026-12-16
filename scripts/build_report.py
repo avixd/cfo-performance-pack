@@ -495,14 +495,19 @@ class Page:
         self.rect('theme_track', tx, 5, 76, 30, 'Panel', radius=15, border='Line', transparency=20)
         self.glass_toggle('s_theme', tx + 3, 7, 70, 26, 'Theme Mode[Mode]', 'Theme Toggle Icons', 'Theme')
         self.textline('refreshed', ux + 40, 36, CX + CW - ux - 40, 22, 'Last Refreshed', 7.5, 'Muted', align='right')
-        if keep:   # note when the date slicers select only months after the close (blank otherwise)
+        if self.key in EXEC_PAGES:   # executive pages: selection warning, else the data-checks status; click opens Data Quality
+            nx = max(x + 6, ux + 40)
+            self.button('selnote', nx, 58, CX + CW - nx, 24, '', 'PageNavigation', page=hexid('page', 'dq'),
+                        tooltip='Open the Data Quality page', measure='Header Note', fill=None, text='Header Note', outline=None,
+                        size=7.5, align='right')
+        elif keep:   # note when the date slicers select only months after the close (blank otherwise)
             nx = max(x + 6, ux + 40)
             self.textline('selnote', nx, 58, CX + CW - nx, 24, 'Selection Note', 7.5, 'Warn', align='right')
         self.rect('hdr_line', CX, 86, CW, 1, RULE, transparency=55)
         # footer: numbered notes + page-specific source note
         self.rect('foot_line', CX, FOOT_Y, CW, 1, RULE, transparency=55)
-        self.textline('note1', CX - 4, FOOT_Y + 3, 520, 22, 'Footer Note 1', 7.5, 'Muted')
-        self.textline('note2', CX - 4, FOOT_Y + 25, 520, 22, 'Footer Note 2', 7.5, 'Muted')
+        # both numbered notes in one visual (one query instead of two; performance review 16 Dec 2026)
+        self.textline('notes12', CX - 4, FOOT_Y + 3, 520, 44, 'Footer Numbered Notes', 7.5, 'Muted')
         self.button('footer', CX + 520, FOOT_Y + 3, CW - 520, 44, '', measure=f'Footer {self.key}', fill=None, text='Muted', outline=None, size=7, align='right')
 
     # ---------------------------------------------------------------- content building blocks
@@ -865,7 +870,7 @@ def page_cashflow():
     tiles = [('Cash from Operations', 'Cash from operations', 'CFO vs PY Text', 'CFO vs PY Color'),
              ('Free Cash Flow', 'Free cash flow', 'FCF Text', 'Col Muted'),
              ('Cash Conversion %', 'Cash conversion', 'Cash Conversion Text', 'Col Muted'),
-             ('CF Unreconciled Equity', 'Unexplained equity', 'Unreconciled Equity Text', 'Col Muted')]
+             ('Cash', 'Cash at month end', 'Cash Change Text', 'Cash Change Color')]   # was 'Unexplained equity': a source-data gap, now on Data Quality
     w = (648 - 3 * 10) / 4
     for i, (m, lab, sub, col) in enumerate(tiles):
         p.kpi(f'k{i}', 626 + i * (w + 10), 74, w, 110, m, lab, sub, col)
@@ -882,6 +887,7 @@ def page_cashflow():
 
 
 GL_PAGE = hexid('page', 'gl')
+EXEC_PAGES = ('Overview', 'Executive')   # pages that carry the data-checks status in the header
 
 
 def page_gl():
