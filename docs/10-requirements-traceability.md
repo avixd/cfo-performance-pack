@@ -42,7 +42,7 @@ How the tests are run:
 
 | # | Requirement | Where | Verified by | Status |
 |---|---|---|---|---|
-| N1 | Row-level security by region, static and dynamic | Roles `Europe`, `North America`, `Pacific`, `Group`, `Regional access`; table `User Access` | Role filters evaluated in DAX for every role and user (6 Dec 2026): each region sees only itself, Group sees all | Met |
+| N1 | Row-level security by region, static and dynamic | Roles `Europe`, `North America`, `Pacific`, `Group`, `Regional access`; table `User Access` | Role filters evaluated in DAX for every role and user (6 Dec 2026): each region sees only itself, Group sees all; engine check in Desktop **Modeling → View as → Europe** (16 Dec 2026): revenue CAD 6.3M, the same as the DAX result | Met |
 | N2 | Privacy: no real data in the repository; a switch masks names and scales amounts before rows reach the model | `MaskData`, `MaskScale` parameters; `scripts/anonymise_data.py` | Privacy check in CI; masking test (6 Dec 2026): revenue exactly halves at scale 0.5, ratios unchanged | Met |
 | N3 | Reproducible data | `scripts/build_data.py`, `data/MANIFEST.sha256` | CI job "replicate-data" | Met |
 | N4 | Maintainable model: one source of truth, reviewed as text, best practices enforced | TMDL in Git; `.github/bpa` | Best Practice Analyzer in CI; static checks | Met |
