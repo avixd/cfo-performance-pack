@@ -81,7 +81,7 @@ The three levels in the reference video and how they map here:
 | **Assumptions** | Remaining months land exactly on budget. The target is the original budget, not a reforecast. Cost metrics are negative, so a positive gap is always "on track". |
 | **Strengths** | Simple and auditable; no statistical model to maintain. Replayable: move the selector to see what the forecast said at any month end. The choice of method is backed by evidence (a backtest), not by preference, and it updates as the data does. |
 | **Weaknesses** | One backtest year only (the sample has two complete years), so the error estimates are indicative. MAPE weights early cut-offs, where every method is weakest, the same as late ones. No confidence interval. Entities without a budget have no target and show blank. |
-| **Considerations** | With more history, add more backtest years and weight recent cut-offs. In this data three entities have no or a non-credible budget, so their "on track" status reflects a planning gap; read tab 1's budget status first. A driver-based forecast (volume x price, headcount x cost) is the next step if more accuracy is needed. |
+| **Considerations** | With more history, add more backtest years and weight recent cut-offs. In this data three entities have no or a non-credible budget, so their "on track" status reflects a planning gap: the table still shows them, but the subtitle counts only entities with a credible budget (2 of 6 on track in October 2026). A driver-based forecast (volume x price, headcount x cost) is the next step if more accuracy is needed. |
 
 ## Number formatting: dynamic format strings
 
@@ -99,7 +99,7 @@ The statement explorer (H2) uses the second flavour: the *Thousand / Absolute* s
 
 **Where it shows.** KPI tiles (card visuals bound to the measure), chart data labels, tooltips and the summary tables. Display units are set to *None* on those visuals; with *Auto* a visual re-abbreviates the number and ignores the format string.
 
-**Why not `FORMAT()`.** `FORMAT()` returns text: the value can no longer be charted, sorted numerically or summed, and each tile needed a text copy of its measure. Moving to format string expressions removed 43 such copies (546 to 503 measures). Narrative sentences still use `FORMAT()` through the same thresholds written inline in each narrative measure, because a sentence is text by nature.
+**Why not `FORMAT()`.** `FORMAT()` returns text: the value can no longer be charted, sorted numerically or summed, and each tile needed a text copy of its measure. Moving to format string expressions removed 43 such copies (546 to 503 measures at the time). Narrative sentences still use `FORMAT()` through the same thresholds written inline in each narrative measure, because a sentence is text by nature.
 
 **Assumptions and trade-offs.**
 - One standard for the whole report: one decimal in millions, whole thousands, negatives in brackets. A statement keeps one unit per column (thousands) because mixed units in a column are hard to add up by eye.

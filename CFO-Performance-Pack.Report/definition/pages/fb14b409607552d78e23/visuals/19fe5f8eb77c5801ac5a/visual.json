@@ -7,7 +7,7 @@
     "z": 34000,
     "height": 171.9,
     "width": 356.7,
-    "tabOrder": 34000
+    "tabOrder": 24000
   },
   "visual": {
     "visualType": "tableEx",
@@ -305,6 +305,22 @@
               "expr": {
                 "Literal": {
                   "Value": "212.73076923076923D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "_Measures.Insight Text"
+          }
+        }
+      ],
+      "columnFormatting": [
+        {
+          "properties": {
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Left'"
                 }
               }
             }

@@ -51,7 +51,7 @@ table Entity
 			        GENERATESERIES ( 1, PATHLENGTH ( p ) ),
 			        LOOKUPVALUE ( Entity[OwnershipPct], Entity[EntityKey], PATHITEM ( p, [Value], INTEGER ) )
 			    )
-		formatString: 0%
+		formatString: 0.0%
 		lineageTag: bf024ae7-c6f8-5de6-9730-6fb347d51515
 		summarizeBy: none
 

@@ -424,13 +424,6 @@ table _Measures
 
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
-	/// Gross Profit: actual minus budget. Positive = favourable (costs are stored negative).
-	measure 'Gross Profit Var vs Budget' = CALCULATE ( [Gross Profit], Comparison[Comparison] = "Var vs Budget" )
-		displayFolder: 3 KPIs\Gross Profit
-		lineageTag: 88ea4144-91cb-5b56-887f-37f1b2eb10c2
-
-		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
-
 	/// Total operating expenses (negative) for the period chosen in the Period slicer (MTD, QTD or YTD) ending at the selected month.
 	measure 'Operating Expenses' =
 			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
@@ -684,20 +677,6 @@ table _Measures
 
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
-	/// Revenue variance to budget counting only entities that have a budget for the period.
-	measure 'Revenue Var vs Budget (Budgeted Entities)' = SUMX ( VALUES ( Entity[EntityKey] ), IF ( NOT ISBLANK ( [Revenue Budget] ), [Revenue] - [Revenue Budget] ) )
-		displayFolder: 3 KPIs\Perimeter
-		lineageTag: 67928d5d-3ee7-5f09-b18d-e2c42cd44522
-
-		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
-
-	/// Revenue variance % to budget counting only entities that have a budget.
-	measure 'Revenue Var % vs Budget (Budgeted Entities)' = DIVIDE ( [Revenue Var vs Budget (Budgeted Entities)], ABS ( [Revenue Budget] ) )
-		displayFolder: 3 KPIs\Perimeter
-		lineageTag: cc6d7f53-b4e9-5b4d-9eaf-6df33341550f
-
-		formatStringDefinition = IF ( ABS ( SELECTEDMEASURE () ) > 9.99, """n.m.""", "0.0%;-0.0%;-" )
-
 	/// Number of entities with actuals in the selected month.
 	measure 'Entities Reporting' = VAR m = [Selected Month] RETURN CALCULATE ( DISTINCTCOUNT ( GL[EntityKey] ), GL[Scenario] = "Actual", GL[Layer] = "Entity", REMOVEFILTERS ( 'Date' ), 'Date'[Month] = m )
 		formatString: #,0
@@ -752,15 +731,13 @@ table _Measures
 		lineageTag: fdc7cf2e-e4b3-5d15-99bf-3b81201d5ba2
 
 	/// Fiscal year in which the entity first reported actuals.
-	measure 'Entity Joined FY' = VAR m = [Entity First Month] RETURN IF ( NOT ISBLANK ( m ), "FY" & ( YEAR ( m ) + IF ( MONTH ( m ) >= 4, 1, 0 ) ) )
+	measure 'Entity Joined FY' = IF ( SELECTEDVALUE ( Entity[Region] ) = "Eliminations", "—", VAR m = [Entity First Month] RETURN IF ( NOT ISBLANK ( m ), "FY" & ( YEAR ( m ) + IF ( MONTH ( m ) >= 4, 1, 0 ) ) ) )
 		isHidden
 		displayFolder: 3 KPIs\Perimeter
 		lineageTag: 9785311d-35bd-5ed1-89d6-f0dfd6a21bf0
 
 	/// Not budgeted = no budget for the period; Under-budgeted = actual revenue more than twice budget (budget not credible).
-	measure 'Entity Budget Status' =
-			IF ( NOT ISBLANK ( [Entity First Month] ),
-			    IF ( ISBLANK ( [Revenue Budget] ), "Not budgeted", IF ( DIVIDE ( [Revenue], [Revenue Budget] ) > 2, "Under-budgeted", "Budgeted" ) ) )
+	measure 'Entity Budget Status' = IF ( SELECTEDVALUE ( Entity[Region] ) = "Eliminations", "—", IF ( NOT ISBLANK ( [Entity First Month] ), IF ( ISBLANK ( [Revenue Budget] ), "Not budgeted", IF ( DIVIDE ( [Revenue], [Revenue Budget] ) > 2, "Under-budgeted", "Budgeted" ) ) ) )
 		isHidden
 		displayFolder: 3 KPIs\Perimeter
 		lineageTag: db828e70-0bd2-504b-9bb0-2ba83f502e0d
@@ -1041,25 +1018,25 @@ table _Measures
 		displayFolder: 6 Narrative
 		lineageTag: f25fa65d-ea2e-538e-810f-79f356ba544a
 
-	/// Narrative: revenue from new entities, revenue without a budget, and the variance excluding unbudgeted entities.
+	/// Narrative: revenue from new entities, revenue without a budget, and the variance on entities with a credible budget.
 	measure 'Insight Perimeter' =
 			// Money-text pattern: each ( VAR _x = ... ) block returns an amount as text: $ with one decimal in millions, whole thousands below 1M.
 			VAR nu = [Revenue New Entities] VAR ub = [Revenue Unbudgeted]
 			RETURN IF ( nu > 0 || ub > 0,
-			    "Entities new to the group added " & [Currency Label] & " " & ( VAR _x = nu RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & "; " & [Currency Label] & " " & ( VAR _x = ub RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " of revenue has no budget behind it. Excluding unbudgeted entities, revenue is "
-			        & IF ( ABS ( [Revenue Var % vs Budget (Budgeted Entities)] ) > 9.99, "n.m.", FORMAT ( [Revenue Var % vs Budget (Budgeted Entities)], "+0.0%;-0.0%" ) ) & " vs budget.",
+			    "Entities new to the group added " & [Currency Label] & " " & ( VAR _x = nu RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & "; " & [Currency Label] & " " & ( VAR _x = ub RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " of revenue has no budget behind it. On entities with a credible budget (actual within 2x budget), revenue is "
+			        & IF ( ABS ( [Revenue Var % Credible] ) > 9.99, "n.m.", FORMAT ( [Revenue Var % Credible], "+0.0%;-0.0%" ) ) & " vs budget; the rest of the beat is a budgeting gap.",
 			    "No change in the group perimeter versus last year." )
 		isHidden
 		displayFolder: 6 Narrative
 		lineageTag: 1d0c2e8d-f8fa-5fa8-af9e-617136b3ac5a
 
-	/// Narrative: how much of the gross-profit upside the operating-expense overrun absorbed.
+	/// Narrative: how much of the revenue beat the cost overrun (cost of sales and operating expenses) absorbed.
 	measure 'Insight Cost Absorption' =
 			// Money-text pattern: each ( VAR _x = ... ) block returns an amount as text: $ with one decimal in millions, whole thousands below 1M.
-			VAR gp = [Gross Profit Var vs Budget] VAR ox = [Operating Expenses Var vs Budget]
-			RETURN IF ( gp > 0 && ox < 0,
-			    "Operating expenses ran " & [Currency Label] & " " & ( VAR _x = -ox RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " over budget, absorbing " & FORMAT ( DIVIDE ( -ox, gp ), "0%" ) & " of the gross-profit upside.",
-			    IF ( ox >= 0, "Operating expenses are within budget.", "Gross profit is below budget and operating expenses are over budget." ) )
+			VAR rv = [Revenue Var vs Budget] VAR eb = [EBITDA Var vs Budget] VAR ox = [Operating Expenses Var vs Budget] VAR cs = [Cost of Sales Var vs Budget]
+			RETURN IF ( rv > 0 && eb < rv,
+			    "Costs ran " & [Currency Label] & " " & ( VAR _x = rv - eb RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " over budget (operating expenses " & ( VAR _x = -ox RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & ", cost of sales " & ( VAR _x = -cs RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & "), absorbing " & FORMAT ( DIVIDE ( rv - eb, rv ), "0%" ) & " of the revenue beat.",
+			    IF ( rv > 0, "Costs are within budget: the revenue beat reaches EBITDA in full.", "Revenue is at or below budget." ) )
 		isHidden
 		displayFolder: 6 Narrative
 		lineageTag: 86f1de69-9258-5da9-b268-11277e5ae958
@@ -1149,7 +1126,7 @@ table _Measures
 		lineageTag: 4697f630-9b87-588d-968b-7a7f8e126848
 
 	/// Number of ledger files (actuals and budget) currently loaded.
-	measure 'DQ Files Loaded' = DISTINCTCOUNT ( GL[SourceFile] )
+	measure 'DQ Files Loaded' = CALCULATE ( DISTINCTCOUNT ( GL[SourceFile] ), GL[Layer] = "Entity" )
 		formatString: #,0
 		displayFolder: 9 Data Quality
 		lineageTag: 0cd9c979-2b05-573a-b323-70abd1c9fc59
@@ -1163,7 +1140,7 @@ table _Measures
 	/// Card text: variance of the selected metric to budget, amount and %.
 	measure 'Metric Var Text' =
 			// Money-text pattern: each ( VAR _x = ... ) block returns an amount as text: $ with one decimal in millions, whole thousands below 1M.
-			( VAR _x = [Metric Var vs Budget] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M;$0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K;$0\K" ), FORMAT ( _x, "+$#,0;-$#,0;$0" ) ) ) ) & " (" & IF ( ABS ( [Metric Var % vs Budget] ) > 9.99, "n.m.", FORMAT ( [Metric Var % vs Budget], "+0.0%;-0.0%" ) ) & ") vs budget"
+			( VAR _x = [Metric Var vs Budget] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "▲ $#,0.0\M;▼ $#,0.0\M;$0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "▲ $#,0\K;▼ $#,0\K;$0\K" ), FORMAT ( _x, "▲ $#,0;▼ $#,0;$0" ) ) ) ) & " (" & IF ( ABS ( [Metric Var % vs Budget] ) > 9.99, "n.m.", FORMAT ( [Metric Var % vs Budget], "0.0%;0.0%" ) ) & ") vs budget"
 		isHidden
 		displayFolder: 6 Narrative
 		lineageTag: 7bd59d81-9391-5383-a79a-913e594623f1
@@ -1171,19 +1148,19 @@ table _Measures
 	/// Card text: full-year outlook minus full-year budget.
 	measure 'Metric Gap Text' =
 			// Money-text pattern: each ( VAR _x = ... ) block returns an amount as text: $ with one decimal in millions, whole thousands below 1M.
-			( VAR _x = [Metric Outlook Gap] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M;$0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K;$0\K" ), FORMAT ( _x, "+$#,0;-$#,0;$0" ) ) ) ) & " vs full-year budget"
+			( VAR _x = [Metric Outlook Gap] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "▲ $#,0.0\M;▼ $#,0.0\M;$0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "▲ $#,0\K;▼ $#,0\K;$0\K" ), FORMAT ( _x, "▲ $#,0;▼ $#,0;$0" ) ) ) ) & " vs full-year budget"
 		isHidden
 		displayFolder: 6 Narrative
 		lineageTag: cb3e042a-dbb5-5b09-884a-caaa22ae26ce
 
 	/// Card text: growth of the selected metric versus last year.
-	measure 'Metric Growth Text' = IF ( ABS ( [Metric Growth %] ) > 9.99, "n.m.", FORMAT ( [Metric Growth %], "+0.0%;-0.0%" ) ) & " vs prior year"
+	measure 'Metric Growth Text' = IF ( ABS ( [Metric Growth %] ) > 9.99, "n.m.", FORMAT ( [Metric Growth %], "▲ 0.0%;▼ 0.0%;0.0%" ) ) & " vs prior year"
 		isHidden
 		displayFolder: 6 Narrative
 		lineageTag: 5aa86697-c963-5237-942c-5fa81737b3af
 
 	/// Title of the revenue growth bridge: total and organic growth.
-	measure 'Title Revenue Bridge' = "Revenue growth vs prior year: " & IF ( ABS ( [Revenue Growth %] ) > 9.99, "n.m.", FORMAT ( [Revenue Growth %], "+0.0%;-0.0%" ) ) & ", of which organic " & IF ( ABS ( [Organic Growth %] ) > 9.99, "n.m.", FORMAT ( [Organic Growth %], "+0.0%;-0.0%" ) )
+	measure 'Title Revenue Bridge' = "Revenue " & IF ( ABS ( [Revenue Growth %] ) > 9.99, "n.m.", FORMAT ( [Revenue Growth %], "+0.0%;-0.0%" ) ) & " vs prior year; organic " & IF ( ABS ( [Organic Growth %] ) > 9.99, "n.m.", FORMAT ( [Organic Growth %], "+0.0%;-0.0%" ) )
 		isHidden
 		displayFolder: 6 Narrative
 		lineageTag: f86a93e8-49ed-5fac-9859-530eb2001665
@@ -1282,20 +1259,20 @@ table _Measures
 		displayFolder: 10 Theme
 		lineageTag: b4aaabce-06ad-5199-861e-d19ddb086f02
 
-	/// Theme colour "Good": #2E7D32 light / #5CC98A dark.
-	measure 'Col Good' = IF ( [Is Dark], "#5CC98A", "#2E7D32" )
+	/// Theme colour "Good": #29702D light / #5CC98A dark.
+	measure 'Col Good' = IF ( [Is Dark], "#5CC98A", "#29702D" )
 		isHidden
 		displayFolder: 10 Theme
 		lineageTag: 50e84c9a-b02d-5212-b404-afbe388a06f9
 
-	/// Theme colour "Bad": #C0392B light / #F07167 dark.
-	measure 'Col Bad' = IF ( [Is Dark], "#F07167", "#C0392B" )
+	/// Theme colour "Bad": #B43628 light / #F2827A dark.
+	measure 'Col Bad' = IF ( [Is Dark], "#F2827A", "#B43628" )
 		isHidden
 		displayFolder: 10 Theme
 		lineageTag: c446b424-1b6a-5335-bd10-08441b435625
 
-	/// Theme colour "Warn": #B26A00 light / #F2B35E dark.
-	measure 'Col Warn' = IF ( [Is Dark], "#F2B35E", "#B26A00" )
+	/// Theme colour "Warn": #905600 light / #F2B35E dark.
+	measure 'Col Warn' = IF ( [Is Dark], "#F2B35E", "#905600" )
 		isHidden
 		displayFolder: 10 Theme
 		lineageTag: e761ddf2-ceb5-5906-b156-1ef80eb0ab89
@@ -1323,12 +1300,6 @@ table _Measures
 		isHidden
 		displayFolder: 10 Theme
 		lineageTag: 213cfa0a-5340-5ab4-8575-6aacbda341e0
-
-	/// Theme colour "Track": #E5E9F0 light / #22314A dark.
-	measure 'Col Track' = IF ( [Is Dark], "#22314A", "#E5E9F0" )
-		isHidden
-		displayFolder: 10 Theme
-		lineageTag: d2400728-e865-5ef9-ad07-6e7b6ebaa1ea
 
 	/// Theme colour "Sidebar Text": #E8EDF4 light / #E8EDF4 dark.
 	measure 'Col Sidebar Text' = IF ( [Is Dark], "#E8EDF4", "#E8EDF4" )
@@ -1468,6 +1439,15 @@ table _Measures
 
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
+	/// Revenue variance % to budget for entities whose budget is credible (actual within 2x budget): the like-for-like budget performance.
+	measure 'Revenue Var % Credible' =
+			// Per-entity pattern: the same rule as Revenue Var Credible, applied to the budget so numerator and denominator cover the same entities.
+			DIVIDE ( [Revenue Var Credible], ABS ( SUMX ( VALUES ( Entity[EntityKey] ), IF ( NOT ISBLANK ( [Revenue Budget] ) && DIVIDE ( [Revenue], [Revenue Budget] ) <= 2, [Revenue Budget] ) ) ) )
+		displayFolder: 3 KPIs\Perimeter
+		lineageTag: 18297827-f8e8-5718-9eee-8cbe95d3d213
+
+		formatStringDefinition = IF ( ABS ( SELECTEDMEASURE () ) > 9.99, """n.m.""", "0.0%;-0.0%;-" )
+
 	/// Rank of the absolute budget variance across every entity x P&L detail line in the current selection.
 	measure 'Exception Rank' =
 			IF ( HASONEVALUE ( Entity[EntityName] ) && HASONEVALUE ( 'Report Line'[LineKey] ) && SELECTEDVALUE ( 'Report Line'[LineType] ) = "Detail",
@@ -1486,7 +1466,7 @@ table _Measures
 		lineageTag: abb91187-07ad-5689-8f9e-e7174b526d19
 
 	/// Budget variance % for the top-5 exception rows.
-	measure 'Exception Var %' = IF ( [Exception Rank] <= 5, [Line Var % vs Budget] )
+	measure 'Exception Var %' = IF ( [Exception Rank] <= 5, VAR v = [Line Var % vs Budget] RETURN IF ( ISBLANK ( v ) && NOT ISBLANK ( [Line Actual] ), 10, v ) ) -- no budget reads n.m., like a tiny one (the format string shows n.m. above 999%)
 		displayFolder: 7 Exceptions
 		lineageTag: e9a77f74-3e3f-57ee-ac6c-f5fa40e092f2
 
@@ -1659,12 +1639,7 @@ table _Measures
 	/// Insight subtitle: one sentence computed from the data behind the visual; rewrites itself with every filter.
 	measure 'Sub Revenue Mix' =
 			// Date pattern: the date slicers are removed and replaced by an explicit month window built from [Selected Month], so every visual agrees on the period.
-			VAR core = [Core Region] VAR fy = ( YEAR ( [Selected Month] ) + IF ( MONTH ( [Selected Month] ) >= 4, 1, 0 ) )
-			VAR cur = CALCULATE ( [Revenue Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy, 'Date'[IsClosed] = TRUE () )
-			VAR curCore = CALCULATE ( [Revenue Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy, 'Date'[IsClosed] = TRUE (), KEEPFILTERS ( Entity[Region] = core ) )
-			VAR py = CALCULATE ( [Revenue Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy - 1 )
-			VAR pyCore = CALCULATE ( [Revenue Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy - 1, KEEPFILTERS ( Entity[Region] = core ) )
-			RETURN "Regions outside " & core & " are " & FORMAT ( DIVIDE ( cur - curCore, cur ), "0%" ) & " of FY" & fy & " revenue to date (FY" & ( fy - 1 ) & ": " & FORMAT ( DIVIDE ( py - pyCore, py ), "0%" ) & ")."
+			VAR core = [Core Region] VAR fy = ( YEAR ( [Selected Month] ) + IF ( MONTH ( [Selected Month] ) >= 4, 1, 0 ) ) VAR cur = CALCULATE ( [Revenue Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy, 'Date'[IsClosed] = TRUE (), KEEPFILTERS ( Entity[Region] <> "Eliminations" ) ) VAR curCore = CALCULATE ( [Revenue Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy, 'Date'[IsClosed] = TRUE (), KEEPFILTERS ( Entity[Region] = core ) ) VAR py = CALCULATE ( [Revenue Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy - 1, KEEPFILTERS ( Entity[Region] <> "Eliminations" ) ) VAR pyCore = CALCULATE ( [Revenue Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy - 1, KEEPFILTERS ( Entity[Region] = core ) ) RETURN "Regions outside " & core & " are " & FORMAT ( DIVIDE ( cur - curCore, cur ), "0%" ) & " of FY" & fy & " revenue to date before intercompany eliminations (FY" & ( fy - 1 ) & ": " & FORMAT ( DIVIDE ( py - pyCore, py ), "0%" ) & ")."
 		isHidden
 		displayFolder: 6 Narrative\Subtitles
 		lineageTag: 0a617e96-2214-5c84-9a58-95428eff2f92
@@ -1952,14 +1927,8 @@ table _Measures
 		displayFolder: 10 Layout
 		lineageTag: 03c0a743-47bc-5417-b07a-6c793012e39d
 
-	/// Share of the fiscal year closed at the selected month.
-	measure 'Year Elapsed %' = DIVIDE ( [Fiscal Month Of Selection], 12 )
-		formatString: 0%
-		displayFolder: 1 Period (fiscal)
-		lineageTag: ad003aeb-4671-57a8-b0ec-5336cc8441fe
-
 	/// Numbered footer note 1 (same on every page).
-	measure 'Footer Note 1' = "1  Definitions: Notes page and docs/01-semantic-model.md. KPI cards: target = budget for the selected period; bar = share of target (line = 100%)." & IF ( [Data Masked], "  ·  " & [Mask Notice], "" )
+	measure 'Footer Note 1' = "1  Definitions: Notes page and docs/01-semantic-model.md. KPI cards: target = budget for the selected period; % of target = actual / target." & IF ( [Data Masked], "  ·  " & [Mask Notice], "" )
 		isHidden
 		displayFolder: 10 Layout
 		lineageTag: f013e149-4b6a-520c-8144-3610d8e2304c
@@ -1969,6 +1938,55 @@ table _Measures
 		isHidden
 		displayFolder: 10 Layout
 		lineageTag: 1d572535-ae21-5df0-bbe7-982e97f52dd2
+
+	/// Number of open data-quality checks in the current selection: balance sheet out of balance, equity roll-forward not closed, rows without an FX rate, accounts missing from the chart, intercompany receivables and payables that disagree. Same tests as the Data Quality page tiles.
+	measure 'DQ Open Checks' = INT ( ABS ( [DQ Balance Sheet Difference] ) >= 0.5 ) + INT ( ROUND ( [Equity Roll-forward Gap], -3 ) <> 0 ) + INT ( [DQ Rows Missing FX Rate] > 0 ) + INT ( [DQ Accounts Missing From Chart] > 0 ) + INT ( ROUND ( [Intercompany Difference], 0 ) <> 0 )
+		formatString: 0
+		isHidden
+		displayFolder: 10 Layout
+		lineageTag: 5264de69-c6bf-5e2d-8057-19aea6922dfc
+
+	/// Header status pill on the executive pages: how many data checks are open, pointing to the Data Quality page that explains them.
+	measure 'DQ Status Text' = VAR n = [DQ Open Checks] RETURN IF ( n = 0, "✓ All data checks pass", "⚠ " & n & IF ( n = 1, " data check open", " data checks open" ) & " in the source data · explained on Data Quality ›" )
+		isHidden
+		displayFolder: 10 Layout
+		lineageTag: d28b174b-d3bc-55cd-ab39-5f190d528c9c
+
+	/// Header note: the selection warning when the chosen months are not closed, otherwise the data-checks status. The leading "" & keeps the result typed as text: a button's text property rejected the untyped result in Desktop.
+	measure 'Header Note' = VAR s = [Selection Note] RETURN "" & IF ( s <> "", s, [DQ Status Text] )
+		isHidden
+		displayFolder: 10 Layout
+		lineageTag: 53af4cee-6727-5f86-9875-80f8951a28f7
+
+	/// Colour of the header note: warning when a selection note or an open data check is shown, green when every check passes.
+	measure 'Col Header Note' = IF ( [Selection Note] <> "" || [DQ Open Checks] > 0, [Col Warn], [Col Good] )
+		isHidden
+		displayFolder: 10 Layout
+		lineageTag: 5ebb3f79-9f1e-5395-8fd3-439d9ee89bbe
+
+	/// Value-axis end for the revenue bridge: highest running total plus 18% of the range, so the labels above the bars have room.
+	measure 'Axis Max Revenue Bridge' = VAR a = [Revenue Like-for-Like] - [Revenue PY] VAR b = [Revenue New Entities] VAR hi = MAX ( 0, MAX ( a, a + b ) ) VAR lo = MIN ( 0, MIN ( a, a + b ) ) RETURN hi + 0.18 * ( hi - lo )
+		isHidden
+		displayFolder: 10 Layout
+		lineageTag: e3b84817-49df-5b77-b050-3abd399832ae
+
+	/// Value-axis start for the revenue bridge: lowest running total minus 12% of the range, so labels below falling bars have room.
+	measure 'Axis Min Revenue Bridge' = VAR a = [Revenue Like-for-Like] - [Revenue PY] VAR b = [Revenue New Entities] VAR hi = MAX ( 0, MAX ( a, a + b ) ) VAR lo = MIN ( 0, MIN ( a, a + b ) ) RETURN lo - 0.12 * ( hi - lo )
+		isHidden
+		displayFolder: 10 Layout
+		lineageTag: 94d51d54-5755-563d-b5ce-c148bec47f16
+
+	/// Value-axis end for the EBITDA bridge: highest running total plus 18% of the range, so the labels above the bars have room.
+	measure 'Axis Max EBITDA Bridge' = VAR r = [Revenue Var vs Budget] VAR c = r + [Cost of Sales Var vs Budget] VAR t = c + [Operating Expenses Var vs Budget] VAR hi = MAX ( 0, MAX ( r, MAX ( c, t ) ) ) VAR lo = MIN ( 0, MIN ( r, MIN ( c, t ) ) ) RETURN hi + 0.18 * ( hi - lo )
+		isHidden
+		displayFolder: 10 Layout
+		lineageTag: d54474b3-4ba9-510c-9d55-5d1180ff64f2
+
+	/// Value-axis start for the EBITDA bridge: lowest running total minus 12% of the range, so labels below falling bars have room.
+	measure 'Axis Min EBITDA Bridge' = VAR r = [Revenue Var vs Budget] VAR c = r + [Cost of Sales Var vs Budget] VAR t = c + [Operating Expenses Var vs Budget] VAR hi = MAX ( 0, MAX ( r, MAX ( c, t ) ) ) VAR lo = MIN ( 0, MIN ( r, MIN ( c, t ) ) ) RETURN lo - 0.12 * ( hi - lo )
+		isHidden
+		displayFolder: 10 Layout
+		lineageTag: c51fe50a-6600-55ab-a359-12101d096444
 
 	/// Full-year net income outlook as a share of the full-year budget.
 	measure 'Net Income Outlook Progress' = DIVIDE ( [Net Income Outlook FY], [Net Income Budget FY] )
@@ -2012,7 +2030,7 @@ table _Measures
 		lineageTag: eaf2fba1-01c3-58ef-b9f7-da206e8d48dc
 
 	/// Card text: number of entities without a credible budget.
-	measure 'Sub Entities Short' = VAR t = FILTER ( ADDCOLUMNS ( VALUES ( Entity[EntityName] ), "@s", [Entity Budget Status] ), NOT ISBLANK ( [@s] ) ) RETURN COUNTROWS ( FILTER ( t, [@s] <> "Budgeted" ) ) + 0 & " without a credible budget"
+	measure 'Sub Entities Short' = VAR t = FILTER ( ADDCOLUMNS ( VALUES ( Entity[EntityName] ), "@s", [Entity Budget Status] ), NOT ISBLANK ( [@s] ) ) RETURN COUNTROWS ( FILTER ( t, [@s] IN { "Not budgeted", "Under-budgeted" } ) ) + 0 & " without a credible budget"
 		isHidden
 		displayFolder: 11 KPI Cards
 		lineageTag: 59675677-fe2c-514e-8cc1-a4295b8b0fdc
@@ -2023,193 +2041,10 @@ table _Measures
 		displayFolder: 11 KPI Cards
 		lineageTag: 29fe8f84-f7e8-514f-8da7-0ad7317e3659
 
-	/// SVG sparkline: fiscal months of the selected year (dot = latest month).
-	measure 'SVG Spark Revenue' =
-			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
-			// Date pattern: the date slicers are removed and replaced by an explicit month window built from [Selected Month], so every visual agrees on the period.
-			// SVG pattern: the measure returns an image as text (data category Image URL); # is written %23 so colours survive URL encoding.
-			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR sel = [Selected Month] VAR fy = ( YEAR ( [Selected Month] ) + IF ( MONTH ( [Selected Month] ) >= 4, 1, 0 ) )
-			VAR t = ADDCOLUMNS ( GENERATESERIES ( 1, 12, 1 ), "@d", DATE ( fy - 1, 3 + [Value], 1 ) )
-			VAR t2 = FILTER ( ADDCOLUMNS ( t, "@v", VAR d = [@d] RETURN CALCULATE ( CALCULATE ( [Actual], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 3 ), Account[AccountKey] ) ), REMOVEFILTERS ( 'Date' ), 'Date'[Month] = d ) ), [@d] <= sel && NOT ISBLANK ( [@v] ) )
-			VAR mn = MINX ( t2, [@v] ) VAR mx = MAXX ( t2, [@v] ) VAR rng = IF ( mx = mn, 1, mx - mn )
-			VAR pts = CONCATENATEX ( t2, FORMAT ( ( [Value] - 1 ) * 10 + 5, "0.0" ) & "," & FORMAT ( 35 - 30 * DIVIDE ( [@v] - mn, rng ), "0.0" ), " ", [Value], ASC )
-			VAR lst = TOPN ( 1, t2, [Value], DESC )
-			VAR lx = FORMAT ( ( MAXX ( lst, [Value] ) - 1 ) * 10 + 5, "0.0" ) VAR ly = FORMAT ( 35 - 30 * DIVIDE ( MAXX ( lst, [@v] ) - mn, rng ), "0.0" )
-			RETURN IF ( COUNTROWS ( t2 ) > 1, SUBSTITUTE ( "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 40' preserveAspectRatio='none'>"
-			    & "<polyline points='" & pts & "' fill='none' stroke='" & [Col Accent] & "' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' vector-effect='non-scaling-stroke'/>"
-			    & "<circle cx='" & lx & "' cy='" & ly & "' r='2.5' fill='" & [Col Accent] & "'/></svg>", "#", "%23" ) )
-		dataCategory: ImageUrl
-		isHidden
-		displayFolder: 11 KPI Cards
-		lineageTag: 8a12c6bd-4056-552a-a05c-9c6bf3488270
-
-	/// SVG sparkline: fiscal months of the selected year (dot = latest month).
-	measure 'SVG Spark Gross Margin' =
-			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
-			// Date pattern: the date slicers are removed and replaced by an explicit month window built from [Selected Month], so every visual agrees on the period.
-			// SVG pattern: the measure returns an image as text (data category Image URL); # is written %23 so colours survive URL encoding.
-			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR sel = [Selected Month] VAR fy = ( YEAR ( [Selected Month] ) + IF ( MONTH ( [Selected Month] ) >= 4, 1, 0 ) )
-			VAR t = ADDCOLUMNS ( GENERATESERIES ( 1, 12, 1 ), "@d", DATE ( fy - 1, 3 + [Value], 1 ) )
-			VAR t2 = FILTER ( ADDCOLUMNS ( t, "@v", VAR d = [@d] RETURN CALCULATE ( DIVIDE ( CALCULATE ( [Actual], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 5 ), Account[AccountKey] ) ), CALCULATE ( [Actual], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 3 ), Account[AccountKey] ) ) ), REMOVEFILTERS ( 'Date' ), 'Date'[Month] = d ) ), [@d] <= sel && NOT ISBLANK ( [@v] ) )
-			VAR mn = MINX ( t2, [@v] ) VAR mx = MAXX ( t2, [@v] ) VAR rng = IF ( mx = mn, 1, mx - mn )
-			VAR pts = CONCATENATEX ( t2, FORMAT ( ( [Value] - 1 ) * 10 + 5, "0.0" ) & "," & FORMAT ( 35 - 30 * DIVIDE ( [@v] - mn, rng ), "0.0" ), " ", [Value], ASC )
-			VAR lst = TOPN ( 1, t2, [Value], DESC )
-			VAR lx = FORMAT ( ( MAXX ( lst, [Value] ) - 1 ) * 10 + 5, "0.0" ) VAR ly = FORMAT ( 35 - 30 * DIVIDE ( MAXX ( lst, [@v] ) - mn, rng ), "0.0" )
-			RETURN IF ( COUNTROWS ( t2 ) > 1, SUBSTITUTE ( "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 40' preserveAspectRatio='none'>"
-			    & "<polyline points='" & pts & "' fill='none' stroke='" & [Col Accent] & "' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' vector-effect='non-scaling-stroke'/>"
-			    & "<circle cx='" & lx & "' cy='" & ly & "' r='2.5' fill='" & [Col Accent] & "'/></svg>", "#", "%23" ) )
-		dataCategory: ImageUrl
-		isHidden
-		displayFolder: 11 KPI Cards
-		lineageTag: c6eed4fe-440a-58e0-a489-5fd0d0461473
-
-	/// SVG sparkline: fiscal months of the selected year (dot = latest month).
-	measure 'SVG Spark EBITDA' =
-			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
-			// Date pattern: the date slicers are removed and replaced by an explicit month window built from [Selected Month], so every visual agrees on the period.
-			// SVG pattern: the measure returns an image as text (data category Image URL); # is written %23 so colours survive URL encoding.
-			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR sel = [Selected Month] VAR fy = ( YEAR ( [Selected Month] ) + IF ( MONTH ( [Selected Month] ) >= 4, 1, 0 ) )
-			VAR t = ADDCOLUMNS ( GENERATESERIES ( 1, 12, 1 ), "@d", DATE ( fy - 1, 3 + [Value], 1 ) )
-			VAR t2 = FILTER ( ADDCOLUMNS ( t, "@v", VAR d = [@d] RETURN CALCULATE ( CALCULATE ( [Actual], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 13 ), Account[AccountKey] ) ), REMOVEFILTERS ( 'Date' ), 'Date'[Month] = d ) ), [@d] <= sel && NOT ISBLANK ( [@v] ) )
-			VAR mn = MINX ( t2, [@v] ) VAR mx = MAXX ( t2, [@v] ) VAR rng = IF ( mx = mn, 1, mx - mn )
-			VAR pts = CONCATENATEX ( t2, FORMAT ( ( [Value] - 1 ) * 10 + 5, "0.0" ) & "," & FORMAT ( 35 - 30 * DIVIDE ( [@v] - mn, rng ), "0.0" ), " ", [Value], ASC )
-			VAR lst = TOPN ( 1, t2, [Value], DESC )
-			VAR lx = FORMAT ( ( MAXX ( lst, [Value] ) - 1 ) * 10 + 5, "0.0" ) VAR ly = FORMAT ( 35 - 30 * DIVIDE ( MAXX ( lst, [@v] ) - mn, rng ), "0.0" )
-			RETURN IF ( COUNTROWS ( t2 ) > 1, SUBSTITUTE ( "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 40' preserveAspectRatio='none'>"
-			    & "<polyline points='" & pts & "' fill='none' stroke='" & [Col Accent] & "' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' vector-effect='non-scaling-stroke'/>"
-			    & "<circle cx='" & lx & "' cy='" & ly & "' r='2.5' fill='" & [Col Accent] & "'/></svg>", "#", "%23" ) )
-		dataCategory: ImageUrl
-		isHidden
-		displayFolder: 11 KPI Cards
-		lineageTag: c200f0f3-ba23-5e60-b0ca-d067807c0d9c
-
-	/// SVG sparkline: fiscal months of the selected year (dot = latest month).
-	measure 'SVG Spark Net Income' =
-			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
-			// Date pattern: the date slicers are removed and replaced by an explicit month window built from [Selected Month], so every visual agrees on the period.
-			// SVG pattern: the measure returns an image as text (data category Image URL); # is written %23 so colours survive URL encoding.
-			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR sel = [Selected Month] VAR fy = ( YEAR ( [Selected Month] ) + IF ( MONTH ( [Selected Month] ) >= 4, 1, 0 ) )
-			VAR t = ADDCOLUMNS ( GENERATESERIES ( 1, 12, 1 ), "@d", DATE ( fy - 1, 3 + [Value], 1 ) )
-			VAR t2 = FILTER ( ADDCOLUMNS ( t, "@v", VAR d = [@d] RETURN CALCULATE ( CALCULATE ( [Actual], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 20 ), Account[AccountKey] ) ), REMOVEFILTERS ( 'Date' ), 'Date'[Month] = d ) ), [@d] <= sel && NOT ISBLANK ( [@v] ) )
-			VAR mn = MINX ( t2, [@v] ) VAR mx = MAXX ( t2, [@v] ) VAR rng = IF ( mx = mn, 1, mx - mn )
-			VAR pts = CONCATENATEX ( t2, FORMAT ( ( [Value] - 1 ) * 10 + 5, "0.0" ) & "," & FORMAT ( 35 - 30 * DIVIDE ( [@v] - mn, rng ), "0.0" ), " ", [Value], ASC )
-			VAR lst = TOPN ( 1, t2, [Value], DESC )
-			VAR lx = FORMAT ( ( MAXX ( lst, [Value] ) - 1 ) * 10 + 5, "0.0" ) VAR ly = FORMAT ( 35 - 30 * DIVIDE ( MAXX ( lst, [@v] ) - mn, rng ), "0.0" )
-			RETURN IF ( COUNTROWS ( t2 ) > 1, SUBSTITUTE ( "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 40' preserveAspectRatio='none'>"
-			    & "<polyline points='" & pts & "' fill='none' stroke='" & [Col Accent] & "' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' vector-effect='non-scaling-stroke'/>"
-			    & "<circle cx='" & lx & "' cy='" & ly & "' r='2.5' fill='" & [Col Accent] & "'/></svg>", "#", "%23" ) )
-		dataCategory: ImageUrl
-		isHidden
-		displayFolder: 11 KPI Cards
-		lineageTag: 9897ddc0-36b5-58f4-8797-c3c981054966
-
-	/// SVG sparkline: fiscal months of the selected year (dot = latest month).
-	measure 'SVG Spark Cash' =
-			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
-			// Date pattern: the date slicers are removed and replaced by an explicit month window built from [Selected Month], so every visual agrees on the period.
-			// SVG pattern: the measure returns an image as text (data category Image URL); # is written %23 so colours survive URL encoding.
-			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR sel = [Selected Month] VAR fy = ( YEAR ( [Selected Month] ) + IF ( MONTH ( [Selected Month] ) >= 4, 1, 0 ) )
-			VAR t = ADDCOLUMNS ( GENERATESERIES ( 1, 12, 1 ), "@d", DATE ( fy - 1, 3 + [Value], 1 ) )
-			VAR t2 = FILTER ( ADDCOLUMNS ( t, "@v", VAR d = [@d] RETURN CALCULATE ( CALCULATE ( [Actual], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 101 ), Account[AccountKey] ) ), REMOVEFILTERS ( 'Date' ), 'Date'[Month] = d ) ), [@d] <= sel && NOT ISBLANK ( [@v] ) )
-			VAR mn = MINX ( t2, [@v] ) VAR mx = MAXX ( t2, [@v] ) VAR rng = IF ( mx = mn, 1, mx - mn )
-			VAR pts = CONCATENATEX ( t2, FORMAT ( ( [Value] - 1 ) * 10 + 5, "0.0" ) & "," & FORMAT ( 35 - 30 * DIVIDE ( [@v] - mn, rng ), "0.0" ), " ", [Value], ASC )
-			VAR lst = TOPN ( 1, t2, [Value], DESC )
-			VAR lx = FORMAT ( ( MAXX ( lst, [Value] ) - 1 ) * 10 + 5, "0.0" ) VAR ly = FORMAT ( 35 - 30 * DIVIDE ( MAXX ( lst, [@v] ) - mn, rng ), "0.0" )
-			RETURN IF ( COUNTROWS ( t2 ) > 1, SUBSTITUTE ( "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 40' preserveAspectRatio='none'>"
-			    & "<polyline points='" & pts & "' fill='none' stroke='" & [Col Accent] & "' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' vector-effect='non-scaling-stroke'/>"
-			    & "<circle cx='" & lx & "' cy='" & ly & "' r='2.5' fill='" & [Col Accent] & "'/></svg>", "#", "%23" ) )
-		dataCategory: ImageUrl
-		isHidden
-		displayFolder: 11 KPI Cards
-		lineageTag: 4f757e14-e98a-5387-99f4-c7ec8ae7f517
-
-	/// SVG sparkline: fiscal months of the selected year (dot = latest month).
-	measure 'SVG Spark Metric' =
-			// Date pattern: the date slicers are removed and replaced by an explicit month window built from [Selected Month], so every visual agrees on the period.
-			// SVG pattern: the measure returns an image as text (data category Image URL); # is written %23 so colours survive URL encoding.
-			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR sel = [Selected Month] VAR fy = ( YEAR ( [Selected Month] ) + IF ( MONTH ( [Selected Month] ) >= 4, 1, 0 ) )
-			VAR t = ADDCOLUMNS ( GENERATESERIES ( 1, 12, 1 ), "@d", DATE ( fy - 1, 3 + [Value], 1 ) )
-			VAR t2 = FILTER ( ADDCOLUMNS ( t, "@v", VAR d = [@d] RETURN CALCULATE ( [Metric Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = d ) ), [@d] <= sel && NOT ISBLANK ( [@v] ) )
-			VAR mn = MINX ( t2, [@v] ) VAR mx = MAXX ( t2, [@v] ) VAR rng = IF ( mx = mn, 1, mx - mn )
-			VAR pts = CONCATENATEX ( t2, FORMAT ( ( [Value] - 1 ) * 10 + 5, "0.0" ) & "," & FORMAT ( 35 - 30 * DIVIDE ( [@v] - mn, rng ), "0.0" ), " ", [Value], ASC )
-			VAR lst = TOPN ( 1, t2, [Value], DESC )
-			VAR lx = FORMAT ( ( MAXX ( lst, [Value] ) - 1 ) * 10 + 5, "0.0" ) VAR ly = FORMAT ( 35 - 30 * DIVIDE ( MAXX ( lst, [@v] ) - mn, rng ), "0.0" )
-			RETURN IF ( COUNTROWS ( t2 ) > 1, SUBSTITUTE ( "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 40' preserveAspectRatio='none'>"
-			    & "<polyline points='" & pts & "' fill='none' stroke='" & [Col Accent] & "' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' vector-effect='non-scaling-stroke'/>"
-			    & "<circle cx='" & lx & "' cy='" & ly & "' r='2.5' fill='" & [Col Accent] & "'/></svg>", "#", "%23" ) )
-		dataCategory: ImageUrl
-		isHidden
-		displayFolder: 11 KPI Cards
-		lineageTag: 45b7fd9d-76e9-575f-8bbf-23c8b9c9fc98
-
-	/// SVG sparkline: fiscal months of the selected year (dot = latest month).
-	measure 'SVG Spark Metric PY' =
-			// Date pattern: the date slicers are removed and replaced by an explicit month window built from [Selected Month], so every visual agrees on the period.
-			// SVG pattern: the measure returns an image as text (data category Image URL); # is written %23 so colours survive URL encoding.
-			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR sel = [Selected Month] VAR fy = ( YEAR ( [Selected Month] ) + IF ( MONTH ( [Selected Month] ) >= 4, 1, 0 ) )
-			VAR t = ADDCOLUMNS ( GENERATESERIES ( 1, 12, 1 ), "@d", DATE ( fy - 1, 3 + [Value], 1 ) )
-			VAR t2 = FILTER ( ADDCOLUMNS ( t, "@v", VAR d = [@d] RETURN CALCULATE ( [Metric Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = EDATE ( d, -12 ) ) ), TRUE () && NOT ISBLANK ( [@v] ) )
-			VAR mn = MINX ( t2, [@v] ) VAR mx = MAXX ( t2, [@v] ) VAR rng = IF ( mx = mn, 1, mx - mn )
-			VAR pts = CONCATENATEX ( t2, FORMAT ( ( [Value] - 1 ) * 10 + 5, "0.0" ) & "," & FORMAT ( 35 - 30 * DIVIDE ( [@v] - mn, rng ), "0.0" ), " ", [Value], ASC )
-			VAR lst = TOPN ( 1, t2, [Value], DESC )
-			VAR lx = FORMAT ( ( MAXX ( lst, [Value] ) - 1 ) * 10 + 5, "0.0" ) VAR ly = FORMAT ( 35 - 30 * DIVIDE ( MAXX ( lst, [@v] ) - mn, rng ), "0.0" )
-			RETURN IF ( COUNTROWS ( t2 ) > 1, SUBSTITUTE ( "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 40' preserveAspectRatio='none'>"
-			    & "<polyline points='" & pts & "' fill='none' stroke='" & [Col Accent] & "' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' vector-effect='non-scaling-stroke'/>"
-			    & "<circle cx='" & lx & "' cy='" & ly & "' r='2.5' fill='" & [Col Accent] & "'/></svg>", "#", "%23" ) )
-		dataCategory: ImageUrl
-		isHidden
-		displayFolder: 11 KPI Cards
-		lineageTag: f09aa58e-4f90-552b-924d-fff3f6dcb321
-
-	/// SVG pacing bar: progress to the full-year budget; the thin tick marks how much of the year has elapsed. Above 100% the scale extends (to 300% at most), a dark line marks the budget and the excess is drawn green.
-	measure 'SVG Bar Net Income Outlook' =
-			// SVG pattern: the measure returns an image as text (data category Image URL); # is written %23 so colours survive URL encoding.
-			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR p = [Net Income Outlook Progress] VAR e = [Year Elapsed %]
-			VAR s = MAX ( 1, MIN ( p, 3 ) )                       -- scale: 100% of the bar = s x budget
-			VAR w = DIVIDE ( MIN ( MAX ( p, 0 ), 3 ), s ) * 300             -- filled width
-			VAR b = 300 / s                                       -- where 100% of budget sits
-			RETURN IF ( NOT ISBLANK ( p ), SUBSTITUTE ( "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 12' preserveAspectRatio='none'>"
-			    & "<rect x='0' y='3' width='300' height='6' rx='3' fill='" & [Col Track] & "'/>"
-			    & "<rect x='0' y='3' width='" & FORMAT ( MIN ( w, b ), "0" ) & "' height='6' rx='3' fill='" & [Col Accent] & "'/>"
-			    & IF ( w > b, "<rect x='" & FORMAT ( b, "0" ) & "' y='3' width='" & FORMAT ( w - b, "0" ) & "' height='6' rx='3' fill='" & [Col Good] & "'/>"
-			        & "<rect x='" & FORMAT ( b - 1, "0" ) & "' y='0' width='2' height='12' fill='" & [Col Title] & "'/>", "" )
-			    & "<rect x='" & FORMAT ( MIN ( e, 1 ) * b - 1, "0" ) & "' y='0' width='2' height='12' fill='" & [Col Muted] & "'/></svg>", "#", "%23" ) )
-		dataCategory: ImageUrl
-		isHidden
-		displayFolder: 11 KPI Cards
-		lineageTag: 2df588f2-1344-5ac1-a85e-3d77793b26b4
-
-	/// SVG pacing bar: progress to the full-year budget; the thin tick marks how much of the year has elapsed. Above 100% the scale extends (to 300% at most), a dark line marks the budget and the excess is drawn green.
-	measure 'SVG Bar Metric Outlook' =
-			// SVG pattern: the measure returns an image as text (data category Image URL); # is written %23 so colours survive URL encoding.
-			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR p = [Metric Outlook Progress] VAR e = [Year Elapsed %]
-			VAR s = MAX ( 1, MIN ( p, 3 ) )                       -- scale: 100% of the bar = s x budget
-			VAR w = DIVIDE ( MIN ( MAX ( p, 0 ), 3 ), s ) * 300             -- filled width
-			VAR b = 300 / s                                       -- where 100% of budget sits
-			RETURN IF ( NOT ISBLANK ( p ), SUBSTITUTE ( "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 12' preserveAspectRatio='none'>"
-			    & "<rect x='0' y='3' width='300' height='6' rx='3' fill='" & [Col Track] & "'/>"
-			    & "<rect x='0' y='3' width='" & FORMAT ( MIN ( w, b ), "0" ) & "' height='6' rx='3' fill='" & [Col Accent] & "'/>"
-			    & IF ( w > b, "<rect x='" & FORMAT ( b, "0" ) & "' y='3' width='" & FORMAT ( w - b, "0" ) & "' height='6' rx='3' fill='" & [Col Good] & "'/>"
-			        & "<rect x='" & FORMAT ( b - 1, "0" ) & "' y='0' width='2' height='12' fill='" & [Col Title] & "'/>", "" )
-			    & "<rect x='" & FORMAT ( MIN ( e, 1 ) * b - 1, "0" ) & "' y='0' width='2' height='12' fill='" & [Col Muted] & "'/></svg>", "#", "%23" ) )
-		dataCategory: ImageUrl
-		isHidden
-		displayFolder: 11 KPI Cards
-		lineageTag: 8c512b31-4285-5c00-a4bc-669aba2462bb
-
 	/// Green when the selected metric is at or above the same period last year.
 	measure 'Metric Growth Color' =
 			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR g = IF ( NOT ISBLANK ( [Metric Growth %] ), [Metric Actual] >= [Metric PY] ) RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+			VAR ok = NOT ISBLANK ( [Metric Growth %] ) VAR g = [Metric Actual] >= [Metric PY] RETURN IF ( NOT ok, [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 		isHidden
 		displayFolder: 8 Formatting
 		lineageTag: 5eadc1a3-b200-5e21-85b4-5d2282d20d61
@@ -2217,7 +2052,7 @@ table _Measures
 	/// Green when revenue grew versus the same period last year.
 	measure 'Revenue Growth Color' =
 			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR g = IF ( NOT ISBLANK ( [Revenue Growth %] ), [Revenue Growth %] >= 0 ) RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+			VAR ok = NOT ISBLANK ( [Revenue Growth %] ) VAR g = [Revenue Growth %] >= 0 RETURN IF ( NOT ok, [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 		isHidden
 		displayFolder: 8 Formatting
 		lineageTag: fcb3ff20-7ade-5e07-a9a8-489b98a0a26a
@@ -2231,7 +2066,7 @@ table _Measures
 	/// Green when EBITDA margin is at or above the budget margin.
 	measure 'EBITDA Margin Var Color' =
 			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR g = IF ( NOT ISBLANK ( [EBITDA Margin pts vs Budget] ), [EBITDA Margin pts vs Budget] >= 0 ) RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+			VAR ok = NOT ISBLANK ( [EBITDA Margin pts vs Budget] ) VAR g = [EBITDA Margin pts vs Budget] >= 0 RETURN IF ( NOT ok, [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 		isHidden
 		displayFolder: 8 Formatting
 		lineageTag: fd4aaa09-03f1-521f-b33b-819dea2fbe6b
@@ -2251,7 +2086,7 @@ table _Measures
 	/// Green when operating expenses take a smaller share of revenue than budgeted.
 	measure 'OpEx Ratio Var Color' =
 			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR g = IF ( NOT ISBLANK ( [OpEx % of Revenue Budget] ), [OpEx % of Revenue] <= [OpEx % of Revenue Budget] ) RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+			VAR ok = NOT ISBLANK ( [OpEx % of Revenue Budget] ) VAR g = [OpEx % of Revenue] <= [OpEx % of Revenue Budget] RETURN IF ( NOT ok, [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 		isHidden
 		displayFolder: 8 Formatting
 		lineageTag: b5b67f8f-30c2-55fc-930b-489539bd94a5
@@ -2265,7 +2100,7 @@ table _Measures
 	/// Green when salary cost per head is at or below last year.
 	measure 'Salary per Head Color' =
 			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR g = IF ( NOT ISBLANK ( [Salary Cost per Head PY] ), [Salary Cost per Head] <= [Salary Cost per Head PY] ) RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+			VAR ok = NOT ISBLANK ( [Salary Cost per Head PY] ) VAR g = [Salary Cost per Head] <= [Salary Cost per Head PY] RETURN IF ( NOT ok, [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 		isHidden
 		displayFolder: 8 Formatting
 		lineageTag: f00f5321-472a-5a43-88dd-22636d291770
@@ -2353,7 +2188,7 @@ table _Measures
 	/// Green when DIO (days) moved in the favourable direction since the year end.
 	measure 'DIO Change Color' =
 			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR g = IF ( NOT ISBLANK ( [DIO (year end)] ), [DIO (days)] <= [DIO (year end)] ) RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+			VAR ok = NOT ISBLANK ( [DIO (year end)] ) VAR g = [DIO (days)] <= [DIO (year end)] RETURN IF ( NOT ok, [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 		isHidden
 		displayFolder: 8 Formatting
 		lineageTag: 6da57194-9cf0-51e3-8e35-01e24fb9f2bc
@@ -2373,7 +2208,7 @@ table _Measures
 	/// Green when Cash Conversion Cycle (days) moved in the favourable direction since the year end.
 	measure 'CCC Change Color' =
 			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR g = IF ( NOT ISBLANK ( [Cash Conversion Cycle (year end)] ), [Cash Conversion Cycle (days)] <= [Cash Conversion Cycle (year end)] ) RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+			VAR ok = NOT ISBLANK ( [Cash Conversion Cycle (year end)] ) VAR g = [Cash Conversion Cycle (days)] <= [Cash Conversion Cycle (year end)] RETURN IF ( NOT ok, [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 		isHidden
 		displayFolder: 8 Formatting
 		lineageTag: 1068ffdd-57ee-5d12-9423-a37d06714c95
@@ -2387,7 +2222,7 @@ table _Measures
 	/// Green when Current Ratio moved in the favourable direction since the year end.
 	measure 'Current Ratio Change Color' =
 			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR g = IF ( NOT ISBLANK ( [Current Ratio (year end)] ), [Current Ratio] >= [Current Ratio (year end)] ) RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+			VAR ok = NOT ISBLANK ( [Current Ratio (year end)] ) VAR g = [Current Ratio] >= [Current Ratio (year end)] RETURN IF ( NOT ok, [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 		isHidden
 		displayFolder: 8 Formatting
 		lineageTag: 531db48d-9317-5597-9434-115b25bcaa13
@@ -2401,7 +2236,7 @@ table _Measures
 	/// Green when Debt to Equity moved in the favourable direction since the year end.
 	measure 'Debt to Equity Change Color' =
 			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR g = IF ( NOT ISBLANK ( [Debt to Equity (year end)] ), [Debt to Equity] <= [Debt to Equity (year end)] ) RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+			VAR ok = NOT ISBLANK ( [Debt to Equity (year end)] ) VAR g = [Debt to Equity] <= [Debt to Equity (year end)] RETURN IF ( NOT ok, [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 		isHidden
 		displayFolder: 8 Formatting
 		lineageTag: 3077e09f-24f5-5af1-a02d-5d491f159b15
@@ -2415,7 +2250,7 @@ table _Measures
 	/// Green when [DQ Balance Sheet Difference] rounds to 0 (check passed).
 	measure 'Balance Check Color' =
 			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR g = ABS ( [DQ Balance Sheet Difference] ) < 0.5 RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+			VAR ok = NOT ISBLANK ( [DQ Balance Sheet Difference] ) VAR g = ABS ( [DQ Balance Sheet Difference] ) < 0.5 RETURN IF ( NOT ok, [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 		isHidden
 		displayFolder: 8 Formatting
 		lineageTag: 57655d02-c119-5325-8e5e-1f32cc56ddc8
@@ -2429,7 +2264,7 @@ table _Measures
 	/// Green when [DQ Rows Missing FX Rate] rounds to 0 (check passed).
 	measure 'FX Check Color' =
 			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR g = ABS ( [DQ Rows Missing FX Rate] ) < 0.5 RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+			VAR ok = NOT ISBLANK ( [DQ Rows Missing FX Rate] ) VAR g = ABS ( [DQ Rows Missing FX Rate] ) < 0.5 RETURN IF ( NOT ok, [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 		isHidden
 		displayFolder: 8 Formatting
 		lineageTag: e83a1408-d85f-58c0-bd03-bd5d0b5467e2
@@ -2443,7 +2278,7 @@ table _Measures
 	/// Green when [DQ Accounts Missing From Chart] rounds to 0 (check passed).
 	measure 'Chart Check Color' =
 			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR g = ABS ( [DQ Accounts Missing From Chart] ) < 0.5 RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+			VAR ok = NOT ISBLANK ( [DQ Accounts Missing From Chart] ) VAR g = ABS ( [DQ Accounts Missing From Chart] ) < 0.5 RETURN IF ( NOT ok, [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 		isHidden
 		displayFolder: 8 Formatting
 		lineageTag: b5a9368e-8ee3-5114-a3d0-056ef5b74ccf
@@ -2719,7 +2554,7 @@ table _Measures
 	measure 'IS CY % Rev' =
 			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
 			DIVIDE ( [IS CY], CALCULATE ( [Actual (Period)], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 3 ), Account[AccountKey] ) ) )
-		formatString: 0.00%
+		formatString: 0.0%;-0.0%;-
 		displayFolder: 13 Statement Explorer
 		lineageTag: ef165994-ecb9-5ccb-84a6-8392a552449b
 
@@ -2727,7 +2562,7 @@ table _Measures
 	measure 'IS PY % Rev' =
 			// Report-line pattern: the accounts mapped to a report line (Report Line Map) are applied to Account with TREATAS, so a line is data, not hard-coded DAX.
 			DIVIDE ( [IS PY], CALCULATE ( [Prior Year (Period)], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 3 ), Account[AccountKey] ) ) )
-		formatString: 0.00%
+		formatString: 0.0%;-0.0%;-
 		displayFolder: 13 Statement Explorer
 		lineageTag: 4bf3c87c-9288-56b0-8a00-5b990198dc59
 
@@ -2747,14 +2582,14 @@ table _Measures
 
 	/// Change in the share of revenue, in basis points (100 bps = 1 percentage point).
 	measure 'IS Chg Rev bps' = ( [IS CY % Rev] - [IS PY % Rev] ) * 10000
-		formatString: #,0.0
+		formatString: #,0
 		displayFolder: 13 Statement Explorer
 		lineageTag: d3c7776e-eb56-5976-ae78-ee70639de7d6
 
 	/// Green when the row is favourable to prior year (higher revenue or profit, lower cost).
 	measure 'IS Chg Color' =
 			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR g = IF ( NOT ISBLANK ( [IS CY] ) && NOT ISBLANK ( [IS PY] ), [IS CY] >= [IS PY] ) RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+			VAR ok = NOT ISBLANK ( [IS CY] ) && NOT ISBLANK ( [IS PY] ) VAR g = [IS CY] >= [IS PY] RETURN IF ( NOT ok, [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 		isHidden
 		displayFolder: 8 Formatting
 		lineageTag: 838540aa-4eb5-5010-9fb1-edacf9940a5a
@@ -2791,7 +2626,7 @@ table _Measures
 	/// Green when Revenue is favourable to last year.
 	measure 'IS Revenue PY Color' =
 			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR g = IF ( NOT ISBLANK ( [Revenue PY] ), [Revenue] >= [Revenue PY] ) RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+			VAR ok = NOT ISBLANK ( [Revenue PY] ) VAR g = [Revenue] >= [Revenue PY] RETURN IF ( NOT ok, [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 		isHidden
 		displayFolder: 8 Formatting
 		lineageTag: 6ce300ad-fd70-5d1d-b80f-a78d076cc39b
@@ -2813,7 +2648,7 @@ table _Measures
 	/// Green when COGS is favourable to last year.
 	measure 'IS Cost of Sales PY Color' =
 			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR g = IF ( NOT ISBLANK ( [Cost of Sales PY] ), [Cost of Sales] >= [Cost of Sales PY] ) RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+			VAR ok = NOT ISBLANK ( [Cost of Sales PY] ) VAR g = [Cost of Sales] >= [Cost of Sales PY] RETURN IF ( NOT ok, [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 		isHidden
 		displayFolder: 8 Formatting
 		lineageTag: c5f8cb64-3c84-58dc-b8f3-aa0574eb6400
@@ -2835,7 +2670,7 @@ table _Measures
 	/// Green when Gross Profit is favourable to last year.
 	measure 'IS Gross Profit PY Color' =
 			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR g = IF ( NOT ISBLANK ( [Gross Profit PY] ), [Gross Profit] >= [Gross Profit PY] ) RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+			VAR ok = NOT ISBLANK ( [Gross Profit PY] ) VAR g = [Gross Profit] >= [Gross Profit PY] RETURN IF ( NOT ok, [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 		isHidden
 		displayFolder: 8 Formatting
 		lineageTag: a0e45b89-bc35-5f01-9acf-dd483ae82e30
@@ -2857,7 +2692,7 @@ table _Measures
 	/// Green when EBITDA is favourable to last year.
 	measure 'IS EBITDA PY Color' =
 			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR g = IF ( NOT ISBLANK ( [EBITDA PY] ), [EBITDA] >= [EBITDA PY] ) RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+			VAR ok = NOT ISBLANK ( [EBITDA PY] ) VAR g = [EBITDA] >= [EBITDA PY] RETURN IF ( NOT ok, [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 		isHidden
 		displayFolder: 8 Formatting
 		lineageTag: 3fc96b9d-1b45-59e5-9541-cd2af124bbe5
@@ -2879,7 +2714,7 @@ table _Measures
 	/// Green when EBIT is favourable to last year.
 	measure 'IS EBIT PY Color' =
 			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR g = IF ( NOT ISBLANK ( [EBIT PY] ), [EBIT] >= [EBIT PY] ) RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+			VAR ok = NOT ISBLANK ( [EBIT PY] ) VAR g = [EBIT] >= [EBIT PY] RETURN IF ( NOT ok, [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 		isHidden
 		displayFolder: 8 Formatting
 		lineageTag: a27f3c27-b6a6-526a-9f16-f46f77ac4570
@@ -2901,7 +2736,7 @@ table _Measures
 	/// Green when Net Profit is favourable to last year.
 	measure 'IS Net Income PY Color' =
 			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR g = IF ( NOT ISBLANK ( [Net Income PY] ), [Net Income] >= [Net Income PY] ) RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+			VAR ok = NOT ISBLANK ( [Net Income PY] ) VAR g = [Net Income] >= [Net Income PY] RETURN IF ( NOT ok, [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 		isHidden
 		displayFolder: 8 Formatting
 		lineageTag: ff757f80-4e73-554b-ad3f-557a27ce11f5
@@ -3158,7 +2993,7 @@ table _Measures
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// Rolling forecast as a share of the target.
-	measure 'RF Attainment %' = DIVIDE ( [RF Total], [RF Target] )
+	measure 'RF Attainment %' = IF ( NOT ( SELECTEDVALUE ( Entity[Region] ) = "Eliminations" ), DIVIDE ( [RF Total], [RF Target] ) )
 		displayFolder: 14 Rolling Forecast
 		lineageTag: aefeb35f-a4ab-5a14-b466-2b8cc2a6fefd
 
@@ -3205,7 +3040,7 @@ table _Measures
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// On track when the rolling forecast is at or above target.
-	measure 'RF Status' = IF ( NOT ISBLANK ( [RF Total] ), IF ( NOT ISBLANK ( [RF Target] ), IF ( [RF Gap] >= 0, "✓ On track", "✗ Short" ), "No target" ) )
+	measure 'RF Status' = IF ( SELECTEDVALUE ( Entity[Region] ) = "Eliminations", "—", IF ( NOT ISBLANK ( [RF Total] ), IF ( NOT ISBLANK ( [RF Target] ), IF ( [RF Gap] >= 0, "✓ On track", "✗ Short" ), "No target" ) ) )
 		isHidden
 		displayFolder: 14 Rolling Forecast
 		lineageTag: ca470358-c4f2-549b-9ad8-c570fc98ab8b
@@ -3213,7 +3048,7 @@ table _Measures
 	/// Green when the rolling forecast reaches the target.
 	measure 'RF Status Color' =
 			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR g = IF ( NOT ISBLANK ( [RF Target] ), [RF Gap] >= 0 ) RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+			IF ( SELECTEDVALUE ( Entity[Region] ) = "Eliminations" || ISBLANK ( [RF Target] ), [Col Muted], IF ( [RF Gap] >= 0, [Col Good], [Col Bad] ) )
 		isHidden
 		displayFolder: 8 Formatting
 		lineageTag: 3e771146-a757-5aba-a1b2-523be38332a0
@@ -3249,7 +3084,7 @@ table _Measures
 	/// Green when the average month so far is at least what the remaining months require.
 	measure 'RF Required Color' =
 			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR g = IF ( [RF Months Left] > 0 && NOT ISBLANK ( [RF Target] ), [RF Average per Month] >= [RF Required per Month] ) RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+			VAR ok = [RF Months Left] > 0 && NOT ISBLANK ( [RF Target] ) VAR g = [RF Average per Month] >= [RF Required per Month] RETURN IF ( NOT ok, [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 		isHidden
 		displayFolder: 8 Formatting
 		lineageTag: c7af4c95-123c-5f17-9982-0cf9cde9fdf4
@@ -3287,9 +3122,7 @@ table _Measures
 		lineageTag: 8ecc9241-b936-548d-843f-4ded741ab5fa
 
 	/// Insight subtitle: one sentence computed from the data behind the visual; rewrites itself with every filter.
-	measure 'Sub RF Table' =
-			VAR t = FILTER ( ADDCOLUMNS ( VALUES ( Entity[EntityName] ), "@g", [RF Gap], "@t", [RF Target] ), NOT ISBLANK ( [@t] ) )
-			RETURN COUNTROWS ( FILTER ( t, [@g] >= 0 ) ) + 0 & " of " & COUNTROWS ( t ) + 0 & " budgeted entities are on track. Required = what each remaining month must deliver; compare it with the average so far." 
+	measure 'Sub RF Table' = VAR t = FILTER ( ADDCOLUMNS ( CALCULATETABLE ( VALUES ( Entity[EntityName] ), KEEPFILTERS ( Entity[Region] <> "Eliminations" ) ), "@g", [RF Gap], "@t", [RF Target], "@s", [Entity Budget Status] ), NOT ISBLANK ( [@t] ) && [@s] = "Budgeted" ) RETURN COUNTROWS ( FILTER ( t, [@g] >= 0 ) ) + 0 & " of " & COUNTROWS ( t ) + 0 & " entities with a credible budget are on track (under-budgeted ones are not counted). Required = what each remaining month must deliver."
 		isHidden
 		displayFolder: 6 Narrative\Subtitles
 		lineageTag: 94fe2b10-e5c4-541f-bda8-4436b2b03f1c
@@ -3375,7 +3208,7 @@ table _Measures
 		lineageTag: 49eb1696-e829-55af-98f4-6974af686514
 
 	/// Insight subtitle: one sentence computed from the data behind the visual; rewrites itself with every filter.
-	measure 'Sub Sankey' = "Blue = revenue, green = what is kept at each level, red = what is spent. Percentages are shares of net revenue. Follows every slicer."
+	measure 'Sub Sankey' = "Blue = revenue, green = what is kept at each level, red = what is spent. Percentages are shares of net revenue. Regions are shown before intercompany eliminations, so together they exceed net revenue. Follows every slicer."
 		isHidden
 		displayFolder: 6 Narrative\Subtitles
 		lineageTag: bdfa1050-20ad-5ca6-aa6a-f3a369b120ba
@@ -3423,7 +3256,7 @@ table _Measures
 	/// Green when receivable days are at or below the target.
 	measure 'DSO Target Color' =
 			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR g = [DSO (days)] <= [DSO Target (days)] RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+			VAR ok = NOT ISBLANK ( [DSO (days)] ) VAR g = [DSO (days)] <= [DSO Target (days)] RETURN IF ( NOT ok, [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 		isHidden
 		displayFolder: 8 Formatting
 		lineageTag: 8d802469-9ff3-54af-b771-ce4d3d0c622b
@@ -3449,26 +3282,6 @@ table _Measures
 		displayFolder: 11 KPI Cards
 		lineageTag: ded4215f-08c8-5333-ae89-3c9824b06410
 
-	/// KPI card image: fiscal-year sparkline of Revenue above a bar of attainment against the target for the selected period (the dark line is 100%; beyond it the scale extends to 300% and the excess is green).
-	measure 'SVG Tile Revenue' =
-			// SVG pattern: the measure returns an image as text (data category Image URL); # is written %23 so colours survive URL encoding.
-			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR sp = [SVG Spark Revenue]
-			VAR p = [KPI Attainment Revenue]
-			VAR s = MAX ( 1, MIN ( p, 3 ) ) VAR w = DIVIDE ( MIN ( MAX ( p, 0 ), 3 ), s ) * 120 VAR b = 120 / s
-			VAR spark = IF ( NOT ISBLANK ( sp ), SUBSTITUTE ( sp, "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' ", "<svg x='0' y='0' width='120' height='30' " ) )
-			VAR bar = IF ( NOT ISBLANK ( p ),
-			    "<rect x='0' y='37' width='120' height='5' rx='2.5' fill='" & [Col Track] & "'/>"
-			    & "<rect x='0' y='37' width='" & FORMAT ( MIN ( w, b ), "0.0" ) & "' height='5' rx='2.5' fill='" & [Col Accent] & "'/>"
-			    & IF ( w > b, "<rect x='" & FORMAT ( b, "0.0" ) & "' y='37' width='" & FORMAT ( w - b, "0.0" ) & "' height='5' rx='2.5' fill='" & [Col Good] & "'/>", "" )
-			    & "<rect x='" & FORMAT ( b - 0.6, "0.0" ) & "' y='34' width='1.2' height='11' fill='" & [Col Title] & "'/>" )
-			RETURN IF ( NOT ISBLANK ( spark ) || NOT ISBLANK ( bar ),
-			    SUBSTITUTE ( "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 46'>" & spark & bar & "</svg>", "#", "%23" ) )
-		dataCategory: ImageUrl
-		isHidden
-		displayFolder: 11 KPI Cards
-		lineageTag: 76eddf40-09c1-54cf-9ac8-859ff001dc74
-
 	/// EBITDA as a share of its target (budget) for the same period, entity and currency as the value: 100% = on target.
 	measure 'KPI Attainment EBITDA' = IF ( NOT ISBLANK ( [EBITDA Budget] ) && [EBITDA Budget] <> 0, DIVIDE ( [EBITDA], [EBITDA Budget] ) )
 		displayFolder: 11 KPI Cards
@@ -3483,26 +3296,6 @@ table _Measures
 		isHidden
 		displayFolder: 11 KPI Cards
 		lineageTag: eac596e3-19ec-569f-9155-30cea8b5b10b
-
-	/// KPI card image: fiscal-year sparkline of EBITDA above a bar of attainment against the target for the selected period (the dark line is 100%; beyond it the scale extends to 300% and the excess is green).
-	measure 'SVG Tile EBITDA' =
-			// SVG pattern: the measure returns an image as text (data category Image URL); # is written %23 so colours survive URL encoding.
-			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR sp = [SVG Spark EBITDA]
-			VAR p = [KPI Attainment EBITDA]
-			VAR s = MAX ( 1, MIN ( p, 3 ) ) VAR w = DIVIDE ( MIN ( MAX ( p, 0 ), 3 ), s ) * 120 VAR b = 120 / s
-			VAR spark = IF ( NOT ISBLANK ( sp ), SUBSTITUTE ( sp, "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' ", "<svg x='0' y='0' width='120' height='30' " ) )
-			VAR bar = IF ( NOT ISBLANK ( p ),
-			    "<rect x='0' y='37' width='120' height='5' rx='2.5' fill='" & [Col Track] & "'/>"
-			    & "<rect x='0' y='37' width='" & FORMAT ( MIN ( w, b ), "0.0" ) & "' height='5' rx='2.5' fill='" & [Col Accent] & "'/>"
-			    & IF ( w > b, "<rect x='" & FORMAT ( b, "0.0" ) & "' y='37' width='" & FORMAT ( w - b, "0.0" ) & "' height='5' rx='2.5' fill='" & [Col Good] & "'/>", "" )
-			    & "<rect x='" & FORMAT ( b - 0.6, "0.0" ) & "' y='34' width='1.2' height='11' fill='" & [Col Title] & "'/>" )
-			RETURN IF ( NOT ISBLANK ( spark ) || NOT ISBLANK ( bar ),
-			    SUBSTITUTE ( "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 46'>" & spark & bar & "</svg>", "#", "%23" ) )
-		dataCategory: ImageUrl
-		isHidden
-		displayFolder: 11 KPI Cards
-		lineageTag: 2363d652-5536-5c20-b95a-11fd6036da6c
 
 	/// Net Income as a share of its target (budget) for the same period, entity and currency as the value: 100% = on target.
 	measure 'KPI Attainment Net Income' = IF ( NOT ISBLANK ( [Net Income Budget] ) && [Net Income Budget] <> 0, DIVIDE ( [Net Income], [Net Income Budget] ) )
@@ -3519,26 +3312,6 @@ table _Measures
 		displayFolder: 11 KPI Cards
 		lineageTag: d089d54b-1e53-540b-a0bb-22db02154f4e
 
-	/// KPI card image: fiscal-year sparkline of Net Income above a bar of attainment against the target for the selected period (the dark line is 100%; beyond it the scale extends to 300% and the excess is green).
-	measure 'SVG Tile Net Income' =
-			// SVG pattern: the measure returns an image as text (data category Image URL); # is written %23 so colours survive URL encoding.
-			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR sp = [SVG Spark Net Income]
-			VAR p = [KPI Attainment Net Income]
-			VAR s = MAX ( 1, MIN ( p, 3 ) ) VAR w = DIVIDE ( MIN ( MAX ( p, 0 ), 3 ), s ) * 120 VAR b = 120 / s
-			VAR spark = IF ( NOT ISBLANK ( sp ), SUBSTITUTE ( sp, "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' ", "<svg x='0' y='0' width='120' height='30' " ) )
-			VAR bar = IF ( NOT ISBLANK ( p ),
-			    "<rect x='0' y='37' width='120' height='5' rx='2.5' fill='" & [Col Track] & "'/>"
-			    & "<rect x='0' y='37' width='" & FORMAT ( MIN ( w, b ), "0.0" ) & "' height='5' rx='2.5' fill='" & [Col Accent] & "'/>"
-			    & IF ( w > b, "<rect x='" & FORMAT ( b, "0.0" ) & "' y='37' width='" & FORMAT ( w - b, "0.0" ) & "' height='5' rx='2.5' fill='" & [Col Good] & "'/>", "" )
-			    & "<rect x='" & FORMAT ( b - 0.6, "0.0" ) & "' y='34' width='1.2' height='11' fill='" & [Col Title] & "'/>" )
-			RETURN IF ( NOT ISBLANK ( spark ) || NOT ISBLANK ( bar ),
-			    SUBSTITUTE ( "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 46'>" & spark & bar & "</svg>", "#", "%23" ) )
-		dataCategory: ImageUrl
-		isHidden
-		displayFolder: 11 KPI Cards
-		lineageTag: 7487c940-8a33-5787-ad91-8ed0d8ef4882
-
 	/// Metric Actual as a share of its target (budget) for the same period, entity and currency as the value: 100% = on target.
 	measure 'KPI Attainment Metric Actual' = IF ( NOT ISBLANK ( [Metric Budget] ) && [Metric Budget] <> 0, DIVIDE ( [Metric Actual], [Metric Budget] ) )
 		displayFolder: 11 KPI Cards
@@ -3554,26 +3327,6 @@ table _Measures
 		displayFolder: 11 KPI Cards
 		lineageTag: 72d192eb-c514-59f5-8ca6-98167d0f5a74
 
-	/// KPI card image: fiscal-year sparkline of Metric Actual above a bar of attainment against the target for the selected period (the dark line is 100%; beyond it the scale extends to 300% and the excess is green).
-	measure 'SVG Tile Metric Actual' =
-			// SVG pattern: the measure returns an image as text (data category Image URL); # is written %23 so colours survive URL encoding.
-			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR sp = [SVG Spark Metric]
-			VAR p = [KPI Attainment Metric Actual]
-			VAR s = MAX ( 1, MIN ( p, 3 ) ) VAR w = DIVIDE ( MIN ( MAX ( p, 0 ), 3 ), s ) * 120 VAR b = 120 / s
-			VAR spark = IF ( NOT ISBLANK ( sp ), SUBSTITUTE ( sp, "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' ", "<svg x='0' y='0' width='120' height='30' " ) )
-			VAR bar = IF ( NOT ISBLANK ( p ),
-			    "<rect x='0' y='37' width='120' height='5' rx='2.5' fill='" & [Col Track] & "'/>"
-			    & "<rect x='0' y='37' width='" & FORMAT ( MIN ( w, b ), "0.0" ) & "' height='5' rx='2.5' fill='" & [Col Accent] & "'/>"
-			    & IF ( w > b, "<rect x='" & FORMAT ( b, "0.0" ) & "' y='37' width='" & FORMAT ( w - b, "0.0" ) & "' height='5' rx='2.5' fill='" & [Col Good] & "'/>", "" )
-			    & "<rect x='" & FORMAT ( b - 0.6, "0.0" ) & "' y='34' width='1.2' height='11' fill='" & [Col Title] & "'/>" )
-			RETURN IF ( NOT ISBLANK ( spark ) || NOT ISBLANK ( bar ),
-			    SUBSTITUTE ( "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 46'>" & spark & bar & "</svg>", "#", "%23" ) )
-		dataCategory: ImageUrl
-		isHidden
-		displayFolder: 11 KPI Cards
-		lineageTag: dcf020a6-3451-50cf-a294-5a597f5b40f3
-
 	/// Gross Profit Margin % as a share of its target (budget) for the same period, entity and currency as the value: 100% = on target.
 	measure 'KPI Attainment Gross Profit Margin %' = IF ( NOT ISBLANK ( [Gross Profit Margin % Budget] ) && [Gross Profit Margin % Budget] <> 0, DIVIDE ( [Gross Profit Margin %], [Gross Profit Margin % Budget] ) )
 		displayFolder: 11 KPI Cards
@@ -3586,26 +3339,6 @@ table _Measures
 		isHidden
 		displayFolder: 11 KPI Cards
 		lineageTag: 5adea65d-94ec-59fc-9809-232ac80b93de
-
-	/// KPI card image: fiscal-year sparkline of Gross Profit Margin % above a bar of attainment against the target for the selected period (the dark line is 100%; beyond it the scale extends to 300% and the excess is green).
-	measure 'SVG Tile Gross Profit Margin %' =
-			// SVG pattern: the measure returns an image as text (data category Image URL); # is written %23 so colours survive URL encoding.
-			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR sp = [SVG Spark Gross Margin]
-			VAR p = [KPI Attainment Gross Profit Margin %]
-			VAR s = MAX ( 1, MIN ( p, 3 ) ) VAR w = DIVIDE ( MIN ( MAX ( p, 0 ), 3 ), s ) * 120 VAR b = 120 / s
-			VAR spark = IF ( NOT ISBLANK ( sp ), SUBSTITUTE ( sp, "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' ", "<svg x='0' y='0' width='120' height='30' " ) )
-			VAR bar = IF ( NOT ISBLANK ( p ),
-			    "<rect x='0' y='37' width='120' height='5' rx='2.5' fill='" & [Col Track] & "'/>"
-			    & "<rect x='0' y='37' width='" & FORMAT ( MIN ( w, b ), "0.0" ) & "' height='5' rx='2.5' fill='" & [Col Accent] & "'/>"
-			    & IF ( w > b, "<rect x='" & FORMAT ( b, "0.0" ) & "' y='37' width='" & FORMAT ( w - b, "0.0" ) & "' height='5' rx='2.5' fill='" & [Col Good] & "'/>", "" )
-			    & "<rect x='" & FORMAT ( b - 0.6, "0.0" ) & "' y='34' width='1.2' height='11' fill='" & [Col Title] & "'/>" )
-			RETURN IF ( NOT ISBLANK ( spark ) || NOT ISBLANK ( bar ),
-			    SUBSTITUTE ( "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 46'>" & spark & bar & "</svg>", "#", "%23" ) )
-		dataCategory: ImageUrl
-		isHidden
-		displayFolder: 11 KPI Cards
-		lineageTag: bcf30192-3eec-5539-a796-aadcc3f4ceab
 
 	/// Card text for narrow tiles (Executive page): revenue variance % vs budget and growth % vs prior year.
 	measure 'Revenue vs Budget Text Short' = FORMAT ( [Revenue Var % vs Budget], "▲ 0.0%;▼ 0.0%;0.0%" ) & " Bud  ·  " & FORMAT ( [Revenue Growth %], "▲ 0.0%;▼ 0.0%;0.0%" ) & " PY"
@@ -3831,13 +3564,6 @@ table _Measures
 
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
-	/// Retained-earnings movement since the year end minus net income: distributions, FX translation and the movement the source data does not explain (same figure as the Data Quality check).
-	measure 'CF Unreconciled Equity' = ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 118 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 118 ), Account[AccountKey] ) ) ) - [CF Net Income YTD]
-		displayFolder: 4 Balance Sheet KPIs\Cash flow
-		lineageTag: 5118470f-a288-57c4-87de-5374c321842e
-
-		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
-
 	/// Change in cash since the previous fiscal year end (balance sheet).
 	measure 'Cash Change YTD' = ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 101 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 101 ), Account[AccountKey] ) ) )
 		displayFolder: 4 Balance Sheet KPIs\Cash flow
@@ -3935,12 +3661,6 @@ table _Measures
 		isHidden
 		displayFolder: 11 KPI Cards
 		lineageTag: 7c3bcbd9-5f0e-5e0e-87f1-18930e41c94f
-
-	/// Card text: where the unexplained retained-earnings movement is shown.
-	measure 'Unreconciled Equity Text' = "Shown on its own row · see Data Quality"
-		isHidden
-		displayFolder: 11 KPI Cards
-		lineageTag: b1826519-6fb5-5059-8a92-7dd9d7d10f82
 
 	/// Receivable, inventory or payable days at the selected month end, for the working-capital item in context.
 	measure 'WC Days Now' = SWITCH ( SELECTEDVALUE ( 'WC Bridge'[Item] ), "Receivables", [DSO (days)], "Inventory", [DIO (days)], "Payables", [DPO (days)] )
@@ -4136,7 +3856,7 @@ table _Measures
 			VAR k = [FC Best Method Key]
 			VAR nm = LOOKUPVALUE ( 'Forecast Method'[Method], 'Forecast Method'[MethodKey], k )
 			VAR e = CALCULATE ( [FC Backtest MAPE], 'Forecast Method'[MethodKey] = k )
-			RETURN IF ( NOT ISBLANK ( k ), nm & " · backtest error " & FORMAT ( e, "0.0%" ) & " · " & ( VAR _x = [FC Recommended Forecast] - [RF Target] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M;$0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K;$0\K" ), FORMAT ( _x, "+$#,0;-$#,0;$0" ) ) ) ) & " vs target" )
+			RETURN IF ( NOT ISBLANK ( k ), nm & " · error " & FORMAT ( e, "0.0%" ) & " · " & ( VAR _x = [FC Recommended Forecast] - [RF Target] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M;$0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K;$0\K" ), FORMAT ( _x, "+$#,0;-$#,0;$0" ) ) ) ) & " vs target" )
 		isHidden
 		displayFolder: 11 KPI Cards
 		lineageTag: d613b493-2ce1-5fa3-8f7d-d3b0ed3dd423
@@ -4200,14 +3920,14 @@ table _Measures
 		displayFolder: 12 Drillthrough
 		lineageTag: 6fc6c73a-35ca-580d-9b04-c67ddcb66605
 
-	/// Page title of the ledger-detail drillthrough: line, entity and period.
-	measure 'PT GL' = "Ledger detail · " & IF ( ISFILTERED ( 'Report Line' ), CONCATENATEX ( VALUES ( 'Report Line'[LineName] ), 'Report Line'[LineName], ", " ), "Net income" ) & " · " & [Ctx Entity] & " · " & IF ( ISFILTERED ( 'Report Line' ) && SELECTEDVALUE ( 'Report Line'[Statement] ) = "Balance Sheet", "as at " & FORMAT ( [Selected Month], "mmm yyyy" ), [Ctx Period] )
+	/// Page title of the ledger-detail drillthrough: the statement line (entity and period are in the subtitle, so a long line name fits).
+	measure 'PT GL' = "Ledger · " & IF ( ISFILTERED ( 'Report Line' ), CONCATENATEX ( VALUES ( 'Report Line'[LineName] ), 'Report Line'[LineName], ", " ), "Net income" )
 		isHidden
 		displayFolder: 6 Narrative\Page headers
 		lineageTag: 7f2c2be5-7e39-5165-b514-17929dbb5ed7
 
-	/// Page subtitle of the ledger-detail drillthrough: row count and total.
-	measure 'PS GL' = [Drill Rows] & " ledger rows · total " & ( VAR _x = [Drill Amount] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " · ties to the statement line; each row names its source file"
+	/// Page subtitle of the ledger-detail drillthrough: entity, period, row count and total.
+	measure 'PS GL' = [Ctx Entity] & " · " & IF ( ISFILTERED ( 'Report Line' ) && SELECTEDVALUE ( 'Report Line'[Statement] ) = "Balance Sheet", "as at " & FORMAT ( [Selected Month], "mmm yyyy" ), [Ctx Period] ) & " · " & FORMAT ( [Drill Rows], "#,0" ) & " ledger rows · total " & ( VAR _x = [Drill Amount] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " · ties to the statement line"
 		isHidden
 		displayFolder: 6 Narrative\Page headers
 		lineageTag: 3313dfaa-8e4f-57f4-9468-37099b2086c2

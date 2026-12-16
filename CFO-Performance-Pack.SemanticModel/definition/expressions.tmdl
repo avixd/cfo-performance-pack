@@ -1,9 +1,40 @@
-/// Root folder holding reference/, actuals/, budget/, fx/ and inbox/. Change this one value to run the model on another machine.
-expression DataRoot = "<YOUR-LOCAL-PATH>\data\" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
-	lineageTag: c494f972-fde3-585a-9acb-3bd729d69ee1
+/// GitHub repository (owner/name) whose data/ folder the model reads, anonymously, from raw.githubusercontent.com. One cloud source: refreshes in Desktop and in the Power BI Service with no gateway.
+expression SourceRepo = "avixd/cfo-performance-pack" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 350d229b-18a7-5879-bc1e-9e383f43f415
 	queryGroup: 'Parameters and functions'
 
 	annotation PBI_ResultType = Text
+
+/// Branch, tag or commit of SourceRepo to read. Pin a release tag (for example v1.3) for numbers that never move.
+expression SourceRef = "main" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 7393fb14-4f7f-5de0-85b1-d1925270c207
+	queryGroup: 'Parameters and functions'
+
+	annotation PBI_ResultType = Text
+
+/// Lists every data file of SourceRepo at SourceRef (data/MANIFEST.sha256 plus the fetched FX file): Folder (subfolder, lower case; empty for data/ itself), Name, Extension and Content (fetched only when used).
+expression fnSourceFiles =
+		() as table =>
+		let
+		    // Static base URL + RelativePath: the form the Power BI Service can refresh without a gateway (a URL built as one string cannot).
+		    Base = "https://raw.githubusercontent.com",
+		    Root = SourceRepo & "/" & SourceRef & "/data/",
+		    // The manifest names every generated file with its SHA-256 (scripts/verify_data.py checks the hashes); comment lines start with #.
+		    Manifest = Lines.FromBinary(Web.Contents(Base, [RelativePath = Root & "MANIFEST.sha256"]), null, null, 65001),
+		    Generated = List.Transform(List.Select(Manifest, each Text.Trim(_) <> "" and not Text.StartsWith(_, "#")), each Text.Trim(Text.AfterDelimiter(_, " "))),
+		    // Files not produced by the generator (scripts/verify_data.py NOT_GENERATED): the public Bank of Canada rates. A test keeps this list in step.
+		    Paths = Generated & {"fx/FX_Rates.csv"},
+		    Listed = Table.FromList(Paths, Splitter.SplitByNothing(), {"Path"}),
+		    WithFolder = Table.AddColumn(Listed, "Folder", each if Text.Contains([Path], "/") then Text.Lower(Text.BeforeDelimiter([Path], "/", {0, RelativePosition.FromEnd})) else "", type text),
+		    WithName = Table.AddColumn(WithFolder, "Name", each if Text.Contains([Path], "/") then Text.AfterDelimiter([Path], "/", {0, RelativePosition.FromEnd}) else [Path], type text),
+		    WithExt = Table.AddColumn(WithName, "Extension", each Text.Lower("." & Text.AfterDelimiter([Name], ".", {0, RelativePosition.FromEnd})), type text),
+		    WithContent = Table.AddColumn(WithExt, "Content", each Web.Contents(Base, [RelativePath = Root & [Path]]), type binary)
+		in
+		    WithContent
+	lineageTag: 84448f62-ddb2-5124-9024-7c3334c510c6
+	queryGroup: 'Parameters and functions'
+
+	annotation PBI_ResultType = Function
 
 /// Privacy mode. true = pseudonymise entity and department names and scale every ledger amount by MaskScale while loading (keys, ratios and trends unchanged). Use it before pointing the model at a real source or sharing screenshots.
 expression MaskData = false meta [IsParameterQuery=true, Type="Logical", IsParameterQueryRequired=true]
@@ -19,14 +50,12 @@ expression MaskScale = 1 meta [IsParameterQuery=true, Type="Number", IsParameter
 
 	annotation PBI_ResultType = Number
 
-/// Reads one UTF-8 CSV (subfolder of DataRoot, file name) through the single Folder.Files(DataRoot) source; blank strings become null.
+/// Reads one UTF-8 CSV (subfolder of data/, file name) through fnSourceFiles; blank strings become null.
 expression fnReadCsv =
 		(subfolder as text, fileName as text) as table =>
 		let
-		    // Folder path to match, lower-cased. An empty subfolder means DataRoot itself.
-		    Target = Text.Lower(if subfolder = "" then DataRoot else DataRoot & subfolder & "\"),
-		    // One static source for the whole model (Folder.Files(DataRoot)), filtered to the file: no gateway or privacy prompt.
-		    Hit = Table.SelectRows(Folder.Files(DataRoot), each Text.Lower([Folder Path]) = Target and Text.Lower([Name]) = Text.Lower(fileName)),
+		    // One source for the whole model (fnSourceFiles: the repo's data/ folder), filtered to the file.
+		    Hit = Table.SelectRows(fnSourceFiles(), each [Folder] = Text.Lower(subfolder) and Text.Lower([Name]) = Text.Lower(fileName)),
 		    // Parse as UTF-8 CSV (65001).
 		    Source = Csv.Document(Hit{0}[Content], [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
 		    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
@@ -39,13 +68,12 @@ expression fnReadCsv =
 
 	annotation PBI_ResultType = Function
 
-/// Combines every GL_*.csv in a subfolder of DataRoot: columns matched by name (order and extra columns ignored), exact duplicate rows removed, blank department mapped to 0 "Unassigned". Adding or removing a file adds or removes a period.
+/// Combines every GL_*.csv in a subfolder of data/: columns matched by name (order and extra columns ignored), exact duplicate rows removed, blank department mapped to 0 "Unassigned". Adding or removing a file adds or removes a period.
 expression fnLoadLedgerFolder =
 		(subfolder as text, scenario as text) as table =>
 		let
-		    // Folder to load, e.g. DataRoot\actuals\.
-		    Target = Text.Lower(DataRoot & subfolder & "\"),
-		    Files = Table.SelectRows(Folder.Files(DataRoot), each Text.Lower([Folder Path]) = Target),
+		    // Files in the subfolder, e.g. data/actuals/.
+		    Files = Table.SelectRows(fnSourceFiles(), each [Folder] = Text.Lower(subfolder)),
 		    // Only ledger files: GL_*.csv. Dropping a file in adds a period; removing it removes the period.
 		    Csvs = Table.SelectRows(Files, each Text.Lower([Extension]) = ".csv" and Text.StartsWith([Name], "GL_")),
 		    // Per file: promote headers, pick the six columns BY NAME (survives reordered or extra columns; a missing column becomes null), drop exact duplicate rows.

@@ -32,6 +32,9 @@ check(sum(len(t.measures) for t in M.tables) == len(measures), 'duplicate measur
 for rel in M.relationships:
     ft, fc, tt, tc = relationship_columns(rel)
     check((ft, fc) in columns and (tt, tc) in columns, f"relationship {rel['name']}: unknown column")
+    _a, _b = M.columns.get((ft, fc)), M.columns.get((tt, tc))
+    if _a and _b and _a.data_type and _b.data_type:      # calculated columns infer their type; only declared types are compared
+        check(_a.data_type == _b.data_type, f"relationship {rel['name']}: {ft}[{fc}] is {_a.data_type} but {tt}[{tc}] is {_b.data_type}")
 
 # 1 every measure is documented
 for n, m in measures.items():
@@ -92,7 +95,23 @@ if '--no-build' not in sys.argv:
 
 # 8 privacy mode: parameters exist and every masked query reads them
 EXPR = open(os.path.join(SM, 'expressions.tmdl'), encoding='utf-8').read()
-check('expression DataRoot = "<YOUR-LOCAL-PATH>\\data\\"' in EXPR, 'DataRoot is not the placeholder: a local path would be published (reset it before committing)')
+check('expression SourceRepo = "avixd/cfo-performance-pack"' in EXPR and 'expression SourceRef = "main"' in EXPR,
+      'SourceRepo / SourceRef must point at the public repo and main (a fork or private path would be published)')
+# One cloud source, refreshable in the Service with no gateway: no local-file connector anywhere, and every Web.Contents call uses the
+# static base URL with RelativePath (a URL built as one string is a dynamic source the Service cannot refresh).
+_all_m = EXPR + ''.join(open(os.path.join(SM, 'tables', f), encoding='utf-8').read() for f in os.listdir(os.path.join(SM, 'tables')))
+for _bad in ('Folder.Files', 'File.Contents', 'Folder.Contents', 'DataRoot'):
+    check(_bad not in _all_m, f'{_bad} found in the model: local sources need a gateway in the Power BI Service')
+for _call in re.findall(r'Web\.Contents\(([^,\n]*),', _all_m):
+    check(_call.strip() == 'Base', f'Web.Contents({_call.strip()}, ...): use the static Base URL and RelativePath')
+check('Base = "https://raw.githubusercontent.com",' in EXPR, 'fnSourceFiles base URL changed')
+# fnSourceFiles lists the manifest plus the non-generated files; together they must be exactly the files in data/
+_extra = set(re.findall(r'Paths = Generated & \{([^}]*)\}', EXPR)[0].replace('"', '').replace(' ', '').split(','))
+_manifest = {l.split()[1] for l in open(os.path.join(ROOT, 'data', 'MANIFEST.sha256'), encoding='utf-8') if l.strip() and not l.startswith('#')}
+_files = {os.path.relpath(os.path.join(d, f), os.path.join(ROOT, 'data')).replace(os.sep, '/') for d, _, fs in os.walk(os.path.join(ROOT, 'data')) for f in fs} - {'MANIFEST.sha256'}
+check(_manifest | _extra == _files, f'data/ and the model file list differ: missing {sorted(_files - _manifest - _extra)}, extra {sorted((_manifest | _extra) - _files)}')
+_vd = open(os.path.join(ROOT, 'scripts', 'verify_data.py'), encoding='utf-8').read()
+check(_extra == set(re.findall(r"NOT_GENERATED = \{([^}]*)\}", _vd)[0].replace("'", '').replace(' ', '').split(',')), 'fnSourceFiles extra files differ from verify_data.NOT_GENERATED')
 check('expression MaskData = false' in EXPR and 'expression MaskScale = 1' in EXPR, 'privacy parameters missing or not defaulted off')
 for _tn in ('Entity', 'Department', 'GL', 'Privacy Mode'):
     check('MaskData' in open(os.path.join(SM, 'tables', f'{_tn}.tmdl'), encoding='utf-8').read(), f'{_tn} query ignores MaskData')
@@ -115,7 +134,7 @@ check(not _unused, f'{len(_unused)} unused measures (delete them from _Measures.
 
 # 12 Best Practice Analyzer exemptions are documented, and the house number formats replace the two format rules exempted
 HOUSE_FORMATS = {'#,0', '#,0.0', '#,0;(#,0);-', '#,0;(#,0);0', '#,0,;(#,0,);-', '$#,0;($#,0);$0', '0.0%;-0.0%;-', '+0.0%;-0.0%;-',
-                 '0.00%', '0%', '0.00\\x', '0.0000', 'mmm yyyy'}
+                 '0.00\\x', '0.0000', 'mmm yyyy'}   # percentages: one decimal, the policy on the Notes page
 for n, m in measures.items():
     if not m.hidden and not M.table[m.table].hidden and m.fmt:
         check(m.fmt in HOUSE_FORMATS, f'measure {n}: format {m.fmt!r} is not a house format (tests/test_model.py HOUSE_FORMATS)')
@@ -133,6 +152,59 @@ for _f in glob.glob(os.path.join(SM, '**', '*.tmdl'), recursive=True):
             if re.match(r'\t+    [A-Za-z#]\w* = ', _b) and not _a.rstrip().endswith(','):
                 check(False, f'{os.path.basename(_f)}: Power Query step before "{_b.strip()[:40]}" has no trailing comma')
 
+# 14 counts quoted in the docs match the model (they drifted twice: 493, then 532)
+for _doc in ['README.md', 'scripts/build_video.py', 'docs/video/cfo-performance-pack-walkthrough.srt'] + sorted(os.path.relpath(f, ROOT) for f in glob.glob(os.path.join(ROOT, 'docs', '*.md'))):
+    _t = open(os.path.join(ROOT, _doc), encoding='utf-8').read()
+    for _n in re.findall(r'(\d[\d,]*) measures(?! at the time)', _t):   # historical counts are labelled 'at the time'
+        check(int(_n.replace(',', '')) == len(measures), f'{_doc}: says {_n} measures, the model has {len(measures)}')
+    for _n in re.findall(r"\('(\d+)', 'DAX measures", _t):        # the video's 'Built as code' card
+        check(int(_n) == len(measures), f'{_doc}: card says {_n} measures, the model has {len(measures)}')
+    for _n in re.findall(r'(\d+) tables', _t):
+        check(int(_n) == len(M.tables), f'{_doc}: says {_n} tables, the model has {len(M.tables)}')
+
+# 15 every model name quoted in the requirements traceability doc exists (measures, Table[Column], tables, roles, parameters)
+_roles = {os.path.splitext(os.path.basename(f))[0] for f in glob.glob(os.path.join(SM, 'roles', '*.tmdl'))}
+for _name in re.findall(r'`([^`]+)`', open(os.path.join(ROOT, 'docs', '10-requirements-traceability.md'), encoding='utf-8').read()):
+    if re.search(r'[/\\]|\.(py|dax|md|json|sha256)$', _name):
+        continue                                                  # a file path, not a model object
+    _m = re.fullmatch(r"'?([^'\[]+)'?\[([^\]]+)\]", _name)
+    _ok = ((_m.group(1), _m.group(2)) in columns) if _m else (_name in measures or _name in tables or _name in _roles or _name in ('MaskData', 'MaskScale'))
+    check(_ok, f'docs/10-requirements-traceability.md: `{_name}` is not in the model')
+
+# 16 a condition kept in a variable must not be tested with ISBLANK: IF ( cond, a >= b ) returns FALSE, not BLANK, when cond is
+#    false, so 'no prior year' coloured red instead of grey in 18 measures (fixed 15 Dec 2026)
+for n, m in measures.items():
+    check(not (re.search(r'VAR (\w+) = IF \(', m.expr) and re.search(r'IF \( ISBLANK \( (\w+) \)', m.expr)
+               and set(re.findall(r'VAR (\w+) = IF \(', m.expr)) & set(re.findall(r'IF \( ISBLANK \( (\w+) \)', m.expr))),
+          f'measure {n}: tests a VAR that holds IF ( cond, boolean ) with ISBLANK; keep the condition in its own VAR')
+
+def _top_level_comparison(expr):
+    # True when the expression is a comparison outside any parentheses or strings: a >= b, ABS ( x ) < 0.5
+    depth, i, q = 0, 0, False
+    while i < len(expr):
+        c = expr[i]
+        if c == '"':
+            q = not q
+        elif not q:
+            if c in '([{':
+                depth += 1
+            elif c in ')]}':
+                depth -= 1
+            elif depth == 0 and c in '<>=':
+                return True
+        i += 1
+    return False
+
+
+# 16b the same bug in its plain form: VAR g = a >= b is TRUE or FALSE, never BLANK, so IF ( ISBLANK ( g ), muted, ...) never mutes
+#    (4 measures: DSO Target Color and the three DQ check colours, found by the independent review on 16 Dec 2026)
+for n, m in measures.items():
+    code = re.sub(r'(//|--)[^\n]*', '', m.expr)
+    tested = set(re.findall(r'ISBLANK \( (\w+) \)', code))
+    for v, e in re.findall(r'VAR (\w+) = (.*?)(?=\s+VAR\s|\s+RETURN\s)', code, flags=re.S):
+        check(not (v in tested and _top_level_comparison(e)),
+              f'measure {n}: VAR {v} holds a comparison (TRUE/FALSE, never BLANK) but is tested with ISBLANK; test the inputs instead')
+
 # 11 accessibility: every visual except decorative shapes (empty text boxes) has alt text for screen readers
 _noalt = []
 for _f in _glob.glob(os.path.join(ROOT, 'CFO-Performance-Pack.Report', 'definition', 'pages', '*', 'visuals', '*', 'visual.json')):
@@ -140,6 +212,38 @@ for _f in _glob.glob(os.path.join(ROOT, 'CFO-Performance-Pack.Report', 'definiti
     if _v['visualType'] != 'textbox' and not _v.get('visualContainerObjects', {}).get('general', [{}])[0].get('properties', {}).get('altText'):
         _noalt.append(f"{_v['visualType']} {_f.split(os.sep)[-2]}")
 check(not _noalt, f'{len(_noalt)} visuals without alt text: {_noalt[:6]}')
+
+# 11b accessibility: WCAG 2.x contrast (AA, 4.5:1 for normal-size text; the report's text is 7.5 to 12 pt) for every text
+#     colour on every background it is drawn on, in both the light and the dark theme (theme measures 'Col <name>')
+def _lum(h):
+    c = [int(h.lstrip('#')[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    c = [x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c]
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+def _ratio(a, b):
+    hi, lo = sorted((_lum(a), _lum(b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+_theme = {}
+for _n in ('Page', 'Panel', 'Subtotal', 'Total', 'Accent Soft', 'Button', 'Text', 'Muted', 'Accent', 'Good', 'Bad', 'Warn', 'Title'):
+    _m = re.search(r'IF \( \[Is Dark\], "(#[0-9A-Fa-f]{6})", "(#[0-9A-Fa-f]{6})" \)', measures['Col ' + _n].expr)
+    check(_m, f'Col {_n}: expected IF ( [Is Dark], "#dark", "#light" )')
+    if _m:
+        _theme[_n] = {'dark': _m.group(1), 'light': _m.group(2)}
+for _fg in ('Text', 'Muted', 'Accent', 'Good', 'Bad', 'Warn', 'Title'):
+    for _bg in ('Page', 'Panel', 'Subtotal', 'Total', 'Accent Soft', 'Button'):
+        for _mode in ('light', 'dark'):
+            if _fg in _theme and _bg in _theme:
+                _r = _ratio(_theme[_fg][_mode], _theme[_bg][_mode])
+                check(_r >= 4.5, f'contrast {_mode}: Col {_fg} on Col {_bg} is {_r:.2f}:1, below WCAG AA 4.5:1')
+_sb = RC_SIDEBAR = {}
+_cfg = open(os.path.join(ROOT, 'scripts', 'report_config.py'), encoding='utf-8').read()
+for _k in ('Sidebar', 'Sidebar Text', 'Sidebar Muted', 'Sidebar Active'):
+    _sb[_k] = re.search(r"'" + _k + r"': '(#[0-9A-Fa-f]{6})'", _cfg).group(1)
+for _fg, _bg in (('Sidebar Text', 'Sidebar'), ('Sidebar Muted', 'Sidebar'), ('Sidebar Text', 'Sidebar Active')):
+    _r = _ratio(_sb[_fg], _sb[_bg])
+    check(_r >= 4.5, f'contrast sidebar: {_fg} on {_bg} is {_r:.2f}:1, below WCAG AA 4.5:1')
+_br = open(os.path.join(ROOT, 'scripts', 'build_report.py'), encoding='utf-8').read()
+_hb, _hf = re.search(r"HEADER_BG, HEADER_FG = '(#[0-9A-Fa-f]{6})', '(#[0-9A-Fa-f]{6})'", _br).groups()
+check(_ratio(_hf, _hb) >= 4.5, f'contrast: table header text on header fill is {_ratio(_hf, _hb):.2f}:1')
 
 FAIL = [f for f in FAIL if f]
 print(f'{len(measures)} measures, {len(M.tables)} tables checked')

@@ -6,7 +6,7 @@ How to hand this project to a reviewer or collaborator so that they see **exactl
 
 | What decides the output | Where it lives | Same for every reviewer? |
 |---|---|---|
-| Model: tables, relationships, 493 measures and a calculation group, row-level security roles | `CFO-Performance-Pack.SemanticModel/` (TMDL text) | Yes, versioned in Git |
+| Model: tables, relationships, 514 measures and a calculation group, row-level security roles | `CFO-Performance-Pack.SemanticModel/` (TMDL text) | Yes, versioned in Git |
 | Report: pages, visuals, layout, theme, light/dark | `CFO-Performance-Pack.Report/` (PBIR JSON + theme) | Yes |
 | Data | `data/` CSV files, closed at October 2026 | Yes: fixed, fictitious, checked against `data/MANIFEST.sha256` |
 | Font | DIN, which ships with Power BI | Yes, nothing to install |
@@ -33,13 +33,13 @@ Option 4 is not used here because the project rule is no recurring cost; a free 
 2. **Protect `main`**: **Settings → Branches → Add branch ruleset** for `main`: require a pull request with at least one approving review, require the status checks `checks` and `replicate-data` to pass, and block force pushes and deletions.
 3. **Work through pull requests**: every change goes on its own branch and is merged after review. CI then runs the privacy check (no user paths, tenant domains or e-mail addresses), the model and report checks, and rebuilds the data from Microsoft's public sample.
 4. **Discuss in Issues** (bugs, questions) and **review in pull requests** (line comments on TMDL, PBIR and docs; all are plain text, so diffs are readable).
-5. **Never share** tenant credentials, the `.pbi` folders (`cache.abf` holds data, `localSettings.json` local settings), `.pbix` exports, or your local `DataRoot` path. `.gitignore` already excludes the first three, and a test rejects a committed local path.
+5. **Never share** tenant credentials, the `.pbi` folders (`cache.abf` holds data, `localSettings.json` local settings), `.pbix` exports, or local paths. `.gitignore` already excludes the first three, and the privacy check rejects a committed local path.
 
 ## Reviewer workflow
 
 1. Clone the repository (or download the ZIP: [05-download-zip-guide.md](05-download-zip-guide.md)) to a short local path such as `C:\PBI\cfo-pack\`.
 2. Open `CFO-Performance-Pack.pbip` in Power BI Desktop. Signing in is not needed.
-3. **Home → Transform data → Edit parameters**: set `DataRoot` to the full path of the `data` folder, ending with `\`. Click **Refresh**.
+3. Click **Refresh**. The model reads the CSV files from this public repository, so it needs an internet connection; when Desktop asks how to connect to `raw.githubusercontent.com`, choose **Anonymous** (and privacy level **Public** if asked). To review a pull request that changes files in `data/`, set **SourceRef** (Transform data → Edit parameters) to that branch name first.
 4. Review the pages against [03-page-guide.md](03-page-guide.md); open the Notes and Data Dictionary pages for definitions.
 5. Optional checks in **DAX query view**: paste `tests/live_checks.dax` and run it; every row must show `Pass = TRUE`.
 6. Leave feedback as GitHub Issues or pull-request comments. If you take screenshots, crop the greeting: it shows your sign-in name, or your Windows user name when signed out.
@@ -63,7 +63,7 @@ No table in the model uses a Python or R data source. If a future change needs o
 ## Before you share: checklist
 
 - [ ] `main` is the version you mean to share, and the latest CI run on it is green (checks + replicate-data).
-- [ ] `DataRoot` in the committed TMDL is the placeholder `<YOUR-LOCAL-PATH>\data\` (CI test enforces it).
+- [ ] `SourceRepo` / `SourceRef` in the committed TMDL are `avixd/cfo-performance-pack` / `main`, and the model has no local file source (CI test enforces both).
 - [ ] `MaskData = false` in the committed model (the live checks confirm it), unless you deliberately share masked output.
 - [ ] Screenshots and PDF show no personal name (greeting) or tenant account.
 - [ ] Collaborators are invited individually; `main` is protected; Publish to web is not used.

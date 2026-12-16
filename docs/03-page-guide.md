@@ -3,7 +3,7 @@
 Tab numbers match the report. Tabs 1 to 9 are visible; H1 to H3 are hidden analysis pages (visible in Power BI Desktop, hidden from report readers). D1 is a drillthrough page, reached by right-click from other pages, not from the navigation.
 Each section is written so it can be read out as a walkthrough: what the page is for, what is on it, and what to click.
 
-Every page shares one frame: sidebar (page navigator, filters, Reset all filters), header (dynamic title, one-line summary, current-filter chips, greeting, Report an issue / Request support, Light/Dark toggle, refresh stamp) and a footer with numbered notes. Filters in the sidebar apply to every page.
+Every page shares one frame: sidebar (page navigator, filters, Reset all filters), header (dynamic title, one-line summary, current-filter chips, greeting, Report an issue / Request support, Light/Dark toggle, refresh stamp) and a footer with numbered notes. Filters in the sidebar apply to every page. On 1 Overview and 2 Executive the header also carries a data-checks status (for example "⚠ 2 data checks open in the source data · explained on Data Quality ›", green "✓ All data checks pass" when none are open); clicking it opens 7 Data Quality. If the selected months are not closed yet, that warning takes its place.
 
 | Tab | Name | Question it answers |
 |---|---|---|
@@ -42,7 +42,7 @@ Why:
 - **Month** is not offered on the rolling forecast: its own *Actuals until* slicer sets the cut-off month.
 - **Data Quality, Data Dictionary, Notes** describe the load and the model, not the business.
 
-What responds to what (tested over the model, 16 Nov): Entity, Region and Fiscal year change every KPI card, sparkline, pacing bar, matrix and the Sankey. Currency changes all money values; percentages and ratios stay the same by definition. Period changes the KPI values and the Sankey; sparklines always show the months of the fiscal year and pacing bars show full-year progress, by design. Clicking a bar or row cross-filters the other visuals on the page, including the KPI cards and sparklines.
+What responds to what (tested over the model, 16 Nov): Entity, Region and Fiscal year change every KPI card, matrix and the Sankey. Currency changes all money values; percentages and ratios stay the same by definition. Period changes the KPI values, their targets and the Sankey. Clicking a bar or row cross-filters the other visuals on the page, including the KPI cards.
 
 The **Light / Dark** toggle (top right) is a button slicer synced across all pages: the lit icon shows the active mode.
 
@@ -56,8 +56,8 @@ Every page uses one card style (Power BI's new card visual, one visual per row o
 | Value | The measure, with the report's number format ($ one decimal M, whole K, brackets for negatives) |
 | Accent bar (left edge) | Green favourable, red unfavourable, grey neutral |
 | Line 1 | Comparison: vs budget and/or prior year, in the accent colour |
-| Line 2 (headline cards) | **Target** for the selected period (= budget) and **% of target** reached, e.g. "Target $29.6M · 122% of target" |
-| Image (right of the value) | Sparkline of the fiscal year; on headline cards also an attainment bar (line = 100% of target); outlook cards show a pacing bar |
+| Line 2 (headline cards) | **Target** for the selected period (= budget) and **% of target** reached, e.g. "Target $28.2M · 122% of target" |
+| Outlook cards | Line 2 reads "% of FY budget": the full-year outlook as a share of the full-year budget |
 
 Actual vs target is period-aware: switch Period to MTD or QTD and both the target and the % follow. Cards under 120px tall use a smaller value font so all three lines fit.
 
@@ -68,20 +68,20 @@ All company data is fictitious (Microsoft's AdventureWorksDW sample, seeded synt
 ## 1 · Overview
 **Purpose.** Context before numbers: the company, its history, and the four questions the pack answers.
 **On the page.** Story table (who we are, FY2025 to FY2027, the four questions, disclosure); four KPI cards (net revenue, organic growth, new-entity revenue, entities reporting); revenue by fiscal year and region; group perimeter table with ownership and budget status; "What the numbers say".
-**How to read it.** Start with the perimeter table: entities marked *Not budgeted* or *Under-budgeted* explain why a revenue beat can be a planning gap.
+**How to read it.** Start with the perimeter table: entities marked *Not budgeted* or *Under-budgeted* explain why a revenue beat can be a planning gap. Group Eliminations is the consolidation layer, not an entity, so its joined and budget columns show a dash; the regional share in the chart subtitle is measured before eliminations.
 **Walkthrough.** 1) Read the four questions. 2) Point at the regional mix shift in the stacked columns. 3) Show the amber and red budget statuses. 4) Use the sidebar to move to tab 2.
 **Key measures.** `Revenue`, `Organic Growth %`, `Revenue New Entities`, `Entity Budget Status`.
 
 ## 2 · Executive
 **Purpose.** One page for the board: on plan or not, and why.
-**On the page.** Headline sentence written by DAX; six KPI cards (value, comparison to budget and prior year, sparkline, pacing bar with year-elapsed tick); revenue growth bridge (organic vs new entities); EBITDA variance bridge by driver; narrative insights (growth quality, cost absorption, currency effect); top five variances; revenue variance by entity.
-**How to read it.** Green is favourable, red unfavourable. A pacing bar past its tick is ahead of a straight-line year.
+**On the page.** Headline sentence written by DAX; six KPI cards (value, comparison to budget and prior year, target and % of target as text); revenue growth bridge (organic vs new entities); EBITDA variance bridge by driver; narrative insights (growth quality, cost absorption, currency effect); top five variances; revenue variance by entity.
+**How to read it.** Green is favourable, red unfavourable; the arrow shows the direction of the change.
 **Walkthrough.** 1) Read the headline. 2) Revenue is +22% to budget but EBITDA only +7%: open the EBITDA bridge. 3) Read "Currency effect": the beat is trading, not exchange rates. 4) Switch Currency to USD and Period to MTD to show every title and sentence rewriting itself. 5) Toggle Dark.
-**Key measures.** `Headline`, `Revenue Var % vs Budget`, `Insight Cost Absorption`, `Insight Currency`, `SVG Spark ...`, `SVG Bar ...`.
+**Key measures.** `Headline`, `Revenue Var % vs Budget`, `Insight Cost Absorption`, `Insight Currency`, `KPI Target Text Revenue`, `KPI Attainment Revenue`.
 
 ## 3 · Budget vs Actual
 **Purpose.** Locate the variance and project the year.
-**On the page.** Metric selector (Revenue, Gross Profit, Operating Expenses, EBITDA, Net Income); three cards (actual with its target and % of target, prior year, full-year outlook with a pacing bar; budget is the target line, so it has no card of its own); monthly actual / outlook / budget / prior year; cumulative outlook vs budget; variance by entity; operating-expense variance by department.
+**On the page.** Metric selector (Revenue, Gross Profit, Operating Expenses, EBITDA, Net Income); three cards (actual with its target and % of target, prior year, full-year outlook as % of FY budget; budget is the target line, so it has no card of its own); monthly actual / outlook / budget / prior year; cumulative outlook vs budget; variance by entity; operating-expense variance by department.
 **How to read it.** Outlook = actual to the close + budget for the remaining months. The subtitle also gives the run-rate landing.
 **Walkthrough.** 1) Pick EBITDA in the selector and watch every visual change. 2) Read the entity chart subtitle: entities without a credible budget are named. 3) Show the department overrun.
 **Key measures.** `Metric Actual`, `Metric Outlook FY`, `Metric Outlook Run-Rate`, `Sub Entity Variance`.
@@ -102,7 +102,7 @@ All company data is fictitious (Microsoft's AdventureWorksDW sample, seeded synt
 
 ## 6 · Cash Flow
 **Purpose.** How much cash the business generated, where it went, and whether working capital is getting better or worse.
-**On the page.** Cash-flow statement (indirect method), fiscal year to date to the selected month, next to the prior year to date. Four tiles: cash from operations, free cash flow, cash conversion (operating cash / EBITDA) and the retained-earnings movement the source data does not explain. A working-capital bridge, and a drivers table with days at the year end, days now and the cash effect.
+**On the page.** Cash-flow statement (indirect method), fiscal year to date to the selected month, next to the prior year to date. Four tiles: cash from operations, free cash flow, cash conversion (operating cash / EBITDA) and cash at month end with its change since the year end. The retained-earnings movement the source data does not explain stays as its own statement line, so the statement still ties to the balance sheet; the check itself and its cause are on 7 Data Quality. A working-capital bridge, and a drivers table with days at the year end, days now and the cash effect.
 **How to read it.** The statement starts from net income, adds back D&A, then adds each balance-sheet movement by its cash effect. The last row checks the result against the balance-sheet change in cash and must show 0 (green). The bridge splits each trade balance's change into **activity** (sales or cost growth at the year-end days) and **days** (collection, stock and payment speed). Green releases cash and red ties it up. The steps add up exactly to the balance changes.
 **Walkthrough.** 1) Operating cash is about 80% of EBITDA, which is healthy. 2) Inventory days fell sharply and released cash. Receivable days rose and tied some up again. 3) A large retained-earnings movement is not explained by profit. It is shown on its own row, not hidden in financing, and the Data Quality page flags the same figure.
 **Limits.** This is not a statutory statement. Balances use month-end FX rates, so the movements include translation. Capex is derived (change in net PP&E + D&A) because the source has no fixed-asset register.
@@ -110,14 +110,14 @@ All company data is fictitious (Microsoft's AdventureWorksDW sample, seeded synt
 
 ## 7 · Data Quality
 **Purpose.** Evidence that the numbers can be trusted.
-**On the page.** Eight tiles (files, duplicates removed, blank departments fixed, schema drift, and three integrity checks with pass/fail); injected vs detected issues; per-file profile; findings from the independent analysis.
-**Walkthrough.** 1) Every injected issue is detected: 30/30, 30/30, 1/1. 2) The three checks pass. 3) 76% of budget rows are synthetic, stated openly.
+**On the page.** Eight tiles (ledger files loaded, duplicates removed, blank departments fixed, and five integrity checks: equity roll-forward, balance-sheet difference, rows missing an FX rate, unknown accounts, intercompany difference); injected vs detected issues; per-file profile with schema drift; findings from the independent analysis.
+**Walkthrough.** 1) Every injected issue is detected: 30/30, 30/30, 1/1. 2) Three of the five checks pass; equity roll-forward and intercompany difference are flagged, because the source never closes the year and AR and AP disagree. The "Open checks" note under the tiles gives the cause, the impact (the balance sheet still balances and the cash-flow check is 0) and the owner (group controller, fix in the ERP close). 3) 75% of budget rows are synthetic, stated openly.
 **Key measures.** `DQ Duplicates Removed`, `DQ Balance Sheet Difference`, `DQ Synthetic Budget Share`.
 
 ## 8 · Data Dictionary
 **Purpose.** Explore the model without downloading it.
 **On the page.** Counts of tables, columns, measures and relationships; four slicers (object type tiles and searchable Table, Folder and Name dropdowns; type in a dropdown to search); one table with type, table, name, description, expression and folder.
-**How it works.** The calculated table `Data Dictionary` unions `INFO.VIEW.TABLES`, `COLUMNS`, `MEASURES` and `RELATIONSHIPS` (one variable per object type, as in the INFO.VIEW documentation technique), so it is rebuilt from the model on every refresh and cannot drift. Hidden objects are left out, and the table leaves itself out.
+**How it works.** The calculated table `Data Dictionary` unions `INFO.VIEW.TABLES`, `COLUMNS`, `MEASURES` and `RELATIONSHIPS` (one variable per object type, as in the INFO.VIEW documentation technique), so it is rebuilt from the model on every refresh and cannot drift. Hidden objects are left out, and the table leaves itself out, so the counts on the page are lower than the model totals in the README: the helper measures behind titles, colours and format strings are hidden.
 **Walkthrough.** 1) Click *Measure*. 2) Open *Name (type to search)* and type "cash". 3) Read the description and the DAX of `Cash Bridge Value`. 4) Click *Relationship* to see the star schema as rows.
 **Key measures.** `DD Objects`, `DD Documented %`.
 
@@ -129,7 +129,7 @@ All company data is fictitious (Microsoft's AdventureWorksDW sample, seeded synt
 ## H1 · Revenue Flow (Sankey) (hidden)
 **Purpose.** One picture of the income statement: revenue by region flows into net revenue, which splits into cost of sales, operating expenses, items below EBITDA and net income.
 **How it is built.** Power BI has no built-in Sankey. The chart is one DAX measure (`SVG Sankey`) that returns an SVG image; band width is proportional to the amount. No custom visual has to be installed or trusted.
-**Trade-offs.** It follows every slicer and the Light/Dark toggle, but it is an image: no tooltips or cross-highlighting, and the node list is fixed in the measure. A Sankey cannot draw negative flows, so the measure shows a message when a profit level is negative.
+**Trade-offs.** It follows every slicer and the Light/Dark toggle, but it is an image: no tooltips or cross-highlighting, and the node list is fixed in the measure. A Sankey cannot draw negative flows, so the measure shows a message when a profit level is negative. For the same reason the region bands are drawn before intercompany eliminations and add up to more than net revenue; the subtitle says so.
 **Walkthrough.** 1) Read the subtitle: of every $100 of revenue, how much reaches net income. 2) Filter to one region and watch the bands resize.
 
 ## H2 · Income Statement Explorer (hidden)
@@ -140,12 +140,12 @@ All company data is fictitious (Microsoft's AdventureWorksDW sample, seeded synt
 
 ## H3 · Rolling Forecast (hidden)
 **Purpose.** Will we reach the target? Same components as the Goodly Budget vs Actual page: an "Actuals Until" selector and a month matrix showing actuals up to that month and budget after it.
-**On the page.** Actuals Until and Metric selectors; four cards (rolling forecast, target, required per remaining month, and the reforecast from the method with the lowest backtest error); entity by month matrix (blue = actual, red tint = budget, Total = rolling forecast); target table per entity (gap, attainment, required vs average per month, status); forecast-method table: five methods, their full-year forecast, gap to target, backtest error (MAPE) and bias on the last complete year, with the most accurate in green.
+**On the page.** Actuals Until and Metric selectors; four cards (rolling forecast, target, required per remaining month, and the reforecast from the method with the lowest backtest error); entity by month matrix (blue = actual, red tint = budget, Total = rolling forecast); target table per entity (gap, attainment, required vs average per month, status; Group Eliminations shows a dash and is left out of the on-track count); forecast-method table: five methods, their full-year forecast, gap to target, backtest error (MAPE) and bias on the last complete year, with the most accurate in green.
 **Walkthrough.** 1) Move Actuals Until back to June and watch blue months turn red. 2) Compare "required per month" with "average so far". 3) Sort the table by gap to find entities that will miss. 4) Read the method table: the most accurate method on last year's data is the one to trust, and its bias says whether the plan tends to run high or low.
 **Method and limits.** See [04-methodology.md](04-methodology.md).
 
 ## D1 · Ledger detail (drillthrough)
 **Purpose.** Audit trail: show the ledger rows behind any statement line or entity, so every number traces to a booked row and its source file.
 **How to reach it.** Right-click a line on the P&L, Balance Sheet or another statement table, or an entity in any table or chart, then choose **Drill through > Ledger detail**. All filters on the source page (year, month, currency, region) carry over. **Back** (top left) returns you to the source page.
-**On the page.** One row per month, entity, account and department, showing the local amount with the account sign applied, the rate to CAD, the amount in the reporting currency and the source file. The total ties to the statement line: period actual for P&L lines, month-end balance for balance-sheet lines. With only an entity in context it shows net income.
+**On the page.** One row per month, entity, account and department, showing the local amount with the account sign applied, the rate to CAD, the amount in the reporting currency and the source file. The total ties to the statement line: period actual for P&L lines, month-end balance for balance-sheet lines. With only an entity in context it shows net income. The title names the line ("Ledger · Net Revenue"); the subtitle gives entity, period or as-at month, row count and total, so long line names fit.
 **Key measures.** `Drill Amount`, `Drill Amount LC`, `Drill Rate`, `Drill Rows`.

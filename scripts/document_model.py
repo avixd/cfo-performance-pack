@@ -25,9 +25,11 @@ L += ['```', '',
       'Report-line, selector and bridge tables are deliberately disconnected: measures apply them with `TREATAS` or `SELECTEDVALUE`, '
       'which is the Goodly "template table" pattern for financial statements.', '',
       '## Power Query', '',
-      'Every query reads through one static source, `Folder.Files(DataRoot)`, and filters to the subfolder it needs. '
-      'That keeps refresh free of privacy-level prompts and gateway requirements, and makes adding or removing a period a file operation.', '',
+      'Every query reads through one cloud source: the `data/` folder of the public repository (`SourceRepo` at `SourceRef`), fetched anonymously '
+      'from raw.githubusercontent.com with a static base URL and `RelativePath`. That is the form the Power BI Service refreshes without a gateway, '
+      'and `data/MANIFEST.sha256` (the list of files, with hashes) makes adding or removing a period a file operation.', '',
       '| Function | Purpose |', '|---|---|',
+      '| `fnSourceFiles()` | Every file in the manifest: folder, name, extension and content (fetched only when used) |',
       '| `fnReadCsv(subfolder, fileName)` | One UTF-8 CSV; blank strings become null |',
       '| `fnLoadLedgerFolder(subfolder, scenario)` | Every `GL_*.csv` in a folder: columns matched by name (handles schema drift), exact duplicates removed, blank department mapped to 0 "Unassigned" |', '',
       '<details><summary>fnReadCsv</summary>', '', '```powerquery', M.expressions['fnReadCsv'], '```', '', '</details>', '',

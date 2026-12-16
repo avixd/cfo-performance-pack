@@ -10,7 +10,7 @@ The project is a PBIP (TMDL + PBIR text files), so every measure, visual and col
 
 > **All company data in this repository is fictitious.** It is Microsoft's AdventureWorksDW sample (a fictional bicycle company, MIT licence), re-dated, with seeded synthetic budgets and seeded data-quality issues. Anyone can rebuild `data/` byte for byte from the public sample (`scripts/build_data.py`, seed 20261111) and check it against `data/MANIFEST.sha256` (`scripts/verify_data.py`); CI does this on every push. Exchange rates are real public Bank of Canada rates. Details and the AI-safe workflow (anonymise, fake data, swap source, schema only): [docs/06-ai-safe-workflow.md](docs/06-ai-safe-workflow.md).
 
-> **Report preview:** walkthrough GIF above · [narrated video, 2:48](docs/video/cfo-performance-pack-walkthrough.mp4) · [PDF of all 13 pages](docs/CFO-Performance-Pack.pdf) (5 Dec 2026) · page images below · page-by-page guide: [docs/03-page-guide.md](docs/03-page-guide.md). There is deliberately no public Publish-to-web link: anyone with such a link can see the report, and it needs a licence the project does not pay for ([docs/07-review-and-share.md](docs/07-review-and-share.md)).
+> **Report preview:** walkthrough GIF above · [narrated video, 3:00, recorded from the published report in the Power BI service](docs/video/cfo-performance-pack-walkthrough.mp4) · [PDF of all 13 pages](docs/CFO-Performance-Pack.pdf) (16 Dec 2026) · page images below · page-by-page guide: [docs/03-page-guide.md](docs/03-page-guide.md). There is deliberately no public Publish-to-web link: anyone with such a link can see the report, and it needs a licence the project does not pay for ([docs/07-review-and-share.md](docs/07-review-and-share.md)).
 
 ## Start here
 
@@ -24,6 +24,7 @@ The project is a PBIP (TMDL + PBIR text files), so every measure, visual and col
 | Review, collaborate or share it securely | [docs/07-review-and-share.md](docs/07-review-and-share.md) | A GitHub account to comment |
 | Use an AI assistant or a real data source safely | [docs/06-ai-safe-workflow.md](docs/06-ai-safe-workflow.md) | |
 | See how it would run in production (Dev/Test/Prod, refresh, security, BCBS 239) | [docs/09-production-architecture.md](docs/09-production-architecture.md) | |
+| Check what each requirement is, where it is met and which test proves it | [docs/10-requirements-traceability.md](docs/10-requirements-traceability.md) | |
 | Change measures, pages or data | [Rebuild everything from source](#rebuild-everything-from-source) below | Python 3.10+ |
 
 New to the project? Open the report first (row 2), then read the page guide with the report open beside it.
@@ -38,8 +39,8 @@ Adventure Works Group (fictional; Canadian parent, reports in CAD, fiscal year 1
 
 | Question | What the pack shows (FY2027 YTD, CAD) |
 |---|---|
-| **Is growth organic or bought?** | Revenue +29.5% vs prior year (consolidated, after intercompany eliminations), of which **+22.4% organic**. CAD 1.9M comes from an Australian joint venture that has **no budget**; on budgeted entities only, revenue is +15.2% vs budget. |
-| **Is cost growth eating the upside?** | Operating expenses ran **CAD 3.3M over budget**, absorbing 83% of the gross-profit upside. EBITDA beat budget by only 6.9%, and gross margin is 1.9 pts below budget. |
+| **Is growth organic or bought?** | Revenue +29.5% vs prior year (consolidated, after intercompany eliminations), of which **+22.4% organic**. CAD 1.9M comes from an Australian joint venture that has **no budget**, and France and Germany were budgeted at under half of what they sell. On entities with a credible budget (actual within 2x budget), revenue is **-0.2% vs budget** (CAD -55K): the +21.9% beat is a budgeting gap, not outperformance. |
+| **Is cost growth eating the upside?** | Operating expenses ran **CAD 3.3M over budget** and cost of sales CAD 2.2M over: costs absorbed **89% of the revenue beat**. EBITDA beat budget by only 6.9%, and gross margin is 1.9 pts below budget. |
 | **Where will the year land?** | Rolling outlook (7 months actual + 5 months budget): net income **CAD 11.1M vs 10.5M budget**. |
 | **Is the balance sheet funding growth?** | Not yet in cash: cash **fell CAD 1.2M** since the March year end while receivables **rose CAD 1.7M**, so growth is being financed through customer credit (DSO 56 days, up from 52 at the year end). Operating cash flow is still healthy (CAD 8.4M, 80% of EBITDA); the cash fall comes from capex, an unexplained CAD 9.3M retained-earnings movement in the source data and working capital. Liquidity is not at risk: current ratio 3.6x, debt/equity 0.12x. |
 
@@ -71,7 +72,7 @@ Every page responds to **fiscal year, month, MTD/QTD/YTD and CAD/USD** selectors
 | ![Revenue flow](docs/images/10-revenue-flow.jpg) **H1 Where the revenue goes** | ![Rolling forecast](docs/images/12-rolling-forecast.jpg) **H3 Rolling forecast** |
 | ![Ledger detail](docs/images/13-ledger-detail.jpg) **D1 Ledger detail (drillthrough)** | ![Data Quality](docs/images/06-data-quality.jpg) **Data Quality** |
 
-All 13 pages, including the Income Statement Explorer, Data Dictionary and Notes, are in the [PDF](docs/CFO-Performance-Pack.pdf). Images and PDF captured from Power BI Desktop on 5 Dec 2026 (consolidated figures, after eliminations); the viewer greeting is anonymised.
+All 13 pages, including the Income Statement Explorer, Data Dictionary and Notes, are in the [PDF](docs/CFO-Performance-Pack.pdf). Images and PDF captured from Power BI Desktop on 16 Dec 2026 (consolidated figures, after eliminations); the viewer greeting is anonymised.
 
 ## What is in the repo
 
@@ -87,11 +88,12 @@ docs/03-page-guide.md                   what each page shows and what to click
 docs/04-methodology.md                  method, assumptions and limits of the deep-dive pages (incl. the forecast backtest)
 docs/08-performance.md                  performance baseline, what changed and what is still slow
 docs/09-production-architecture.md      production design: Git and deployment pipelines, incremental refresh, security, BCBS 239 lineage
+docs/10-requirements-traceability.md    each requirement, where it is met, the measures behind it and the test that proves it
 docs/executive-brief.md                 one-page executive brief (also docs/CFO-Executive-Brief.pdf)
 docs/05-download-zip-guide.md           open and refresh the report from a GitHub ZIP download (no Git or Python)
 docs/06-ai-safe-workflow.md             fictitious-data proof; anonymise, fake data, swap source, schema-only sharing
 docs/07-review-and-share.md             how to review and share securely (GitHub, ZIP, PDF; no Python needed)
-docs/CFO-Performance-Pack.pdf           all 13 report pages as a PDF (captured 5 Dec 2026)
+docs/CFO-Performance-Pack.pdf           all 13 report pages as a PDF (captured 16 Dec 2026)
 docs/images/                            page images used in this README
 docs/video/                             narrated walkthrough (MP4, synthetic voice) and its captions (.srt)
 docs/eda/                               data-quality and exploratory analysis report + charts
@@ -99,7 +101,7 @@ scripts/build_data.py                   builds data/ from AdventureWorksDW (seed
 scripts/verify_data.py                  proves data/ (or a rebuild) matches the seeded build: data/MANIFEST.sha256
 scripts/anonymise_data.py               masked copy of any source folder (pseudonyms, scaled amounts) + validation report
 scripts/eda.py                          data-quality checks and EDA -> docs/eda/
-CFO-Performance-Pack.SemanticModel/     the semantic model as TMDL (source of truth): Power Query, tables, 532 measures
+CFO-Performance-Pack.SemanticModel/     the semantic model as TMDL (source of truth): Power Query, tables, 514 measures
 scripts/build_report.py                 writes the 13 PBIR report pages (reads the model from the TMDL)
 scripts/tmdl_model.py                   small TMDL reader used by the report builder, the docs and the tests
 scripts/report_config.py                report-only settings: branding, sidebar colours, header chips
@@ -119,13 +121,13 @@ The model and report were never assembled by hand in the Power BI canvas. The wo
 2. **Apply:** Power BI Desktop picks up the regenerated files with *Apply external changes* (or a reopen) and refreshes.
 3. **Validate:** DAX queries run against the live model through the Power BI Modeling MCP bridge reconcile every headline number to the independent pandas EDA, and the rendered pages are reviewed visually before each commit.
 
-That loop caught real defects that a screenshot-only review would have missed. The EDA was adding returns to budgeted revenue instead of netting them (CAD 33.5M vs the correct 29.6M). A function-built folder path made Power BI demand a gateway. A slicer property name was silently ignored. A department chart was meaningless because the source ledger posts all revenue to one department.
+That loop caught real defects that a screenshot-only review would have missed. The EDA was adding returns to budgeted revenue instead of netting them (CAD 33.5M vs the correct 29.6M, before intercompany eliminations). A function-built folder path made Power BI demand a gateway. A slicer property name was silently ignored. A department chart was meaningless because the source ledger posts all revenue to one department.
 
 ## Code structure
 
 | Layer | Source of truth | How it is changed | What guards it |
 |---|---|---|---|
-| Semantic model (tables, Power Query, 532 measures, roles) | TMDL files in `CFO-Performance-Pack.SemanticModel/definition` | Power BI Desktop (TMDL view), VS Code or Tabular Editor; reviewed as a diff | `tests/test_model.py` (descriptions, references, reserved words, unused measures, relationships, roles) and Microsoft's Best Practice Analyzer rules (Tabular Editor 2, error-level rules fail the build; see `.github/bpa`) |
+| Semantic model (tables, Power Query, 514 measures, roles) | TMDL files in `CFO-Performance-Pack.SemanticModel/definition` | Power BI Desktop (TMDL view), VS Code or Tabular Editor; reviewed as a diff | `tests/test_model.py` (descriptions, references, reserved words, unused measures, relationships, roles) and Microsoft's Best Practice Analyzer rules (Tabular Editor 2, error-level rules fail the build; see `.github/bpa`) |
 | Report (13 pages) | `scripts/build_report.py` + `scripts/report_config.py` | Python; deterministic IDs, so a rebuild with no change rewrites nothing | CI rebuilds the report and fails if the committed pages differ; every field must exist in the TMDL |
 | Model reference | `docs/01-semantic-model.md` | Generated from the TMDL by `scripts/document_model.py` | CI regenerates it and fails on a difference |
 | Data | `data/` | Rebuilt from the public sample by `scripts/build_data.py` | CI rebuilds it and compares all files with `data/MANIFEST.sha256` |
@@ -134,16 +136,17 @@ Up to v1.1 the model itself was also generated from Python (a 2,454-line `model_
 
 ## Run it
 
-> Downloaded the ZIP instead of cloning? Follow **[docs/05-download-zip-guide.md](docs/05-download-zip-guide.md)** (short extract path, DataRoot, troubleshooting, sharing safely).
+> Downloaded the ZIP instead of cloning? Follow **[docs/05-download-zip-guide.md](docs/05-download-zip-guide.md)** (short extract path, first refresh, troubleshooting, sharing safely).
 
-1. Clone the repo and open `CFO-Performance-Pack.pbip` in a recent Power BI Desktop. If it will not open, enable *Options → Preview features → Power BI Project (.pbip) save option* and restart.
-2. **Transform data → Edit parameters → DataRoot**: set it to the full path of this repo's `data\` folder, ending with a backslash, e.g. `C:\src\cfo-performance-pack\data\`.
-3. Click **Refresh**. Every query reads through one folder source, so there are no privacy prompts.
-4. Optional, before pointing the model at a real source or sharing screenshots: set **MaskData** = `true` and a private **MaskScale** (same dialog) to pseudonymise names and scale amounts while loading. See [docs/06-ai-safe-workflow.md](docs/06-ai-safe-workflow.md).
+1. Clone the repo (or download the ZIP) and open `CFO-Performance-Pack.pbip` in a recent Power BI Desktop. If it will not open, enable *Options → Preview features → Power BI Project (.pbip) save option* and restart.
+2. Click **Refresh**. The model reads the CSV files in `data/` straight from this public repository (`https://raw.githubusercontent.com/<SourceRepo>/<SourceRef>/data/…`), so there is no folder path to set. On the first refresh Desktop asks how to connect to `raw.githubusercontent.com`: choose **Anonymous**, and if it asks for a privacy level choose **Public**. No account, key or password is involved.
+3. Optional, before pointing the model at another source or sharing screenshots: set **MaskData** = `true` and a private **MaskScale** (*Transform data → Edit parameters*) to pseudonymise names and scale amounts while loading. See [docs/06-ai-safe-workflow.md](docs/06-ai-safe-workflow.md).
+
+Two parameters say where the data comes from: **SourceRepo** (`avixd/cfo-performance-pack`) and **SourceRef** (`main`; a branch, tag or commit). The file list comes from `data/MANIFEST.sha256`, plus `fx/FX_Rates.csv`. Because the source is a single public web address, the published model refreshes in the Power BI service with no gateway (set the data source credentials to Anonymous there once).
 
 ### Live demo: close the next month
 
-The pack is "closed" at October 2026. Move `data/inbox/GL_Actual_2026-11.csv` into `data/actuals/` and refresh: the as-of month, every title, the YTD figures and the outlook all move to November with no model change. Drop `GL_Budget_FY2028.csv` into `data/budget/` and FY2028 appears in the calendar and selectors. Remove a file and the period disappears.
+The pack is "closed" at October 2026. In your own fork, move `data/inbox/GL_Actual_2026-11.csv` into `data/actuals/`, change its path on the matching line of `data/MANIFEST.sha256` (the hash does not change), push, set **SourceRepo** to your fork and refresh: the as-of month, every title, the YTD figures and the outlook all move to November with no model change. A new budget file (`budget/GL_Budget_FY2028.csv`) listed in the manifest makes FY2028 appear in the calendar and selectors. Remove a file and its line, and the period disappears.
 
 ### Rebuild everything from source
 
@@ -155,7 +158,7 @@ python scripts/document_model.py                                      # model re
 python tests/test_model.py                                            # checks (run after committing: one check compares with Git)
 ```
 
-Never commit your real DataRoot path (the privacy check and a test block it). Only `eda.py` needs extra packages (`pandas`, `numpy`, `scipy`, `matplotlib`); the other scripts use the Python standard library. `build_data.py` expects the pipe-delimited AdventureWorksDW CSVs from the [microsoft/sql-server-samples](https://github.com/microsoft/sql-server-samples) "adventureworks" release.
+Never commit local paths (the privacy check blocks them). Only `eda.py` needs extra packages (`pandas`, `numpy`, `scipy`, `matplotlib`); the other scripts use the Python standard library. `build_data.py` expects the pipe-delimited AdventureWorksDW CSVs from the [microsoft/sql-server-samples](https://github.com/microsoft/sql-server-samples) "adventureworks" release.
 
 ## Data quality and EDA
 

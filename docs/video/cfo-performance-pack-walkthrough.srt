@@ -55,46 +55,50 @@ The indirect cash-flow statement ties to the balance sheet.
 Operations generated CAD 8.4M, yet cash fell CAD 1.2M.
 
 15
-00:01:32,683 --> 00:01:41,067
-A CAD 9.3M retained-earnings movement the ledger does not explain is flagged, not hidden.
+00:01:32,683 --> 00:01:43,029
+A CAD 9.3M retained-earnings movement the ledger does not explain stays on its own line, so the statement still ties.
 
 16
-00:01:41,867 --> 00:01:45,109
+00:01:43,829 --> 00:01:47,072
 The rolling forecast does not assume a method.
 
 17
-00:01:45,409 --> 00:01:52,321
+00:01:47,372 --> 00:01:54,284
 Five methods are replayed against last year; the lowest error, 10%, is recommended.
 
 18
-00:01:53,121 --> 00:02:00,161
+00:01:55,084 --> 00:02:02,124
 Faults seeded into the source, such as duplicates, missing departments and a changed file layout,
 
 19
-00:02:00,461 --> 00:02:04,621
+00:02:02,424 --> 00:02:06,584
 are all detected and reconciled on the data-quality page.
 
 20
-00:02:05,421 --> 00:02:14,360
-532 measures and every page and colour are generated from Python, in the open PBIP format.
+00:02:06,884 --> 00:02:13,839
+Two gaps left in the source are named there, with cause and owner, and flagged on the executive pages.
 
 21
-00:02:14,660 --> 00:02:20,783
-Tests run on every push, and the data rebuilds byte for byte from Microsoft's public sample.
+00:02:14,639 --> 00:02:26,180
+514 measures live as reviewable TMDL text; every page and colour is generated from Python, in the open PBIP format.
 
 22
-00:02:21,583 --> 00:02:26,169
-The findings fit on one page: an executive brief with four actions.
+00:02:26,480 --> 00:02:32,603
+Tests run on every push, and the data rebuilds byte for byte from Microsoft's public sample.
 
 23
-00:02:26,969 --> 00:02:30,660
-The repo also documents the path to production:
+00:02:33,403 --> 00:02:37,989
+The findings fit on one page: an executive brief with four actions.
 
 24
-00:02:30,960 --> 00:02:41,904
-dev, test and prod workspaces, incremental refresh, security and labels, mapped to BCBS 239.
+00:02:38,789 --> 00:02:42,480
+The repo also documents the path to production:
 
 25
-00:02:42,704 --> 00:02:47,163
+00:02:42,780 --> 00:02:53,724
+dev, test and prod workspaces, incremental refresh, security and labels, mapped to BCBS 239.
+
+26
+00:02:54,524 --> 00:02:58,983
 Fictional data, real method. The full project is on GitHub.
 

@@ -7,7 +7,7 @@
     "z": 33000,
     "height": 99.5,
     "width": 550.4,
-    "tabOrder": 33000
+    "tabOrder": 20000
   },
   "visual": {
     "visualType": "cardVisual",
@@ -68,12 +68,12 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "CF Unreconciled Equity"
+                  "Property": "Cash"
                 }
               },
-              "queryRef": "_Measures.CF Unreconciled Equity",
-              "nativeQueryRef": "CF Unreconciled Equity",
-              "displayName": "Unexplained equity"
+              "queryRef": "_Measures.Cash",
+              "nativeQueryRef": "Cash",
+              "displayName": "Cash at month end"
             }
           ]
         }
@@ -282,7 +282,7 @@
             }
           },
           "selector": {
-            "metadata": "_Measures.CF Unreconciled Equity"
+            "metadata": "_Measures.Cash"
           }
         }
       ],
@@ -460,7 +460,7 @@
             }
           },
           "selector": {
-            "metadata": "_Measures.CF Unreconciled Equity"
+            "metadata": "_Measures.Cash"
           }
         }
       ],
@@ -559,7 +559,7 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Unreconciled Equity Text"
+                  "Property": "Cash Change Text"
                 }
               }
             }
@@ -572,8 +572,8 @@
                 }
               }
             ],
-            "metadata": "_Measures.CF Unreconciled Equity",
-            "id": "field-5b70bf94-b0d5-52e4-95c1-0e3a7734c5a4",
+            "metadata": "_Measures.Cash",
+            "id": "field-98a95b90-16c7-530c-b143-c2fd74fbaa6c",
             "order": 0
           }
         }
@@ -719,7 +719,7 @@
                           "Entity": "_Measures"
                         }
                       },
-                      "Property": "Col Muted"
+                      "Property": "Cash Change Color"
                     }
                   }
                 }
@@ -727,8 +727,8 @@
             }
           },
           "selector": {
-            "metadata": "_Measures.CF Unreconciled Equity",
-            "id": "field-5b70bf94-b0d5-52e4-95c1-0e3a7734c5a4"
+            "metadata": "_Measures.Cash",
+            "id": "field-98a95b90-16c7-530c-b143-c2fd74fbaa6c"
           }
         }
       ],
@@ -1100,7 +1100,7 @@
                           "Entity": "_Measures"
                         }
                       },
-                      "Property": "Col Muted"
+                      "Property": "Cash Change Color"
                     }
                   }
                 }
@@ -1122,7 +1122,7 @@
             }
           },
           "selector": {
-            "metadata": "_Measures.CF Unreconciled Equity"
+            "metadata": "_Measures.Cash"
           }
         }
       ]
@@ -1186,7 +1186,7 @@
             "altText": {
               "expr": {
                 "Literal": {
-                  "Value": "'Shows: Cash from Operations, Free Cash Flow, Cash Conversion %, CF Unreconciled Equity'"
+                  "Value": "'Shows: Cash from Operations, Free Cash Flow, Cash Conversion %, Cash'"
                 }
               }
             }

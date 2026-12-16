@@ -24,7 +24,6 @@ NAME = 'CFO-Performance-Pack'
 SM = os.path.join(ROOT, f'{NAME}.SemanticModel', 'definition')
 RP = os.path.join(ROOT, f'{NAME}.Report')
 NS = uuid.UUID('6f1c9a52-3e0b-4f7e-9a51-2b7d0c4e8a10')
-PLACEHOLDER = '<YOUR-LOCAL-PATH>\\data\\'
 
 
 def tag(*parts):
@@ -57,7 +56,7 @@ VC_SCHEMA = 'https://developer.microsoft.com/json-schemas/fabric/item/report/def
 PAGE_SCHEMA = 'https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json'
 W, H = 1280, 720
 C = dict(navy='#1F3A5F', ink='#1F2A37', muted='#5B6676', actual='#2F3B4C', budget='#9AA5B4', py='#C9D0D9',
-         outlook='#8DB3D9', good='#2E7D32', bad='#C0392B', line='#E3E7ED', panel='#FFFFFF', page='#F4F6F9')
+         outlook='#8DB3D9', good='#29702D', bad='#B43628', line='#E3E7ED', panel='#FFFFFF', page='#F4F6F9')
 MEASURE_NAMES = set(MODEL.measures)
 # KPIs with a target for the selected period: the model has a 'KPI Target Text <KPI>' measure for each
 KPI_TARGET = {n[len('KPI Target Text '):] for n in MEASURE_NAMES if n.startswith('KPI Target Text ')}
@@ -440,6 +439,19 @@ class Page:
             self.visuals[-1]['visual']['syncGroup'] = {'groupName': sync, 'fieldChanges': True, 'filterChanges': True}
         return vid
 
+    def reading_order(self):
+        """Tab order (keyboard and screen readers) follows reading order, not build order: sidebar, header, content top to
+        bottom and left to right, footer; decorative shapes (text boxes without alt text) go last. Z-order (drawing) is unchanged.
+        Before 16 Dec 2026 the Executive KPI cards came after the footer."""
+        def key(v):
+            pos = v['position']
+            alt = v['visual'].get('visualContainerObjects', {}).get('general', [{}])[0].get('properties', {}).get('altText')
+            decorative = v['visual']['visualType'] == 'textbox' and not alt
+            zone = 0 if pos['x'] < PANEL_W else 1 if pos['y'] < 90 else 3 if pos['y'] >= FOOT_Y else 2
+            return (decorative, zone, round(pos['y'] / 20), pos['x'])
+        for i, v in enumerate(sorted(self.visuals, key=key)):
+            v['position']['tabOrder'] = (i + 1) * 1000
+
     def chrome(self, title_measure, subtitle_measure):
         """Standard frame shared by every page (reference layout: dark sidebar, header with chips, numbered footer)."""
         self.rect('bg', 0, 0, W, H, 'Page')
@@ -496,12 +508,18 @@ class Page:
         self.rect('theme_track', tx, 5, 76, 30, 'Panel', radius=15, border='Line', transparency=20)
         self.glass_toggle('s_theme', tx + 3, 7, 70, 26, 'Theme Mode[Mode]', 'Theme Toggle Icons', 'Theme')
         self.textline('refreshed', ux + 40, 36, CX + CW - ux - 40, 22, 'Last Refreshed', 7.5, 'Muted', align='right')
-        if keep:   # note when the date slicers select only months after the close (blank otherwise)
+        if self.key in EXEC_PAGES:   # executive pages: selection warning, else the data-checks status; click opens Data Quality
+            nx = max(x + 6, ux + 40)
+            self.button('selnote', nx, 58, CX + CW - nx, 24, '', 'PageNavigation', page=hexid('page', 'dq'),
+                        tooltip='Open the Data Quality page', measure='Header Note', fill=None, text='Header Note', outline=None,
+                        size=7.5, align='right')
+        elif keep:   # note when the date slicers select only months after the close (blank otherwise)
             nx = max(x + 6, ux + 40)
             self.textline('selnote', nx, 58, CX + CW - nx, 24, 'Selection Note', 7.5, 'Warn', align='right')
         self.rect('hdr_line', CX, 86, CW, 1, RULE, transparency=55)
         # footer: numbered notes + page-specific source note
         self.rect('foot_line', CX, FOOT_Y, CW, 1, RULE, transparency=55)
+        # two visuals on purpose: one merged button saves a query but ignores the line break, so note 2 started mid-line (16 Dec 2026)
         self.textline('note1', CX - 4, FOOT_Y + 3, 520, 22, 'Footer Note 1', 7.5, 'Muted')
         self.textline('note2', CX - 4, FOOT_Y + 25, 520, 22, 'Footer Note 2', 7.5, 'Muted')
         self.button('footer', CX + 520, FOOT_Y + 3, CW - 520, 44, '', measure=f'Footer {self.key}', fill=None, text='Muted', outline=None, size=7, align='right')
@@ -531,6 +549,7 @@ class Page:
         obj = self.table_objects(['Insight[Topic]', 'Insight Text'], size=9.5, wrap=True)
         obj['columnWidth'] = [{'properties': {'value': L(100)}, 'selector': {'metadata': 'Insight.Topic'}},
                               {'properties': {'value': L(w * SX - 144)}, 'selector': {'metadata': '_Measures.Insight Text'}}]
+        obj['columnFormatting'] = [{'properties': {'alignment': L('Left')}, 'selector': {'metadata': '_Measures.Insight Text'}}]   # narrative reads left to right; measures default to right
         topics = {1: 'Growth quality', 2: 'Cost absorption', 3: 'Full-year outlook', 4: 'People cost', 5: 'Currency effect'}
         return self.add(key, 'tableEx', x, y, w, h, roles={'Values': [('Insight[Topic]', 'Topic'), ('Insight Text', 'What the numbers say')]},
                         objects=obj, title='=VT Insights', subtitle='Sub Insights', sort=[('Insight[Topic]', 'Ascending')],
@@ -556,19 +575,17 @@ class Page:
     def kpi_row(self, key, x, y, w, h, tiles):
         """A row of KPI tiles as ONE new card visual (cardVisual) instead of ~8 visuals per tile (faster pages).
         tiles: dicts with measure, label, sub, sub_colour, spark, prog_text. Per tile: the value (the measure itself, dynamic format), the label
-        (display name), reference label 1 = comparison text coloured by sub_colour, reference label 2 = progress text, image = sparkline."""
+        (display name), reference label 1 = comparison text coloured by sub_colour, reference label 2 = progress text."""
         def rid(m, n):
             return 'field-' + str(uuid.uuid5(NS, f'{self.pid}/{key}/{m}/{n}'))
         roles = {'Data': [(t['measure'], t['label']) for t in tiles]}
         meta = lambda t: '_Measures.' + t['measure']
-        ref, refval, val, lab, acc, img_measures = [], [], [], [], [], []
+        ref, refval, val, lab, acc = [], [], [], [], []
         for t in tiles:
             md = meta(t)
             tgt = t['measure'] in KPI_TARGET if t.get('target', True) else False
-            if tgt:   # actual vs target for the selected period: target line + attainment bar under the sparkline
-                t = dict(t, prog_text=f"KPI Target Text {t['measure']}", spark=f"SVG Tile {t['measure']}")
-            elif not t.get('spark') and t.get('prog_bar'):
-                t = dict(t, spark=t['prog_bar'])
+            if tgt:   # actual vs target for the selected period: the target line as text
+                t = dict(t, prog_text=f"KPI Target Text {t['measure']}")
             if t.get('sub_colour'):
                 acc.append({'properties': {'show': L(True), 'color': mcolor(t['sub_colour']), 'position': L('Left'), 'width': L(3)}, 'selector': {'metadata': md}})
             for n, rm in enumerate([t.get('sub'), t.get('prog_text')]):
@@ -581,7 +598,6 @@ class Page:
                 refval.append({'properties': vp, 'selector': {'metadata': md, 'id': rid(t['measure'], n)}})
             val.append({'properties': {'fontSize': L(15 if h >= 120 else 12), 'bold': L(True), 'fontColor': T('Title'), 'labelDisplayUnits': L(1), 'horizontalAlignment': L('left')}, 'selector': {'metadata': md}})
             lab.append({'properties': {'fontSize': L(8 if h >= 120 else 7), 'fontColor': T('Muted'), 'position': L('aboveValue'), 'horizontalAlignment': L('left')}, 'selector': {'metadata': md}})
-            img_measures.append(t.get('spark'))
         obj = {'value': val, 'label': lab, 'referenceLabel': ref, 'referenceLabelValue': refval,
                'referenceLabelTitle': [{'properties': {'show': L(False)}, 'selector': {'id': 'default'}}],
                'referenceLabelLayout': [{'properties': {'horizontalAlignment': L('left'), 'position': L('below'), 'verticalAlignment': L('top'),
@@ -593,16 +609,8 @@ class Page:
                'shapeCustomRectangle': [{'properties': {'tileShape': L('rectangleRounded'), 'rectangleRoundedCurve': L(8)}, 'selector': {'id': 'default'}}],
                'accentBar': [{'properties': {'show': L(False)}, 'selector': {'id': 'default'}}] + acc}
         vid = self.add(key, 'cardVisual', x, y, w, h, roles=roles, objects=obj, background=False, header=False)
-        # The card visual draws SVG images almost invisibly, so each tile's sparkline / attainment image is a small image visual laid over
-        # the right half of the tile, beside the value (same geometry as the card's equal-width tiles, 10 px apart).
-        n = len(tiles); tw = (w - (n - 1) * 10) / n
-        for i, im in enumerate(img_measures):
-            if im:
-                tx = x + i * (tw + 10)
-                bar_only = im.startswith('SVG Bar ')        # a pacing bar alone is drawn thin, level with the value
-                iw = tw * (0.30 if bar_only else 0.42)                             # right-aligned beside the value, below the label row
-                self.image(f'{key}_img{i}', CX + (tx + tw - iw - (36 if bar_only else 10)) * SX, CY + (y + (44 if bar_only else 36) - 74) * SY, iw * SX,
-                           (12 if bar_only else 28) * SY, im)
+        # No sparklines or attainment bars (removed 16 Dec 2026 at the owner's request): the tile shows the value, the arrow/number
+        # comparison line and the target line as text, which reads cleanly at card size.
         return vid
 
     def kpi(self, key, x, y, w, h, measure, label, sub=None, sub_colour=None):
@@ -624,35 +632,6 @@ class Page:
             ts.sort(key=lambda t: t['x'])
             x0 = ts[0]['x']; x1 = ts[-1]['x'] + ts[-1]['w']
             self.kpi_row(ts[0]['key'] + '_row', x0, y, x1 - x0, h, ts)
-
-    def kpi_full_old(self, key, x, y, w, h, value, label, glyph, sub=None, sub_colour=None, spark=None, prog_text=None, prog_bar=None, doc_anchor=None, desc=None):
-        """Reference-style KPI card: icon circle, value, label (hover = definition, click = DAX), comparison, sparkline, progress to FY budget."""
-        X = lambda v: CX + (v - 16) * SX
-        Y = lambda v: CY + (v - 74) * SY
-        x0, y0, w0, h0 = X(x), Y(y), w * SX, h * SY
-        self.add(key + '_bg', 'textbox', x0, y0, w0, h0, content=False, header=False,
-                 objects={'general': [{'properties': {'paragraphs': [{'textRuns': [{'value': ''}]}]}}]})
-        ix = 36 if glyph else 6          # compact tiles have no icon, so the text starts at the panel edge
-        if glyph:
-            self.button(key + '_ic', x0 + 8, y0 + 9, 26, 26, glyph, fill='Accent Soft', text='Accent', outline=None, size=10, round_=13, bold=True)
-        # a card visual centres its value: icon tiles keep the value in a fixed box beside the icon, compact tiles are centred throughout
-        al = 'left' if glyph else 'center'
-        if glyph:
-            self.value_card(key + '_v', x0 + ix + 8, y0 + 6, 88, 30, value)
-        else:
-            self.value_card(key + '_v', x0 + 4, y0 + 6, w0 - 8, 30, value)
-        self.button(key + '_l', x0 + ix if glyph else x0 + 4, y0 + 34, (w0 - ix - 6) if glyph else (w0 - 8), 20, label + ' \u24d8', 'WebUrl', url=DOCS_URL + (doc_anchor or ''),
-                    tooltip=(desc or label)[:250], fill=None, text='Muted', outline=None, size=8, align=al)
-        if sub:
-            self.button(key + '_s', x0 + 4, y0 + 56, w0 - 8, 22, '', measure=sub, fill=None, text='Muted', outline=None, size=7.5, align=al)
-            if sub_colour:
-                self.visuals[-1]['visual']['objects']['text'][1]['properties']['fontColor'] = mcolor(sub_colour)
-        if spark:
-            self.image(key + '_sp', x0 + 130, y0 + 9, w0 - 140, 24, spark)
-        if prog_text:
-            self.button(key + '_pt', x0 + 4, y0 + h0 - 36, w0 - 8, 20, '', measure=prog_text, fill=None, text='Muted', outline=None, size=7, align='left')
-        if prog_bar:
-            self.image(key + '_pb', x0 + 10, y0 + h0 - 16, w0 - 20, 10, prog_bar)
 
     def image(self, key, x, y, w, h, measure):
         """Image visual bound to an SVG measure (dataCategory ImageUrl)."""
@@ -713,6 +692,7 @@ class Page:
         if self.hidden:   # reachable in Desktop and through navigation, not shown as a tab to report readers
             page['visibility'] = 'HiddenInViewMode'
         write(os.path.join(pdir, 'page.json'), json.dumps(page, indent=2))
+        self.reading_order()
         for v in self.visuals:
             write(os.path.join(pdir, 'visuals', v['name'], 'visual.json'), json.dumps(v, indent=2, ensure_ascii=False))
 
@@ -751,7 +731,7 @@ def page_overview():
     p.chrome('PT Overview', 'PS Overview')
     p.story('story', 16, 74, 400, 630, 'Overview', '=VT Story', 'Sub Story')
     x0, w4 = 428, 202
-    full(p, 'k0', x0, 74, w4, 136, 'Revenue', 'Net revenue', '$', 'Revenue vs Budget Text', 'Revenue Var Color', 'SVG Spark Revenue', 'Revenue Progress Text', 'SVG Bar Revenue')
+    full(p, 'k0', x0, 74, w4, 136, 'Revenue', 'Net revenue', '$', 'Revenue vs Budget Text', 'Revenue Var Color', None, 'Revenue Progress Text', None)
     full(p, 'k1', x0 + (w4 + 10), 74, w4, 136, 'Organic Growth %', 'Organic growth', '\u2197', 'Revenue Growth Short', 'Revenue Growth Color')
     full(p, 'k2', x0 + 2 * (w4 + 10), 74, w4, 136, 'Revenue New Entities', 'New-entity revenue', '+', 'Entity Budget Status Summary')
     full(p, 'k3', x0 + 3 * (w4 + 10), 74, w4, 136, 'Entities Reporting', 'Entities reporting', '#', 'Sub Entities Short')
@@ -764,11 +744,11 @@ def page_overview():
           roles={'Values': [('Entity[EntityName]', 'Entity'), ('Entity[CurrencyCode]', 'Ccy'), ('Entity[Effective Ownership]', 'Group %'),
                             ('Entity Joined FY', 'Joined'), ('Entity Budget Status', 'Budget'), ('Revenue', 'Rev')]},
           objects=dict(p.table_objects(fields, size=8, colours={'_Measures.Entity Budget Status': 'Entity Budget Status Color'}),
-                       columnWidth=[{'properties': {'value': L(94)}, 'selector': {'metadata': 'Entity.EntityName'}},
-                                    {'properties': {'value': L(36)}, 'selector': {'metadata': 'Entity.CurrencyCode'}},
-                                    {'properties': {'value': L(40)}, 'selector': {'metadata': 'Entity.Effective Ownership'}},
-                                    {'properties': {'value': L(48)}, 'selector': {'metadata': '_Measures.Entity Joined FY'}},
-                                    {'properties': {'value': L(82)}, 'selector': {'metadata': '_Measures.Entity Budget Status'}},
+                       columnWidth=[{'properties': {'value': L(92)}, 'selector': {'metadata': 'Entity.EntityName'}},
+                                    {'properties': {'value': L(32)}, 'selector': {'metadata': 'Entity.CurrencyCode'}},
+                                    {'properties': {'value': L(46)}, 'selector': {'metadata': 'Entity.Effective Ownership'}},   # 46: one decimal (100.0%); Entity needs 92 for Group Eliminations
+                                    {'properties': {'value': L(48)}, 'selector': {'metadata': '_Measures.Entity Joined FY'}},   # 48: FY2026 (42 clipped it; 52 overflowed the 374 px visual)
+                                    {'properties': {'value': L(84)}, 'selector': {'metadata': '_Measures.Entity Budget Status'}},
                                     {'properties': {'value': L(44)}, 'selector': {'metadata': '_Measures.Revenue'}}]),
           title='=VT Entities', subtitle='Sub Entities', sort=[('Entity Joined FY', 'Ascending')])
     p.insights('ins', 428, 498, 384, 206, [1, 3])
@@ -780,20 +760,27 @@ def page_executive():
     p.chrome('PT Executive', 'PS Executive')
     p.card('headline', 16, 74, 1248, 40, 'Headline', None, size=12, colour='Accent')
     w = (1248 - 5 * 10) / 6
-    tiles = [('Revenue', 'Net revenue', '$', 'Revenue vs Budget Text Short', 'Revenue Var Color', 'SVG Spark Revenue', 'Revenue Progress Text', 'SVG Bar Revenue'),
-             ('Gross Profit Margin %', 'Gross margin', '%', 'Gross Margin Text', 'Gross Margin Var Color', 'SVG Spark Gross Margin', 'Gross Margin Progress Text', None),
-             ('EBITDA', 'EBITDA', '\u03a3', 'EBITDA vs Budget Text', 'EBITDA Var Color', 'SVG Spark EBITDA', 'EBITDA Progress Text', 'SVG Bar EBITDA'),
-             ('Net Income', 'Net income', '\u25c6', 'Net Income vs Budget Text', 'Net Income Var Color', 'SVG Spark Net Income', 'Net Income Progress Text', 'SVG Bar Net Income'),
-             ('Net Income Outlook FY', 'FY net income outlook', '\u2197', 'Net Income Outlook Gap Text', 'Net Income Outlook Gap Color', None, 'Net Income Outlook Progress Text', 'SVG Bar Net Income Outlook'),
-             ('Cash', 'Cash at month end', '\u00a4', 'Cash Change Text', 'Cash Change Color', 'SVG Spark Cash', 'Cash Progress Text', None)]
+    tiles = [('Revenue', 'Net revenue', '$', 'Revenue vs Budget Text Short', 'Revenue Var Color', None, 'Revenue Progress Text', None),
+             ('Gross Profit Margin %', 'Gross margin', '%', 'Gross Margin Text', 'Gross Margin Var Color', None, 'Gross Margin Progress Text', None),
+             ('EBITDA', 'EBITDA', '\u03a3', 'EBITDA vs Budget Text', 'EBITDA Var Color', None, 'EBITDA Progress Text', None),
+             ('Net Income', 'Net income', '\u25c6', 'Net Income vs Budget Text', 'Net Income Var Color', None, 'Net Income Progress Text', None),
+             ('Net Income Outlook FY', 'FY net income outlook', '\u2197', 'Net Income Outlook Gap Text', 'Net Income Outlook Gap Color', None, 'Net Income Outlook Progress Text', None),
+             ('Cash', 'Cash at month end', '\u00a4', 'Cash Change Text', 'Cash Change Color', None, 'Cash Progress Text', None)]
     for i, t in enumerate(tiles):
         full(p, f'k{i}', 16 + i * (w + 10), 120, w, 136, *t)
     wf = p.axes({'sentimentColors': [{'properties': {'increaseFill': T('Good'), 'decreaseFill': T('Bad'), 'totalFill': solid(SERIES['total'])}}],
-                 'labels': [{'properties': {'show': L(True), 'labelDisplayUnits': L(1), 'fontSize': L(8.5), 'color': T('Text')}}]}, value_axis=False)
+                 'labels': [{'properties': {'show': L(True), 'labelDisplayUnits': L(1), 'fontSize': L(8.5), 'color': T('Text'),
+                                            'labelPosition': L('OutsideEnd')}}]}, value_axis=False, legend=False)
+    # no legend (as on the Balance Sheet and Cash Flow waterfalls): it took a row, so the revenue bridge lost its step names;
+    # labels outside the bar end: '($3.3M)' sat on top of its bar (16 Dec 2026)
+    def wf_range(name):   # axis range from measures: headroom for the labels whatever the selection (the axis itself stays hidden)
+        o = json.loads(json.dumps(wf))
+        o['valueAxis'][0]['properties'].update({'start': {'expr': mfield(f'Axis Min {name} Bridge')}, 'end': {'expr': mfield(f'Axis Max {name} Bridge')}})
+        return o
     p.add('wf_rev', 'waterfallChart', 16, 266, 404, 190, roles={'Category': ['Revenue Bridge[Step]'], 'Y': [('Revenue Bridge Value', 'Revenue growth')]},
-          objects=wf, title='=Title Revenue Bridge', subtitle='Sub Revenue Bridge', sort=[('Revenue Bridge[Step]', 'Ascending')])
+          objects=wf_range('Revenue'), title='=Title Revenue Bridge', subtitle='Sub Revenue Bridge', sort=[('Revenue Bridge[Step]', 'Ascending')])
     p.add('wf_ebitda', 'waterfallChart', 430, 266, 404, 190, roles={'Category': ['EBITDA Bridge[Step]'], 'Y': [('EBITDA Bridge Value', 'EBITDA variance')]},
-          objects=wf, title='=Title EBITDA Bridge', subtitle='Sub EBITDA Bridge', sort=[('EBITDA Bridge[Step]', 'Ascending')])
+          objects=wf_range('EBITDA'), title='=Title EBITDA Bridge', subtitle='Sub EBITDA Bridge', sort=[('EBITDA Bridge[Step]', 'Ascending')])
     p.insights('ins', 844, 266, 420, 190, [1, 2, 5])
     fields = ['Exception Rank Shown', 'Entity[EntityName]', 'Report Line[LineName]', 'Exception Actual', 'Exception Var', 'Exception Var %']
     p.add('exceptions', 'tableEx', 16, 466, 620, 238,
@@ -812,19 +799,19 @@ def page_bva():
     p.chrome('PT BvA', 'Title BvA')
     p.slicer('s_metric', 16, 74, 640, 44, 'Metric[Metric]', None, mode='Basic', single=True, horizontal=True, content=True)
     w = (1248 - 2 * 10) / 3
-    tiles = [('Metric Actual', 'Actual', '$', 'Metric Var Text', 'Metric Var Color', 'SVG Spark Metric', 'Metric Progress Text', 'SVG Bar Metric'),
-             ('Metric PY', 'Prior year', '\u21ba', 'Metric Growth Text', 'Metric Growth Color', 'SVG Spark Metric PY', None, None),
-             ('Metric Outlook FY', 'Full-year outlook', '\u2197', 'Metric Gap Text', 'Metric Gap Color', None, 'Metric Outlook Progress Text', 'SVG Bar Metric Outlook')]
+    tiles = [('Metric Actual', 'Actual', '$', 'Metric Var Text', 'Metric Var Color', None, 'Metric Progress Text', None),
+             ('Metric PY', 'Prior year', '\u21ba', 'Metric Growth Text', 'Metric Growth Color', None, None, None),
+             ('Metric Outlook FY', 'Full-year outlook', '\u2197', 'Metric Gap Text', 'Metric Gap Color', None, 'Metric Outlook Progress Text', None)]
     for i, t in enumerate(tiles):
-        full(p, f'k{i}', 16 + i * (w + 10), 124, w, 132, *t)
-    combo(p, 'trend', 16, 264, 620, 226, '=Title BvA Trend', 'Sub Monthly')
+        full(p, f'k{i}', 16 + i * (w + 10), 124, w, 138, *t)    # 138: the second reference line was clipped at 132
+    combo(p, 'trend', 16, 270, 620, 220, '=Title BvA Trend', 'Sub Monthly')
     obj = p.axes({'dataPoint': [{'properties': {'fill': solid(SERIES['actual'])}, 'selector': {'metadata': '_Measures.Metric Cumulative Actual'}},
                                 {'properties': {'fill': solid(SERIES['outlook'])}, 'selector': {'metadata': '_Measures.Metric Cumulative Outlook'}},
                                 {'properties': {'fill': solid(SERIES['budget'])}, 'selector': {'metadata': '_Measures.Metric Cumulative Budget'}}],
                   'lineStyles': [{'properties': {'lineStyle': L('dashed')}, 'selector': {'metadata': '_Measures.Metric Cumulative Outlook'}},
                                  {'properties': {'lineStyle': L('dotted')}, 'selector': {'metadata': '_Measures.Metric Cumulative Budget'}},
                                  {'properties': {'strokeWidth': L(3)}, 'selector': {'metadata': '_Measures.Metric Cumulative Actual'}}]})
-    p.add('cum', 'lineChart', 646, 264, 618, 226,
+    p.add('cum', 'lineChart', 646, 270, 618, 220,
           roles={'Category': ['Date[Month Name]'],
                  'Y': [('Metric Cumulative Actual', 'Actual YTD'), ('Metric Cumulative Outlook', 'Outlook'), ('Metric Cumulative Budget', 'Budget')]},
           objects=obj, title='=Title BvA Outlook', subtitle='Sub Cumulative', sort=[('Date[Month Name]', 'Ascending')])
@@ -905,7 +892,7 @@ def page_cashflow():
     tiles = [('Cash from Operations', 'Cash from operations', 'CFO vs PY Text', 'CFO vs PY Color'),
              ('Free Cash Flow', 'Free cash flow', 'FCF Text', 'Col Muted'),
              ('Cash Conversion %', 'Cash conversion', 'Cash Conversion Text', 'Col Muted'),
-             ('CF Unreconciled Equity', 'Unexplained equity', 'Unreconciled Equity Text', 'Col Muted')]
+             ('Cash', 'Cash at month end', 'Cash Change Text', 'Cash Change Color')]   # was 'Unexplained equity': a source-data gap, now on Data Quality
     w = (648 - 3 * 10) / 4
     for i, (m, lab, sub, col) in enumerate(tiles):
         p.kpi(f'k{i}', 626 + i * (w + 10), 74, w, 110, m, lab, sub, col)
@@ -922,6 +909,7 @@ def page_cashflow():
 
 
 GL_PAGE = hexid('page', 'gl')
+EXEC_PAGES = ('Overview', 'Executive')   # pages that carry the data-checks status in the header
 
 
 def page_gl():
@@ -1081,8 +1069,7 @@ def page_isx():
     obj = p.axes({'dataPoint': [{'properties': {'fill': solid(SERIES['actual'])}, 'selector': {'metadata': '_Measures.Focus Monthly CY'}},
                                 {'properties': {'fill': solid(SERIES['py'])}, 'selector': {'metadata': '_Measures.Focus Monthly PY'}}],
                   'lineStyles': [{'properties': {'lineChartType': L('smooth'), 'strokeWidth': L(2), 'showMarker': L(True)}}],
-                  'labels': [{'properties': {'show': L(True), 'labelDisplayUnits': L(1), 'fontSize': L(7.5), 'color': T('Text')}},
-                             {'properties': {'showSeries': L(False)}, 'selector': {'metadata': '_Measures.Focus Monthly PY'}}]}, value_axis=False)
+                  'labels': [{'properties': {'show': L(False)}}]}, value_axis=False)   # labels collided with the PY line; the summary bullets and tooltips carry the values
     p.add('trend', 'lineChart', 16, 530, 470, 174, roles={'Category': ['Date[Month Name]'], 'Y': [('Focus Monthly CY', 'CY'), ('Focus Monthly PY', 'PY')]},
           objects=obj, title='=VT Focus Trend', subtitle='Sub Focus Trend', sort=[('Date[Month Name]', 'Ascending')])
     # right: unit toggle, expandable statement matrix, method notes
@@ -1154,9 +1141,9 @@ THEME_NAME = 'CFO-Performance-Pack-Theme.json'
 def theme():
     return {
         'name': 'CFO Performance Pack',
-        'dataColors': [SERIES['actual'], '#2A9DB0', '#E0A33A', SERIES['outlook'], SERIES['budget'], '#5B6676', SERIES['py'], '#2E7D32', '#C0392B'],
+        'dataColors': [SERIES['actual'], '#2A9DB0', '#E0A33A', SERIES['outlook'], SERIES['budget'], '#5B6676', SERIES['py'], '#29702D', '#B43628'],
         'foreground': '#1F2A37', 'background': '#FFFFFF', 'backgroundLight': '#F4F6F9', 'tableAccent': HEADER_BG,
-        'good': '#2E7D32', 'bad': '#C0392B', 'neutral': SERIES['budget'],
+        'good': '#29702D', 'bad': '#B43628', 'neutral': SERIES['budget'],
         'textClasses': {'callout': {'fontSize': 19, 'fontFace': FONT, 'color': '#1F2A37'},
                         'title': {'fontSize': 10.5, 'fontFace': FONT, 'color': '#1F2A37'},
                         'header': {'fontSize': 10.5, 'fontFace': FONT, 'color': '#1F2A37'},
