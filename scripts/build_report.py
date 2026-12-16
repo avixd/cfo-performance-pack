@@ -506,8 +506,9 @@ class Page:
         self.rect('hdr_line', CX, 86, CW, 1, RULE, transparency=55)
         # footer: numbered notes + page-specific source note
         self.rect('foot_line', CX, FOOT_Y, CW, 1, RULE, transparency=55)
-        # both numbered notes in one visual (one query instead of two; performance review 16 Dec 2026)
-        self.textline('notes12', CX - 4, FOOT_Y + 3, 520, 44, 'Footer Numbered Notes', 7.5, 'Muted')
+        # two visuals on purpose: one merged button saves a query but ignores the line break, so note 2 started mid-line (16 Dec 2026)
+        self.textline('note1', CX - 4, FOOT_Y + 3, 520, 22, 'Footer Note 1', 7.5, 'Muted')
+        self.textline('note2', CX - 4, FOOT_Y + 25, 520, 22, 'Footer Note 2', 7.5, 'Muted')
         self.button('footer', CX + 520, FOOT_Y + 3, CW - 520, 44, '', measure=f'Footer {self.key}', fill=None, text='Muted', outline=None, size=7, align='right')
 
     # ---------------------------------------------------------------- content building blocks

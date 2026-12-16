@@ -1952,8 +1952,8 @@ table _Measures
 		displayFolder: 10 Layout
 		lineageTag: d28b174b-d3bc-55cd-ab39-5f190d528c9c
 
-	/// Header note: the selection warning when the chosen months are not closed, otherwise the data-checks status.
-	measure 'Header Note' = VAR s = [Selection Note] RETURN IF ( s <> "", s, [DQ Status Text] )
+	/// Header note: the selection warning when the chosen months are not closed, otherwise the data-checks status. The leading "" & keeps the result typed as text: a button's text property rejected the untyped result in Desktop.
+	measure 'Header Note' = VAR s = [Selection Note] RETURN "" & IF ( s <> "", s, [DQ Status Text] )
 		isHidden
 		displayFolder: 10 Layout
 		lineageTag: 53af4cee-6727-5f86-9875-80f8951a28f7
@@ -1963,12 +1963,6 @@ table _Measures
 		isHidden
 		displayFolder: 10 Layout
 		lineageTag: 5ebb3f79-9f1e-5395-8fd3-439d9ee89bbe
-
-	/// Both numbered footer notes in one text (one visual instead of two: one query less on every page).
-	measure 'Footer Numbered Notes' = [Footer Note 1] & UNICHAR ( 10 ) & [Footer Note 2]
-		isHidden
-		displayFolder: 10 Layout
-		lineageTag: e0b4e7e8-b865-5c16-9bd4-9f8ae52c55b3
 
 	/// Full-year net income outlook as a share of the full-year budget.
 	measure 'Net Income Outlook Progress' = DIVIDE ( [Net Income Outlook FY], [Net Income Budget FY] )
