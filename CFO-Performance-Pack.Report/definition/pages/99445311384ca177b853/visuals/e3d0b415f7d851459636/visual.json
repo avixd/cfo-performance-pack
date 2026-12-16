@@ -292,7 +292,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "8D"
+                  "Value": "9D"
                 }
               }
             },
@@ -336,7 +336,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "8D"
+                  "Value": "9D"
                 }
               }
             },
@@ -380,7 +380,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "8D"
+                  "Value": "9D"
                 }
               }
             },
@@ -424,7 +424,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "8D"
+                  "Value": "9D"
                 }
               }
             },
@@ -475,7 +475,7 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Revenue vs Budget Text"
+                  "Property": "Revenue vs Budget Credible Text"
                 }
               }
             }
@@ -633,7 +633,7 @@
                           "Entity": "_Measures"
                         }
                       },
-                      "Property": "Revenue Var Color"
+                      "Property": "Revenue Credible Color"
                     }
                   }
                 }
@@ -1034,7 +1034,7 @@
                           "Entity": "_Measures"
                         }
                       },
-                      "Property": "Revenue Var Color"
+                      "Property": "Revenue Credible Color"
                     }
                   }
                 }

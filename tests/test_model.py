@@ -155,7 +155,7 @@ for _f in glob.glob(os.path.join(SM, '**', '*.tmdl'), recursive=True):
 # 14 counts quoted in the docs match the model (they drifted twice: 493, then 532)
 for _doc in ['README.md', 'scripts/build_video.py', 'docs/video/cfo-performance-pack-walkthrough.srt'] + sorted(os.path.relpath(f, ROOT) for f in glob.glob(os.path.join(ROOT, 'docs', '*.md'))):
     _t = open(os.path.join(ROOT, _doc), encoding='utf-8').read()
-    for _n in re.findall(r'(\d[\d,]*) measures(?! at the time)', _t):   # historical counts are labelled 'at the time'
+    for _n in re.findall(r'(\d[\d,]*)\s+(?:DAX\s+)?measures(?! at the time)', _t):   # historical counts say 'at the time'; '532 DAX measures' slipped through until 16 Dec 2026
         check(int(_n.replace(',', '')) == len(measures), f'{_doc}: says {_n} measures, the model has {len(measures)}')
     for _n in re.findall(r"\('(\d+)', 'DAX measures", _t):        # the video's 'Built as code' card
         check(int(_n) == len(measures), f'{_doc}: card says {_n} measures, the model has {len(measures)}')

@@ -537,22 +537,23 @@ class Page:
                 'grid': [{'properties': {'rowPadding': L(3), 'gridHorizontal': L(True), 'gridHorizontalColor': solid(SERIES['grid']),
                                          'gridVertical': L(False), 'outlineColor': solid(SERIES['grid'])}}]}
 
-    def story(self, key, x, y, w, h, page, title, subtitle, size=9.5, head=('Topic', 'Detail')):
+    def story(self, key, x, y, w, h, page, title, subtitle, size=9.5, head=('Topic', 'Detail'), col1=96):
         obj = self.table_objects(['Story[Section]', 'Story[Text]'], size=size, wrap=True)
-        obj['columnWidth'] = [{'properties': {'value': L(96)}, 'selector': {'metadata': 'Story.Section'}},
-                              {'properties': {'value': L(w * SX - 140)}, 'selector': {'metadata': 'Story.Text'}}]
+        obj['columnWidth'] = [{'properties': {'value': L(col1)}, 'selector': {'metadata': 'Story.Section'}},
+                              {'properties': {'value': L(w * SX - col1 - 44)}, 'selector': {'metadata': 'Story.Text'}}]
         return self.add(key, 'tableEx', x, y, w, h, roles={'Values': [('Story[Section]', head[0]), ('Story[Text]', head[1])]},
                         objects=obj, title=title, subtitle=subtitle, sort=[('Story[Section]', 'Ascending')],
                         filters=[cat_filter(hexid(self.pid, key, 'f'), 'Story', 'Page', [page])])
 
-    def insights(self, key, x, y, w, h, keys):
+    def insights(self, key, x, y, w, h, keys, title='=VT Insights', subtitle='Sub Insights'):
         obj = self.table_objects(['Insight[Topic]', 'Insight Text'], size=9.5, wrap=True)
         obj['columnWidth'] = [{'properties': {'value': L(100)}, 'selector': {'metadata': 'Insight.Topic'}},
                               {'properties': {'value': L(w * SX - 144)}, 'selector': {'metadata': '_Measures.Insight Text'}}]
         obj['columnFormatting'] = [{'properties': {'alignment': L('Left')}, 'selector': {'metadata': '_Measures.Insight Text'}}]   # narrative reads left to right; measures default to right
-        topics = {1: 'Growth quality', 2: 'Cost absorption', 3: 'Full-year outlook', 4: 'People cost', 5: 'Currency effect'}
+        topics = {1: 'Growth quality', 2: 'Cost absorption', 3: 'Full-year outlook', 4: 'People cost', 5: 'Currency effect',
+                  6: 'What happened', 7: 'Why', 8: 'What to do'}
         return self.add(key, 'tableEx', x, y, w, h, roles={'Values': [('Insight[Topic]', 'Topic'), ('Insight Text', 'What the numbers say')]},
-                        objects=obj, title='=VT Insights', subtitle='Sub Insights', sort=[('Insight[Topic]', 'Ascending')],
+                        objects=obj, title=title, subtitle=subtitle, sort=[('Insight[Topic]', 'Ascending')],
                         filters=[cat_filter(hexid(self.pid, key, 'f'), 'Insight', 'Topic', [topics[k] for k in keys])])
 
     def card(self, key, x, y, w, h, measure, label=None, size=20, colour='Text', colour_measure=None, label_size=8.5, content=True):
@@ -694,7 +695,26 @@ class Page:
         write(os.path.join(pdir, 'page.json'), json.dumps(page, indent=2))
         self.reading_order()
         for v in self.visuals:
+            min_font(v)
             write(os.path.join(pdir, 'visuals', v['name'], 'visual.json'), json.dumps(v, indent=2, ensure_ascii=False))
+
+
+MIN_PT = 9   # smallest text size anywhere in the report (review 16 Dec 2026: no text under 9 pt at 100% zoom)
+
+
+def min_font(node):
+    """Raise every literal font size below MIN_PT to MIN_PT (fontSize / textSize properties, at any depth)."""
+    if isinstance(node, dict):
+        for k, v in node.items():
+            if k in ('fontSize', 'textSize') and isinstance(v, dict):
+                lit = v.get('expr', {}).get('Literal', {}).get('Value')
+                if isinstance(lit, str) and lit.endswith('D') and float(lit[:-1]) < MIN_PT:
+                    v['expr']['Literal']['Value'] = f'{MIN_PT}D'
+            else:
+                min_font(v)
+    elif isinstance(node, list):
+        for v in node:
+            min_font(v)
 
 
 # ============================================================== pages (content authored on the 1248 x 630 grid from x=16, y=74)
@@ -728,10 +748,10 @@ def combo(p, key, x, y, w, h, title, subtitle):
 
 def page_overview():
     p = Page('99445311384ca177b853', TAB['99445311384ca177b853'], 'Overview')
-    p.chrome('PT Overview', 'PS Overview')
+    p.chrome('PT Overview', 'Answer Short')   # the finding, not the perimeter counts (review 16 Dec 2026)
     p.story('story', 16, 74, 400, 630, 'Overview', '=VT Story', 'Sub Story')
     x0, w4 = 428, 202
-    full(p, 'k0', x0, 74, w4, 136, 'Revenue', 'Net revenue', '$', 'Revenue vs Budget Text', 'Revenue Var Color', None, 'Revenue Progress Text', None)
+    full(p, 'k0', x0, 74, w4, 136, 'Revenue', 'Net revenue', '$', 'Revenue vs Budget Credible Text', 'Revenue Credible Color', None, 'Revenue Progress Text', None)
     full(p, 'k1', x0 + (w4 + 10), 74, w4, 136, 'Organic Growth %', 'Organic growth', '\u2197', 'Revenue Growth Short', 'Revenue Growth Color')
     full(p, 'k2', x0 + 2 * (w4 + 10), 74, w4, 136, 'Revenue New Entities', 'New-entity revenue', '+', 'Entity Budget Status Summary')
     full(p, 'k3', x0 + 3 * (w4 + 10), 74, w4, 136, 'Entities Reporting', 'Entities reporting', '#', 'Sub Entities Short')
@@ -756,41 +776,35 @@ def page_overview():
 
 
 def page_executive():
+    """Ten-second page (review 16 Dec 2026): the answer, five KPIs coloured by credible budgets or the core region, the two
+    bridges, three sentences (what happened, why, what to do) and the decisions needed. The top-5 variance table moved to
+    Budget vs Actual, which already has the entity variance bars."""
     p = Page(hexid('page', 'exec'), TAB[hexid('page', 'exec')], 'Executive')
     p.chrome('PT Executive', 'PS Executive')
     p.card('headline', 16, 74, 1248, 40, 'Headline', None, size=12, colour='Accent')
-    w = (1248 - 5 * 10) / 6
-    tiles = [('Revenue', 'Net revenue', '$', 'Revenue vs Budget Text Short', 'Revenue Var Color', None, 'Revenue Progress Text', None),
-             ('Gross Profit Margin %', 'Gross margin', '%', 'Gross Margin Text', 'Gross Margin Var Color', None, 'Gross Margin Progress Text', None),
-             ('EBITDA', 'EBITDA', '\u03a3', 'EBITDA vs Budget Text', 'EBITDA Var Color', None, 'EBITDA Progress Text', None),
-             ('Net Income', 'Net income', '\u25c6', 'Net Income vs Budget Text', 'Net Income Var Color', None, 'Net Income Progress Text', None),
+    w = (1248 - 4 * 10) / 5
+    tiles = [('Revenue', 'Net revenue', '$', 'Revenue vs Budget Credible Text', 'Revenue Credible Color', None, 'Revenue Progress Text', None),
+             ('EBITDA', 'EBITDA', '\u03a3', 'EBITDA vs Budget Core Text', 'EBITDA Core Color', None, 'EBITDA Progress Text', None),
+             ('Net Income', 'Net income', '\u25c6', 'Net Income vs Budget Core Text', 'Net Income Core Color', None, 'Net Income Progress Text', None),
              ('Net Income Outlook FY', 'FY net income outlook', '\u2197', 'Net Income Outlook Gap Text', 'Net Income Outlook Gap Color', None, 'Net Income Outlook Progress Text', None),
              ('Cash', 'Cash at month end', '\u00a4', 'Cash Change Text', 'Cash Change Color', None, 'Cash Progress Text', None)]
     for i, t in enumerate(tiles):
         full(p, f'k{i}', 16 + i * (w + 10), 120, w, 136, *t)
     wf = p.axes({'sentimentColors': [{'properties': {'increaseFill': T('Good'), 'decreaseFill': T('Bad'), 'totalFill': solid(SERIES['total'])}}],
-                 'labels': [{'properties': {'show': L(True), 'labelDisplayUnits': L(1), 'fontSize': L(8.5), 'color': T('Text'),
+                 'labels': [{'properties': {'show': L(True), 'labelDisplayUnits': L(1), 'fontSize': L(9), 'color': T('Text'),
                                             'labelPosition': L('OutsideEnd')}}]}, value_axis=False, legend=False)
-    # no legend (as on the Balance Sheet and Cash Flow waterfalls): it took a row, so the revenue bridge lost its step names;
-    # labels outside the bar end: '($3.3M)' sat on top of its bar (16 Dec 2026)
+    # no legend (as on the Balance Sheet and Cash Flow waterfalls); labels outside the bar end; axis range from measures so labels have room
+
     def wf_range(name):   # axis range from measures: headroom for the labels whatever the selection (the axis itself stays hidden)
         o = json.loads(json.dumps(wf))
         o['valueAxis'][0]['properties'].update({'start': {'expr': mfield(f'Axis Min {name} Bridge')}, 'end': {'expr': mfield(f'Axis Max {name} Bridge')}})
         return o
-    p.add('wf_rev', 'waterfallChart', 16, 266, 404, 190, roles={'Category': ['Revenue Bridge[Step]'], 'Y': [('Revenue Bridge Value', 'Revenue growth')]},
+    p.add('wf_rev', 'waterfallChart', 16, 266, 619, 200, roles={'Category': ['Revenue Bridge[Step]'], 'Y': [('Revenue Bridge Value', 'Revenue growth')]},
           objects=wf_range('Revenue'), title='=Title Revenue Bridge', subtitle='Sub Revenue Bridge', sort=[('Revenue Bridge[Step]', 'Ascending')])
-    p.add('wf_ebitda', 'waterfallChart', 430, 266, 404, 190, roles={'Category': ['EBITDA Bridge[Step]'], 'Y': [('EBITDA Bridge Value', 'EBITDA variance')]},
+    p.add('wf_ebitda', 'waterfallChart', 645, 266, 619, 200, roles={'Category': ['EBITDA Bridge[Step]'], 'Y': [('EBITDA Bridge Value', 'EBITDA variance')]},
           objects=wf_range('EBITDA'), title='=Title EBITDA Bridge', subtitle='Sub EBITDA Bridge', sort=[('EBITDA Bridge[Step]', 'Ascending')])
-    p.insights('ins', 844, 266, 420, 190, [1, 2, 5])
-    fields = ['Exception Rank Shown', 'Entity[EntityName]', 'Report Line[LineName]', 'Exception Actual', 'Exception Var', 'Exception Var %']
-    p.add('exceptions', 'tableEx', 16, 466, 620, 238,
-          roles={'Values': [('Exception Rank Shown', '#'), ('Entity[EntityName]', 'Entity'), ('Report Line[LineName]', 'P&L line'),
-                            ('Exception Actual', 'Actual (K)'), ('Exception Var', 'Var (K)'), ('Exception Var %', 'Var %')]},
-          objects=p.table_objects(fields, colours={'_Measures.Exception Var': 'Exception Color', '_Measures.Exception Var %': 'Exception Color'}),
-          title='=VT Exceptions', subtitle='Sub Exceptions', sort=[('Exception Rank Shown', 'Ascending')],
-          filters=[cat_filter(hexid(p.pid, 'exceptions', 'f'), 'Report Line', 'LineType', ['Detail']),
-                   cat_filter(hexid(p.pid, 'exceptions', 'g'), 'Report Line', 'Statement', ['Income Statement'])])
-    p.bars('by_entity', 646, 466, 618, 238, 'Entity[EntityName]', 'Metric Var vs Budget', 'Metric Var Color', '=VT Exec Entity', 'Sub Entity Variance')
+    p.insights('ins', 16, 476, 619, 228, [6, 7, 8], title='=VT Answer', subtitle='Sub Answer')
+    p.story('decisions', 645, 476, 619, 228, 'Decisions', '=VT Decisions', 'Sub Decisions', size=9, head=('Decision', 'Owner · by when'), col1=330)
     return p
 
 
@@ -815,8 +829,17 @@ def page_bva():
           roles={'Category': ['Date[Month Name]'],
                  'Y': [('Metric Cumulative Actual', 'Actual YTD'), ('Metric Cumulative Outlook', 'Outlook'), ('Metric Cumulative Budget', 'Budget')]},
           objects=obj, title='=Title BvA Outlook', subtitle='Sub Cumulative', sort=[('Date[Month Name]', 'Ascending')])
-    p.bars('by_entity', 16, 498, 620, 206, 'Entity[EntityName]', 'Metric Var vs Budget', 'Metric Var Color', '=Title Variance by Entity', 'Sub Entity Variance')
-    p.bars('by_dept', 646, 498, 618, 206, 'Department[DepartmentName]', 'Operating Expenses Var vs Budget', 'Operating Expenses Var Color',
+    p.bars('by_entity', 16, 498, 404, 206, 'Entity[EntityName]', 'Metric Var vs Budget', 'Metric Var Color', '=Title Variance by Entity', 'Sub Entity Variance')
+    # top-5 variance table moved here from the Executive page (review 16 Dec 2026)
+    fields = ['Exception Rank Shown', 'Entity[EntityName]', 'Report Line[LineName]', 'Exception Actual', 'Exception Var', 'Exception Var %']
+    p.add('exceptions', 'tableEx', 430, 498, 420, 206,
+          roles={'Values': [('Exception Rank Shown', '#'), ('Entity[EntityName]', 'Entity'), ('Report Line[LineName]', 'P&L line'), ('Exception Actual', 'Actual (K)'),
+                            ('Exception Var', 'Var (K)'), ('Exception Var %', 'Var %')]},
+          objects=p.table_objects(fields, colours={'_Measures.Exception Var': 'Exception Color', '_Measures.Exception Var %': 'Exception Color'}),
+          title='=VT Exceptions', subtitle='Sub Exceptions', sort=[('Exception Rank Shown', 'Ascending')],
+          filters=[cat_filter(hexid(p.pid, 'exceptions', 'f'), 'Report Line', 'LineType', ['Detail']),
+                   cat_filter(hexid(p.pid, 'exceptions', 'g'), 'Report Line', 'Statement', ['Income Statement'])])
+    p.bars('by_dept', 860, 498, 404, 206, 'Department[DepartmentName]', 'Operating Expenses Var vs Budget', 'Operating Expenses Var Color',
            '=Title Variance by Department', 'Sub Department', sort_desc=False)
     return p
 
@@ -1099,10 +1122,10 @@ def page_rf():
     cslicer(p, 'f_until', 16, 74, 220, 64, 'Actuals Until[Label]', 'Actuals until', single=True, sort=[('Actuals Until[Label]', 'Descending')])
     cslicer(p, 'f_metric', 246, 74, 800, 64, 'Metric[Metric]', 'Metric', mode='Basic', single=True, horizontal=True)
     w = (1248 - 3 * 10) / 4
-    for i, (m, lab, sub, col) in enumerate([('RF Total', 'Rolling forecast (actual + remaining budget)', 'RF Total Text', 'RF Status Color'),
+    for i, (m, lab, sub, col) in enumerate([('RF Total', 'Plan on: actual + remaining budget', 'RF Total Text', 'RF Status Color'),
                                             ('RF Target', 'Target', 'RF Target Text', None),
                                             ('RF Required per Month', 'Required per remaining month', 'RF Required Text', 'RF Required Color'),
-                                            ('FC Recommended Forecast', 'Reforecast (lowest backtest error)', 'FC Recommended Text', 'FC Recommended Color')]):
+                                            ('FC Recommended Forecast', 'Upside: lowest backtest error', 'FC Recommended Text', 'FC Recommended Color')]):
         p.kpi(f'k{i}', 16 + i * (w + 10), 144, w, 100, m, lab, sub, col)   # 100 (not 110): room for the tables below
     # 7.5 pt, no row padding and 16 px more height: all ten entities and the total fit without scrolling (5 Dec screen check)
     obj = matrix_objects(p, ['RF Value'], size=7.5, back={'_Measures.RF Value': 'RF Cell Color'})

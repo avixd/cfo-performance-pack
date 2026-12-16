@@ -7,7 +7,7 @@
     "z": 30000,
     "height": 44,
     "width": 540,
-    "tabOrder": 28000
+    "tabOrder": 29000
   },
   "visual": {
     "visualType": "actionButton",
@@ -70,7 +70,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "7D"
+                  "Value": "9D"
                 }
               }
             },

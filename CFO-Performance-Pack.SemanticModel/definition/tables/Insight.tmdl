@@ -28,7 +28,10 @@ table Insight
 				        {2, "Cost absorption"},
 				        {3, "Full-year outlook"},
 				        {4, "People cost"},
-				        {5, "Currency effect"}
+				        {5, "Currency effect"},
+				        {6, "What happened"},
+				        {7, "Why"},
+				        {8, "What to do"}
 				    })
 				in
 				    Source

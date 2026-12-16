@@ -28,7 +28,7 @@
               },
               "queryRef": "_Measures.RF Total",
               "nativeQueryRef": "RF Total",
-              "displayName": "Rolling forecast (actual + remaining budget)"
+              "displayName": "Plan on: actual + remaining budget"
             },
             {
               "field": {
@@ -73,7 +73,7 @@
               },
               "queryRef": "_Measures.FC Recommended Forecast",
               "nativeQueryRef": "FC Recommended Forecast",
-              "displayName": "Reforecast (lowest backtest error)"
+              "displayName": "Upside: lowest backtest error"
             }
           ]
         }
@@ -292,7 +292,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "7D"
+                  "Value": "9D"
                 }
               }
             },
@@ -336,7 +336,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "7D"
+                  "Value": "9D"
                 }
               }
             },
@@ -380,7 +380,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "7D"
+                  "Value": "9D"
                 }
               }
             },
@@ -424,7 +424,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "7D"
+                  "Value": "9D"
                 }
               }
             },
