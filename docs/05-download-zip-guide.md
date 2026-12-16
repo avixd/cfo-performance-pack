@@ -44,7 +44,7 @@ C:\PBI\cfo-pack\
 
 1. Double-click **`CFO-Performance-Pack.pbip`** (or File → Open in Desktop and pick it). Always open the `.pbip` file, never a file inside the two sub-folders.
 2. If Desktop says it cannot open the project: **File → Options and settings → Options → Preview features**, tick **Power BI Project (.pbip) save option** and **Store reports using enhanced metadata format (PBIR)**, restart Desktop and open it again. (In recent releases both are on by default.)
-3. The first open shows empty visuals and a refresh error. That is expected: the model does not yet know where your `data` folder is.
+3. The first open shows empty visuals and a banner saying some tables have incomplete or no data. That is expected: the model does not yet know where your `data` folder is.
 
 ## 4. Point the model at your data folder
 
@@ -88,6 +88,7 @@ When you save, Desktop writes your local data path into `CFO-Performance-Pack.Se
 | "The path is too long" or files reported missing | Extract to a shorter path (step 2). |
 | Refresh error mentioning `DataRoot` or "folder not found" | DataRoot must be the full path to `data\` and **end with a backslash**. |
 | Visuals show "Couldn't load the data" after opening | Run Home → Refresh once DataRoot is set. |
+| Revenue cards show "--" after Refresh now on the yellow banner | Use **Home → Refresh** (the ribbon button). In a clean-room test on 16 Dec 2026 the banner refresh loaded the CSVs but left the calculated tables empty; the ribbon refresh rebuilt them. |
 | A yellow bar "This project's files were changed externally" | Shown when the files change while Desktop is open (e.g. after regenerating with Python). Click **Apply external changes**. |
 | Desktop warns about content from the internet | Close Desktop, unblock the ZIP (step 2) and extract again. |
 | Cards or slicers look unformatted | Update Power BI Desktop to the current release. |
