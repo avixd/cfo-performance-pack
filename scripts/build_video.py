@@ -1,4 +1,4 @@
-"""Build the narrated walkthrough video (about 2.5 minutes, 1280x720, 30 fps) from the page images in docs/images.
+"""Build the narrated walkthrough video (about 3 minutes, 1280x720, 30 fps) from the page images in docs/images.
 
 Voice: Kokoro-82M (Apache 2.0) through the `kokoro-onnx` package. Download the two model files once from
 https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0 (kokoro-v1.0.int8.onnx, voices-v1.0.bin)
@@ -59,8 +59,8 @@ SCENES = [
          'The indirect cash-flow statement ties to the balance sheet.'),
         ('Operations generated CAD 8.4M, yet cash fell CAD 1.2M.',
          'Operations generated eight point four million dollars, yet cash fell by one point two million.'),
-        ('A CAD 9.3M retained-earnings movement the ledger does not explain is flagged, not hidden.',
-         'A nine point three million dollar movement in retained earnings, which the ledger does not explain, is flagged rather than hidden.')]),
+        ('A CAD 9.3M retained-earnings movement the ledger does not explain stays on its own line, so the statement still ties.',
+         'A nine point three million dollar movement in retained earnings, which the ledger does not explain, stays on its own line, so the statement still ties.')]),
     (('img', '12-rolling-forecast.jpg', (960, 500, 760)), [
         ('The rolling forecast does not assume a method.', 'The rolling forecast does not just assume a method.'),
         ('Five methods are replayed against last year; the lowest error, 10%, is recommended.',
@@ -69,10 +69,12 @@ SCENES = [
         ('Faults seeded into the source, such as duplicates, missing departments and a changed file layout,',
          'Faults seeded into the source data, such as duplicate rows, missing departments and a changed file layout,'),
         ('are all detected and reconciled on the data-quality page.',
-         'are all detected, and reconciled, on the data-quality page.')]),
+         'are all detected, and reconciled, on the data-quality page.'),
+        ('Two gaps left in the source are named there, with cause and owner, and flagged on the executive pages.',
+         'Two gaps left in the source are named there, with their cause and owner, and flagged on the executive pages.')]),
     (('card', 'code'), [
-        ('514 measures and every page and colour are generated from Python, in the open PBIP format.',
-         'Five hundred and eight measures, and every page and colour, are generated from Python, in the open P B I P format.'),
+        ('514 measures live as reviewable TMDL text; every page and colour is generated from Python, in the open PBIP format.',
+         'Five hundred and fourteen measures live as reviewable T M D L text, and every page and colour is generated from Python, in the open P B I P format.'),
         ('Tests run on every push, and the data rebuilds byte for byte from Microsoft\'s public sample.',
          'Tests run on every push, and the data rebuilds byte for byte from Microsoft\'s public sample.')]),
     (('card', 'brief'), [
@@ -102,7 +104,7 @@ def card(kind):
     elif kind == 'code':
         d.text((90, 110), 'Built as code', font=font(48), fill='white')
         rows = [('514', 'DAX measures, plus a calculation group'), ('13', 'report pages, generated in PBIR'),
-                ('1', 'Python generator writes the whole PBIP (TMDL + PBIR)'), ('CI', 'privacy scan and model tests on every push'),
+                ('1', 'Python generator writes every report page (PBIR)'), ('CI', 'privacy scan and model tests on every push'),
                 ('SHA-256', 'data rebuilt byte for byte from the public sample')]
         for i, (k, v) in enumerate(rows):
             y = 220 + i * 72
