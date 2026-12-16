@@ -137,9 +137,9 @@ for _f in glob.glob(os.path.join(SM, '**', '*.tmdl'), recursive=True):
                 check(False, f'{os.path.basename(_f)}: Power Query step before "{_b.strip()[:40]}" has no trailing comma')
 
 # 14 counts quoted in the docs match the model (they drifted twice: 493, then 532)
-for _doc in ['README.md', 'docs/06-ai-safe-workflow.md', 'docs/07-review-and-share.md', 'docs/09-production-architecture.md', 'scripts/build_video.py']:
+for _doc in ['README.md', 'scripts/build_video.py', 'docs/video/cfo-performance-pack-walkthrough.srt'] + sorted(os.path.relpath(f, ROOT) for f in glob.glob(os.path.join(ROOT, 'docs', '*.md'))):
     _t = open(os.path.join(ROOT, _doc), encoding='utf-8').read()
-    for _n in re.findall(r'(\d[\d,]*) measures', _t):
+    for _n in re.findall(r'(\d[\d,]*) measures(?! at the time)', _t):   # historical counts are labelled 'at the time'
         check(int(_n.replace(',', '')) == len(measures), f'{_doc}: says {_n} measures, the model has {len(measures)}')
     for _n in re.findall(r"\('(\d+)', 'DAX measures", _t):        # the video's 'Built as code' card
         check(int(_n) == len(measures), f'{_doc}: card says {_n} measures, the model has {len(measures)}')
@@ -161,6 +161,33 @@ for n, m in measures.items():
     check(not (re.search(r'VAR (\w+) = IF \(', m.expr) and re.search(r'IF \( ISBLANK \( (\w+) \)', m.expr)
                and set(re.findall(r'VAR (\w+) = IF \(', m.expr)) & set(re.findall(r'IF \( ISBLANK \( (\w+) \)', m.expr))),
           f'measure {n}: tests a VAR that holds IF ( cond, boolean ) with ISBLANK; keep the condition in its own VAR')
+
+def _top_level_comparison(expr):
+    # True when the expression is a comparison outside any parentheses or strings: a >= b, ABS ( x ) < 0.5
+    depth, i, q = 0, 0, False
+    while i < len(expr):
+        c = expr[i]
+        if c == '"':
+            q = not q
+        elif not q:
+            if c in '([{':
+                depth += 1
+            elif c in ')]}':
+                depth -= 1
+            elif depth == 0 and c in '<>=':
+                return True
+        i += 1
+    return False
+
+
+# 16b the same bug in its plain form: VAR g = a >= b is TRUE or FALSE, never BLANK, so IF ( ISBLANK ( g ), muted, ...) never mutes
+#    (4 measures: DSO Target Color and the three DQ check colours, found by the independent review on 16 Dec 2026)
+for n, m in measures.items():
+    code = re.sub(r'(//|--)[^\n]*', '', m.expr)
+    tested = set(re.findall(r'ISBLANK \( (\w+) \)', code))
+    for v, e in re.findall(r'VAR (\w+) = (.*?)(?=\s+VAR\s|\s+RETURN\s)', code, flags=re.S):
+        check(not (v in tested and _top_level_comparison(e)),
+              f'measure {n}: VAR {v} holds a comparison (TRUE/FALSE, never BLANK) but is tested with ISBLANK; test the inputs instead')
 
 # 11 accessibility: every visual except decorative shapes (empty text boxes) has alt text for screen readers
 _noalt = []

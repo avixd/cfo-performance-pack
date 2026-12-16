@@ -1923,21 +1923,21 @@ VAR ok = NOT ISBLANK ( [Debt to Equity (year end)] ) VAR g = [Debt to Equity] <=
 Green when [DQ Balance Sheet Difference] rounds to 0 (check passed).
 ```dax
 // Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-VAR g = ABS ( [DQ Balance Sheet Difference] ) < 0.5 RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+VAR ok = NOT ISBLANK ( [DQ Balance Sheet Difference] ) VAR g = ABS ( [DQ Balance Sheet Difference] ) < 0.5 RETURN IF ( NOT ok, [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 ```
 
 **FX Check Color**  
 Green when [DQ Rows Missing FX Rate] rounds to 0 (check passed).
 ```dax
 // Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-VAR g = ABS ( [DQ Rows Missing FX Rate] ) < 0.5 RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+VAR ok = NOT ISBLANK ( [DQ Rows Missing FX Rate] ) VAR g = ABS ( [DQ Rows Missing FX Rate] ) < 0.5 RETURN IF ( NOT ok, [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 ```
 
 **Chart Check Color**  
 Green when [DQ Accounts Missing From Chart] rounds to 0 (check passed).
 ```dax
 // Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-VAR g = ABS ( [DQ Accounts Missing From Chart] ) < 0.5 RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+VAR ok = NOT ISBLANK ( [DQ Accounts Missing From Chart] ) VAR g = ABS ( [DQ Accounts Missing From Chart] ) < 0.5 RETURN IF ( NOT ok, [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 ```
 
 **IS Chg Color**  
@@ -2023,7 +2023,7 @@ VAR ok = [RF Months Left] > 0 && NOT ISBLANK ( [RF Target] ) VAR g = [RF Average
 Green when receivable days are at or below the target.
 ```dax
 // Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-VAR g = [DSO (days)] <= [DSO Target (days)] RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+VAR ok = NOT ISBLANK ( [DSO (days)] ) VAR g = [DSO (days)] <= [DSO Target (days)] RETURN IF ( NOT ok, [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 ```
 
 **IC Check Color**  
@@ -4083,7 +4083,7 @@ VAR t = FILTER ( ADDCOLUMNS ( VALUES ( Entity[EntityName] ), "@s", [Entity Budge
 **Sub Entities Short**  
 Card text: number of entities without a credible budget.
 ```dax
-VAR t = FILTER ( ADDCOLUMNS ( VALUES ( Entity[EntityName] ), "@s", [Entity Budget Status] ), NOT ISBLANK ( [@s] ) ) RETURN COUNTROWS ( FILTER ( t, [@s] <> "Budgeted" ) ) + 0 & " without a credible budget"
+VAR t = FILTER ( ADDCOLUMNS ( VALUES ( Entity[EntityName] ), "@s", [Entity Budget Status] ), NOT ISBLANK ( [@s] ) ) RETURN COUNTROWS ( FILTER ( t, [@s] IN { "Not budgeted", "Under-budgeted" } ) ) + 0 & " without a credible budget"
 ```
 
 **Revenue Growth Short**  

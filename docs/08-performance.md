@@ -9,7 +9,7 @@ Timings depend on the machine; compare them only with each other.
 | Finding | Evidence |
 |---|---|
 | The DAX is not the bottleneck | Warm: the three heaviest text measures (`PS Overview`, `Sub Revenue Mix`, `Insight Text`) take 0.39 s together; a colour measure takes 10 ms |
-| Cold start has a fixed cost | After a cache clear, the first query takes about 0.7 s before it reads any data (493 measures and a calculation group to prepare) |
+| Cold start has a fixed cost | After a cache clear, the first query takes about 0.7 s before it reads any data (493 measures at the time, and a calculation group, to prepare) |
 | Too many visuals per page | 46 visuals on Overview; 27 were buttons (8 for navigation, about 16 used as text labels) |
 | Every button sent a query | Each button's colours came from theme measures (light/dark toggle), so it sent a DAX query on every render: about 40 queries per page |
 | The queries queued | Warm, one navigation button: query 1.8 s, drawing 1.7 s, waiting 4.9 s; the same query on its own runs in 10 ms |

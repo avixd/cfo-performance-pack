@@ -111,7 +111,7 @@ All company data is fictitious (Microsoft's AdventureWorksDW sample, seeded synt
 ## 7 · Data Quality
 **Purpose.** Evidence that the numbers can be trusted.
 **On the page.** Eight tiles (ledger files loaded, duplicates removed, blank departments fixed, and five integrity checks: equity roll-forward, balance-sheet difference, rows missing an FX rate, unknown accounts, intercompany difference); injected vs detected issues; per-file profile with schema drift; findings from the independent analysis.
-**Walkthrough.** 1) Every injected issue is detected: 30/30, 30/30, 1/1. 2) The three checks pass. 3) 75% of budget rows are synthetic, stated openly.
+**Walkthrough.** 1) Every injected issue is detected: 30/30, 30/30, 1/1. 2) Three of the five checks pass; equity roll-forward and intercompany difference are flagged, because the source never closes the year and AR and AP disagree. 3) 75% of budget rows are synthetic, stated openly.
 **Key measures.** `DQ Duplicates Removed`, `DQ Balance Sheet Difference`, `DQ Synthetic Budget Share`.
 
 ## 8 · Data Dictionary

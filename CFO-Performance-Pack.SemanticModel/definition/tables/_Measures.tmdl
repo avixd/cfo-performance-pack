@@ -2005,7 +2005,7 @@ table _Measures
 		lineageTag: eaf2fba1-01c3-58ef-b9f7-da206e8d48dc
 
 	/// Card text: number of entities without a credible budget.
-	measure 'Sub Entities Short' = VAR t = FILTER ( ADDCOLUMNS ( VALUES ( Entity[EntityName] ), "@s", [Entity Budget Status] ), NOT ISBLANK ( [@s] ) ) RETURN COUNTROWS ( FILTER ( t, [@s] <> "Budgeted" ) ) + 0 & " without a credible budget"
+	measure 'Sub Entities Short' = VAR t = FILTER ( ADDCOLUMNS ( VALUES ( Entity[EntityName] ), "@s", [Entity Budget Status] ), NOT ISBLANK ( [@s] ) ) RETURN COUNTROWS ( FILTER ( t, [@s] IN { "Not budgeted", "Under-budgeted" } ) ) + 0 & " without a credible budget"
 		isHidden
 		displayFolder: 11 KPI Cards
 		lineageTag: 59675677-fe2c-514e-8cc1-a4295b8b0fdc
@@ -2408,7 +2408,7 @@ table _Measures
 	/// Green when [DQ Balance Sheet Difference] rounds to 0 (check passed).
 	measure 'Balance Check Color' =
 			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR g = ABS ( [DQ Balance Sheet Difference] ) < 0.5 RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+			VAR ok = NOT ISBLANK ( [DQ Balance Sheet Difference] ) VAR g = ABS ( [DQ Balance Sheet Difference] ) < 0.5 RETURN IF ( NOT ok, [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 		isHidden
 		displayFolder: 8 Formatting
 		lineageTag: 57655d02-c119-5325-8e5e-1f32cc56ddc8
@@ -2422,7 +2422,7 @@ table _Measures
 	/// Green when [DQ Rows Missing FX Rate] rounds to 0 (check passed).
 	measure 'FX Check Color' =
 			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR g = ABS ( [DQ Rows Missing FX Rate] ) < 0.5 RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+			VAR ok = NOT ISBLANK ( [DQ Rows Missing FX Rate] ) VAR g = ABS ( [DQ Rows Missing FX Rate] ) < 0.5 RETURN IF ( NOT ok, [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 		isHidden
 		displayFolder: 8 Formatting
 		lineageTag: e83a1408-d85f-58c0-bd03-bd5d0b5467e2
@@ -2436,7 +2436,7 @@ table _Measures
 	/// Green when [DQ Accounts Missing From Chart] rounds to 0 (check passed).
 	measure 'Chart Check Color' =
 			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR g = ABS ( [DQ Accounts Missing From Chart] ) < 0.5 RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+			VAR ok = NOT ISBLANK ( [DQ Accounts Missing From Chart] ) VAR g = ABS ( [DQ Accounts Missing From Chart] ) < 0.5 RETURN IF ( NOT ok, [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 		isHidden
 		displayFolder: 8 Formatting
 		lineageTag: b5a9368e-8ee3-5114-a3d0-056ef5b74ccf
@@ -3414,7 +3414,7 @@ table _Measures
 	/// Green when receivable days are at or below the target.
 	measure 'DSO Target Color' =
 			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR g = [DSO (days)] <= [DSO Target (days)] RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+			VAR ok = NOT ISBLANK ( [DSO (days)] ) VAR g = [DSO (days)] <= [DSO Target (days)] RETURN IF ( NOT ok, [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 		isHidden
 		displayFolder: 8 Formatting
 		lineageTag: 8d802469-9ff3-54af-b771-ce4d3d0c622b

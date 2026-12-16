@@ -6,7 +6,7 @@ How the tests are run:
 
 | Test | What it proves | How it runs | Last result |
 |---|---|---|---|
-| `tests/test_model.py` | Static checks (numbered 0 to 15): descriptions, references, formats, relationships, roles, unused measures, alt text, privacy parameters, counts quoted in the docs | CI, every push | Pass |
+| `tests/test_model.py` | Static checks (numbered 0 to 16): descriptions, references, formats, relationships, roles, unused measures, alt text, privacy parameters, counts quoted in the docs | CI, every push | Pass |
 | Best Practice Analyzer (`.github/bpa`) | Microsoft's 71 model rules; error-level rules fail the build | CI, every push | 0 findings |
 | `scripts/verify_data.py` (CI job "replicate-data") | `data/` is rebuilt byte for byte from Microsoft's public sample with the seeded generator | CI, every push | Pass |
 | `tests/live_checks.dax` | 10 reconciliations: balance sheet balances, cash / revenue / EBITDA bridges tie, rolling-forecast identities, FX and chart-of-accounts coverage, KPI attainment, privacy off | By hand against the open model | 10 of 10 pass (6 Dec 2026) |
@@ -46,7 +46,7 @@ How the tests are run:
 | N2 | Privacy: no real data in the repository; a switch masks names and scales amounts before rows reach the model | `MaskData`, `MaskScale` parameters; `scripts/anonymise_data.py` | Privacy check in CI; masking test (6 Dec 2026): revenue exactly halves at scale 0.5, ratios unchanged | Met |
 | N3 | Reproducible data | `scripts/build_data.py`, `data/MANIFEST.sha256` | CI job "replicate-data" | Met |
 | N4 | Maintainable model: one source of truth, reviewed as text, best practices enforced | TMDL in Git; `.github/bpa` | Best Practice Analyzer in CI; static checks | Met |
-| N5 | Accessible: every visual has alt text; colour is never the only signal | Alt text on every visual; arrows and labels beside colours | Static check 11 | Met |
+| N5 | Accessible: every visual has alt text; colour is never the only signal | Alt text on every visual; arrows and labels beside colours | Alt text: static check 11 (automated). Colour plus arrow or label: Desktop review of all 13 pages (16 Dec 2026), not automated | Met |
 | N6 | Fast enough to present: slowest visual on any page under 3 s on first render | Whole report | Performance Analyzer (6 Dec 2026), see [08-performance.md](08-performance.md) | **Not met**: slowest first render 25 s (Cash Flow); slowest query alone 4.1 s |
 
 ## Open items
