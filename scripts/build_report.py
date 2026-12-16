@@ -765,11 +765,11 @@ def page_overview():
           roles={'Values': [('Entity[EntityName]', 'Entity'), ('Entity[CurrencyCode]', 'Ccy'), ('Entity[Effective Ownership]', 'Group %'),
                             ('Entity Joined FY', 'Joined'), ('Entity Budget Status', 'Budget'), ('Revenue', 'Rev')]},
           objects=dict(p.table_objects(fields, size=8, colours={'_Measures.Entity Budget Status': 'Entity Budget Status Color'}),
-                       columnWidth=[{'properties': {'value': L(94)}, 'selector': {'metadata': 'Entity.EntityName'}},
+                       columnWidth=[{'properties': {'value': L(92)}, 'selector': {'metadata': 'Entity.EntityName'}},
                                     {'properties': {'value': L(36)}, 'selector': {'metadata': 'Entity.CurrencyCode'}},
                                     {'properties': {'value': L(50)}, 'selector': {'metadata': 'Entity.Effective Ownership'}},   # 50: one decimal (100.0%)
-                                    {'properties': {'value': L(44)}, 'selector': {'metadata': '_Measures.Entity Joined FY'}},
-                                    {'properties': {'value': L(80)}, 'selector': {'metadata': '_Measures.Entity Budget Status'}},
+                                    {'properties': {'value': L(42)}, 'selector': {'metadata': '_Measures.Entity Joined FY'}},
+                                    {'properties': {'value': L(84)}, 'selector': {'metadata': '_Measures.Entity Budget Status'}},
                                     {'properties': {'value': L(44)}, 'selector': {'metadata': '_Measures.Revenue'}}]),
           title='=VT Entities', subtitle='Sub Entities', sort=[('Entity Joined FY', 'Ascending')])
     p.insights('ins', 428, 498, 384, 206, [1, 3])

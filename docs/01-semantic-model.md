@@ -228,9 +228,11 @@ let
             Table.TransformColumns(Table.SelectRows(IC, each [AccountKey] = 34), {{"AmountLC", each -_, Currency.Type}}),
             Table.ReplaceValue(Table.SelectRows(IC, each [AccountKey] = 34), 34, 1999, Replacer.ReplaceValue, {"AccountKey"})}),
         "Layer", each "Elimination", type text), {{"EntityKey", each 99, Int64.Type}, {"SourceFile", each "Eliminations (generated)", type text}}),
-    Consolidated = Table.Combine({Table.AddColumn(WithCcy, "Layer", each "Entity", type text), Elims})
+    Consolidated = Table.Combine({Table.AddColumn(WithCcy, "Layer", each "Entity", type text), Elims}),
+    // ReplaceValue drops the column type; restore the keys so the relationships join int64 to int64.
+    Keys = Table.TransformColumnTypes(Consolidated, {{"AccountKey", Int64.Type}, {"EntityKey", Int64.Type}})
 in
-    Consolidated
+    Keys
 ```
 
 </details>
@@ -1858,63 +1860,63 @@ IF ( [Exception Var] < 0, [Col Bad], [Col Good] )
 Green when the selected metric is at or above the same period last year.
 ```dax
 // Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-VAR g = IF ( NOT ISBLANK ( [Metric Growth %] ), [Metric Actual] >= [Metric PY] ) RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+VAR ok = NOT ISBLANK ( [Metric Growth %] ) VAR g = [Metric Actual] >= [Metric PY] RETURN IF ( NOT ok, [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 ```
 
 **Revenue Growth Color**  
 Green when revenue grew versus the same period last year.
 ```dax
 // Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-VAR g = IF ( NOT ISBLANK ( [Revenue Growth %] ), [Revenue Growth %] >= 0 ) RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+VAR ok = NOT ISBLANK ( [Revenue Growth %] ) VAR g = [Revenue Growth %] >= 0 RETURN IF ( NOT ok, [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 ```
 
 **EBITDA Margin Var Color**  
 Green when EBITDA margin is at or above the budget margin.
 ```dax
 // Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-VAR g = IF ( NOT ISBLANK ( [EBITDA Margin pts vs Budget] ), [EBITDA Margin pts vs Budget] >= 0 ) RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+VAR ok = NOT ISBLANK ( [EBITDA Margin pts vs Budget] ) VAR g = [EBITDA Margin pts vs Budget] >= 0 RETURN IF ( NOT ok, [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 ```
 
 **OpEx Ratio Var Color**  
 Green when operating expenses take a smaller share of revenue than budgeted.
 ```dax
 // Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-VAR g = IF ( NOT ISBLANK ( [OpEx % of Revenue Budget] ), [OpEx % of Revenue] <= [OpEx % of Revenue Budget] ) RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+VAR ok = NOT ISBLANK ( [OpEx % of Revenue Budget] ) VAR g = [OpEx % of Revenue] <= [OpEx % of Revenue Budget] RETURN IF ( NOT ok, [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 ```
 
 **Salary per Head Color**  
 Green when salary cost per head is at or below last year.
 ```dax
 // Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-VAR g = IF ( NOT ISBLANK ( [Salary Cost per Head PY] ), [Salary Cost per Head] <= [Salary Cost per Head PY] ) RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+VAR ok = NOT ISBLANK ( [Salary Cost per Head PY] ) VAR g = [Salary Cost per Head] <= [Salary Cost per Head PY] RETURN IF ( NOT ok, [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 ```
 
 **DIO Change Color**  
 Green when DIO (days) moved in the favourable direction since the year end.
 ```dax
 // Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-VAR g = IF ( NOT ISBLANK ( [DIO (year end)] ), [DIO (days)] <= [DIO (year end)] ) RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+VAR ok = NOT ISBLANK ( [DIO (year end)] ) VAR g = [DIO (days)] <= [DIO (year end)] RETURN IF ( NOT ok, [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 ```
 
 **CCC Change Color**  
 Green when Cash Conversion Cycle (days) moved in the favourable direction since the year end.
 ```dax
 // Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-VAR g = IF ( NOT ISBLANK ( [Cash Conversion Cycle (year end)] ), [Cash Conversion Cycle (days)] <= [Cash Conversion Cycle (year end)] ) RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+VAR ok = NOT ISBLANK ( [Cash Conversion Cycle (year end)] ) VAR g = [Cash Conversion Cycle (days)] <= [Cash Conversion Cycle (year end)] RETURN IF ( NOT ok, [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 ```
 
 **Current Ratio Change Color**  
 Green when Current Ratio moved in the favourable direction since the year end.
 ```dax
 // Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-VAR g = IF ( NOT ISBLANK ( [Current Ratio (year end)] ), [Current Ratio] >= [Current Ratio (year end)] ) RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+VAR ok = NOT ISBLANK ( [Current Ratio (year end)] ) VAR g = [Current Ratio] >= [Current Ratio (year end)] RETURN IF ( NOT ok, [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 ```
 
 **Debt to Equity Change Color**  
 Green when Debt to Equity moved in the favourable direction since the year end.
 ```dax
 // Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-VAR g = IF ( NOT ISBLANK ( [Debt to Equity (year end)] ), [Debt to Equity] <= [Debt to Equity (year end)] ) RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+VAR ok = NOT ISBLANK ( [Debt to Equity (year end)] ) VAR g = [Debt to Equity] <= [Debt to Equity (year end)] RETURN IF ( NOT ok, [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 ```
 
 **Balance Check Color**  
@@ -1942,7 +1944,7 @@ VAR g = ABS ( [DQ Accounts Missing From Chart] ) < 0.5 RETURN IF ( ISBLANK ( g )
 Green when the row is favourable to prior year (higher revenue or profit, lower cost).
 ```dax
 // Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-VAR g = IF ( NOT ISBLANK ( [IS CY] ) && NOT ISBLANK ( [IS PY] ), [IS CY] >= [IS PY] ) RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+VAR ok = NOT ISBLANK ( [IS CY] ) && NOT ISBLANK ( [IS PY] ) VAR g = [IS CY] >= [IS PY] RETURN IF ( NOT ok, [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 ```
 
 **IS Row Background**  
@@ -1955,42 +1957,42 @@ IF ( ISINSCOPE ( 'Report Line'[LineName] ), [Col Panel], [Col Subtotal] )
 Green when Revenue is favourable to last year.
 ```dax
 // Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-VAR g = IF ( NOT ISBLANK ( [Revenue PY] ), [Revenue] >= [Revenue PY] ) RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+VAR ok = NOT ISBLANK ( [Revenue PY] ) VAR g = [Revenue] >= [Revenue PY] RETURN IF ( NOT ok, [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 ```
 
 **IS Cost of Sales PY Color**  
 Green when COGS is favourable to last year.
 ```dax
 // Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-VAR g = IF ( NOT ISBLANK ( [Cost of Sales PY] ), [Cost of Sales] >= [Cost of Sales PY] ) RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+VAR ok = NOT ISBLANK ( [Cost of Sales PY] ) VAR g = [Cost of Sales] >= [Cost of Sales PY] RETURN IF ( NOT ok, [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 ```
 
 **IS Gross Profit PY Color**  
 Green when Gross Profit is favourable to last year.
 ```dax
 // Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-VAR g = IF ( NOT ISBLANK ( [Gross Profit PY] ), [Gross Profit] >= [Gross Profit PY] ) RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+VAR ok = NOT ISBLANK ( [Gross Profit PY] ) VAR g = [Gross Profit] >= [Gross Profit PY] RETURN IF ( NOT ok, [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 ```
 
 **IS EBITDA PY Color**  
 Green when EBITDA is favourable to last year.
 ```dax
 // Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-VAR g = IF ( NOT ISBLANK ( [EBITDA PY] ), [EBITDA] >= [EBITDA PY] ) RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+VAR ok = NOT ISBLANK ( [EBITDA PY] ) VAR g = [EBITDA] >= [EBITDA PY] RETURN IF ( NOT ok, [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 ```
 
 **IS EBIT PY Color**  
 Green when EBIT is favourable to last year.
 ```dax
 // Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-VAR g = IF ( NOT ISBLANK ( [EBIT PY] ), [EBIT] >= [EBIT PY] ) RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+VAR ok = NOT ISBLANK ( [EBIT PY] ) VAR g = [EBIT] >= [EBIT PY] RETURN IF ( NOT ok, [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 ```
 
 **IS Net Income PY Color**  
 Green when Net Profit is favourable to last year.
 ```dax
 // Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-VAR g = IF ( NOT ISBLANK ( [Net Income PY] ), [Net Income] >= [Net Income PY] ) RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+VAR ok = NOT ISBLANK ( [Net Income PY] ) VAR g = [Net Income] >= [Net Income PY] RETURN IF ( NOT ok, [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 ```
 
 **RF Cell Color**  
@@ -2007,14 +2009,14 @@ RETURN IF ( HASONEVALUE ( 'Date'[Fiscal Month Number] ),
 Green when the rolling forecast reaches the target.
 ```dax
 // Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-VAR g = IF ( NOT ISBLANK ( [RF Target] ) && NOT ( SELECTEDVALUE ( Entity[Region] ) = "Eliminations" ), [RF Gap] >= 0 ) RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+IF ( SELECTEDVALUE ( Entity[Region] ) = "Eliminations" || ISBLANK ( [RF Target] ), [Col Muted], IF ( [RF Gap] >= 0, [Col Good], [Col Bad] ) )
 ```
 
 **RF Required Color**  
 Green when the average month so far is at least what the remaining months require.
 ```dax
 // Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-VAR g = IF ( [RF Months Left] > 0 && NOT ISBLANK ( [RF Target] ), [RF Average per Month] >= [RF Required per Month] ) RETURN IF ( ISBLANK ( g ), [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+VAR ok = [RF Months Left] > 0 && NOT ISBLANK ( [RF Target] ) VAR g = [RF Average per Month] >= [RF Required per Month] RETURN IF ( NOT ok, [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 ```
 
 **DSO Target Color**  
@@ -4481,7 +4483,7 @@ Card text: which method the reforecast uses, its backtest error and the gap to t
 VAR k = [FC Best Method Key]
 VAR nm = LOOKUPVALUE ( 'Forecast Method'[Method], 'Forecast Method'[MethodKey], k )
 VAR e = CALCULATE ( [FC Backtest MAPE], 'Forecast Method'[MethodKey] = k )
-RETURN IF ( NOT ISBLANK ( k ), nm & " · backtest error " & FORMAT ( e, "0.0%" ) & " · " & ( VAR _x = [FC Recommended Forecast] - [RF Target] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M;$0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K;$0\K" ), FORMAT ( _x, "+$#,0;-$#,0;$0" ) ) ) ) & " vs target" )
+RETURN IF ( NOT ISBLANK ( k ), nm & " · error " & FORMAT ( e, "0.0%" ) & " · " & ( VAR _x = [FC Recommended Forecast] - [RF Target] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M;$0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K;$0\K" ), FORMAT ( _x, "+$#,0;-$#,0;$0" ) ) ) ) & " vs target" )
 ```
 
 ### 4 Balance Sheet KPIs\Year-end comparatives
@@ -5043,7 +5045,7 @@ IF ( NOT ISBLANK ( [RF Target] ), [RF Run-Rate Total] - [RF Target] )
 **RF Status**  
 On track when the rolling forecast is at or above target.
 ```dax
-IF ( SELECTEDVALUE ( Entity[Region] ) = "Eliminations", "— consolidation", IF ( NOT ISBLANK ( [RF Total] ), IF ( NOT ISBLANK ( [RF Target] ), IF ( [RF Gap] >= 0, "✓ On track", "✗ Short" ), "No target" ) ) )
+IF ( SELECTEDVALUE ( Entity[Region] ) = "Eliminations", "—", IF ( NOT ISBLANK ( [RF Total] ), IF ( NOT ISBLANK ( [RF Target] ), IF ( [RF Gap] >= 0, "✓ On track", "✗ Short" ), "No target" ) ) )
 ```
 
 **RF Run-Rate Status**  

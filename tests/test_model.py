@@ -153,6 +153,13 @@ for _name in re.findall(r'`([^`]+)`', open(os.path.join(ROOT, 'docs', '10-requir
     _ok = ((_m.group(1), _m.group(2)) in columns) if _m else (_name in measures or _name in tables or _name in _roles or _name in ('MaskData', 'MaskScale'))
     check(_ok, f'docs/10-requirements-traceability.md: `{_name}` is not in the model')
 
+# 16 a condition kept in a variable must not be tested with ISBLANK: IF ( cond, a >= b ) returns FALSE, not BLANK, when cond is
+#    false, so 'no prior year' coloured red instead of grey in 18 measures (fixed 15 Dec 2026)
+for n, m in measures.items():
+    check(not (re.search(r'VAR (\w+) = IF \(', m.expr) and re.search(r'IF \( ISBLANK \( (\w+) \)', m.expr)
+               and set(re.findall(r'VAR (\w+) = IF \(', m.expr)) & set(re.findall(r'IF \( ISBLANK \( (\w+) \)', m.expr))),
+          f'measure {n}: tests a VAR that holds IF ( cond, boolean ) with ISBLANK; keep the condition in its own VAR')
+
 # 11 accessibility: every visual except decorative shapes (empty text boxes) has alt text for screen readers
 _noalt = []
 for _f in _glob.glob(os.path.join(ROOT, 'CFO-Performance-Pack.Report', 'definition', 'pages', '*', 'visuals', '*', 'visual.json')):
