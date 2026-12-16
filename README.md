@@ -39,7 +39,7 @@ Adventure Works Group (fictional; Canadian parent, reports in CAD, fiscal year 1
 
 | Question | What the pack shows (FY2027 YTD, CAD) |
 |---|---|
-| **Is growth organic or bought?** | Revenue +29.5% vs prior year (consolidated, after intercompany eliminations), of which **+22.4% organic**. CAD 1.9M comes from an Australian joint venture that has **no budget**; on budgeted entities only, revenue is +15.2% vs budget. |
+| **Is growth organic or bought?** | Revenue +29.5% vs prior year (consolidated, after intercompany eliminations), of which **+22.4% organic**. CAD 1.9M comes from an Australian joint venture that has **no budget**, and France and Germany were budgeted at under half of what they sell. On entities with a credible budget (actual within 2x budget), revenue is **-0.2% vs budget** (CAD -55K): the +21.9% beat is a budgeting gap, not outperformance. |
 | **Is cost growth eating the upside?** | Operating expenses ran **CAD 3.3M over budget**, absorbing 83% of the gross-profit upside. EBITDA beat budget by only 6.9%, and gross margin is 1.9 pts below budget. |
 | **Where will the year land?** | Rolling outlook (7 months actual + 5 months budget): net income **CAD 11.1M vs 10.5M budget**. |
 | **Is the balance sheet funding growth?** | Not yet in cash: cash **fell CAD 1.2M** since the March year end while receivables **rose CAD 1.7M**, so growth is being financed through customer credit (DSO 56 days, up from 52 at the year end). Operating cash flow is still healthy (CAD 8.4M, 80% of EBITDA); the cash fall comes from capex, an unexplained CAD 9.3M retained-earnings movement in the source data and working capital. Liquidity is not at risk: current ratio 3.6x, debt/equity 0.12x. |
@@ -101,7 +101,7 @@ scripts/build_data.py                   builds data/ from AdventureWorksDW (seed
 scripts/verify_data.py                  proves data/ (or a rebuild) matches the seeded build: data/MANIFEST.sha256
 scripts/anonymise_data.py               masked copy of any source folder (pseudonyms, scaled amounts) + validation report
 scripts/eda.py                          data-quality checks and EDA -> docs/eda/
-CFO-Performance-Pack.SemanticModel/     the semantic model as TMDL (source of truth): Power Query, tables, 526 measures
+CFO-Performance-Pack.SemanticModel/     the semantic model as TMDL (source of truth): Power Query, tables, 525 measures
 scripts/build_report.py                 writes the 13 PBIR report pages (reads the model from the TMDL)
 scripts/tmdl_model.py                   small TMDL reader used by the report builder, the docs and the tests
 scripts/report_config.py                report-only settings: branding, sidebar colours, header chips
@@ -127,7 +127,7 @@ That loop caught real defects that a screenshot-only review would have missed. T
 
 | Layer | Source of truth | How it is changed | What guards it |
 |---|---|---|---|
-| Semantic model (tables, Power Query, 526 measures, roles) | TMDL files in `CFO-Performance-Pack.SemanticModel/definition` | Power BI Desktop (TMDL view), VS Code or Tabular Editor; reviewed as a diff | `tests/test_model.py` (descriptions, references, reserved words, unused measures, relationships, roles) and Microsoft's Best Practice Analyzer rules (Tabular Editor 2, error-level rules fail the build; see `.github/bpa`) |
+| Semantic model (tables, Power Query, 525 measures, roles) | TMDL files in `CFO-Performance-Pack.SemanticModel/definition` | Power BI Desktop (TMDL view), VS Code or Tabular Editor; reviewed as a diff | `tests/test_model.py` (descriptions, references, reserved words, unused measures, relationships, roles) and Microsoft's Best Practice Analyzer rules (Tabular Editor 2, error-level rules fail the build; see `.github/bpa`) |
 | Report (13 pages) | `scripts/build_report.py` + `scripts/report_config.py` | Python; deterministic IDs, so a rebuild with no change rewrites nothing | CI rebuilds the report and fails if the committed pages differ; every field must exist in the TMDL |
 | Model reference | `docs/01-semantic-model.md` | Generated from the TMDL by `scripts/document_model.py` | CI regenerates it and fails on a difference |
 | Data | `data/` | Rebuilt from the public sample by `scripts/build_data.py` | CI rebuilds it and compares all files with `data/MANIFEST.sha256` |
