@@ -104,7 +104,7 @@ Both are formula-engine bound: the storage engine answers in 0.7 s and the rest 
 
 | Change | Result | Kept? |
 |---|---|---|
-| `Actual (Period)` rewritten as one month window and one `CALCULATE` (same results on all 1,944 combinations of 36 months × 9 comparisons × 3 period views × 2 currencies) | Benchmark (insight table + Cash Flow card, cold cache): 2.06 and 2.08 s against 2.28 and 4.33 s for the original. It sends *more* storage-engine queries (806 vs 754), and run-to-run noise on this PC is about ±100 % | No: the gain is not proven, and 17 measures depend on this one |
+| `Actual (Period)` rewritten as one month window and one `CALCULATE` (same results on all 1,944 combinations of 36 months × 9 comparisons × 3 period views × 2 currencies) | Benchmark (insight table + Cash Flow card, cold cache): 2.06 and 2.08 s against 2.28 and 4.33 s for the original. It sends *more* storage-engine queries (806 vs 754), and run-to-run noise on this PC is about ±100 % | No: the gain is not proven, and 17 other measures depend on this one |
 | The same with `DATESBETWEEN` | 3.70–6.19 s | No: slower |
 | Merge the two footer notes into one button | Saves 1 query per page (about 4 %), but a button ignores the line break, so note 2 started mid-line | No |
 | Merge title and subtitle | Would need a text box, and a text box cannot take a measure colour, so dark mode would break | Not attempted |
