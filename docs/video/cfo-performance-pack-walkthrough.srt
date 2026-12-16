@@ -75,26 +75,26 @@ Faults seeded into the source, such as duplicates, missing departments and a cha
 are all detected and reconciled on the data-quality page.
 
 20
-00:02:05,421 --> 00:02:14,339
+00:02:05,421 --> 00:02:13,827
 508 measures and every page and colour are generated from Python, in the open PBIP format.
 
 21
-00:02:14,639 --> 00:02:20,761
+00:02:14,127 --> 00:02:20,249
 Tests run on every push, and the data rebuilds byte for byte from Microsoft's public sample.
 
 22
-00:02:21,561 --> 00:02:26,148
+00:02:21,049 --> 00:02:25,636
 The findings fit on one page: an executive brief with four actions.
 
 23
-00:02:26,948 --> 00:02:30,639
+00:02:26,436 --> 00:02:30,127
 The repo also documents the path to production:
 
 24
-00:02:30,939 --> 00:02:41,883
+00:02:30,427 --> 00:02:41,371
 dev, test and prod workspaces, incremental refresh, security and labels, mapped to BCBS 239.
 
 25
-00:02:42,683 --> 00:02:47,141
+00:02:42,171 --> 00:02:46,629
 Fictional data, real method. The full project is on GitHub.
 

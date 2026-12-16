@@ -1140,7 +1140,7 @@ table _Measures
 	/// Card text: variance of the selected metric to budget, amount and %.
 	measure 'Metric Var Text' =
 			// Money-text pattern: each ( VAR _x = ... ) block returns an amount as text: $ with one decimal in millions, whole thousands below 1M.
-			( VAR _x = [Metric Var vs Budget] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M;$0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K;$0\K" ), FORMAT ( _x, "+$#,0;-$#,0;$0" ) ) ) ) & " (" & IF ( ABS ( [Metric Var % vs Budget] ) > 9.99, "n.m.", FORMAT ( [Metric Var % vs Budget], "+0.0%;-0.0%" ) ) & ") vs budget"
+			( VAR _x = [Metric Var vs Budget] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "▲ $#,0.0\M;▼ $#,0.0\M;$0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "▲ $#,0\K;▼ $#,0\K;$0\K" ), FORMAT ( _x, "▲ $#,0;▼ $#,0;$0" ) ) ) ) & " (" & IF ( ABS ( [Metric Var % vs Budget] ) > 9.99, "n.m.", FORMAT ( [Metric Var % vs Budget], "0.0%;0.0%" ) ) & ") vs budget"
 		isHidden
 		displayFolder: 6 Narrative
 		lineageTag: 7bd59d81-9391-5383-a79a-913e594623f1
@@ -1148,13 +1148,13 @@ table _Measures
 	/// Card text: full-year outlook minus full-year budget.
 	measure 'Metric Gap Text' =
 			// Money-text pattern: each ( VAR _x = ... ) block returns an amount as text: $ with one decimal in millions, whole thousands below 1M.
-			( VAR _x = [Metric Outlook Gap] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M;$0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K;$0\K" ), FORMAT ( _x, "+$#,0;-$#,0;$0" ) ) ) ) & " vs full-year budget"
+			( VAR _x = [Metric Outlook Gap] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "▲ $#,0.0\M;▼ $#,0.0\M;$0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "▲ $#,0\K;▼ $#,0\K;$0\K" ), FORMAT ( _x, "▲ $#,0;▼ $#,0;$0" ) ) ) ) & " vs full-year budget"
 		isHidden
 		displayFolder: 6 Narrative
 		lineageTag: cb3e042a-dbb5-5b09-884a-caaa22ae26ce
 
 	/// Card text: growth of the selected metric versus last year.
-	measure 'Metric Growth Text' = IF ( ABS ( [Metric Growth %] ) > 9.99, "n.m.", FORMAT ( [Metric Growth %], "+0.0%;-0.0%" ) ) & " vs prior year"
+	measure 'Metric Growth Text' = IF ( ABS ( [Metric Growth %] ) > 9.99, "n.m.", FORMAT ( [Metric Growth %], "▲ 0.0%;▼ 0.0%;0.0%" ) ) & " vs prior year"
 		isHidden
 		displayFolder: 6 Narrative
 		lineageTag: 5aa86697-c963-5237-942c-5fa81737b3af
