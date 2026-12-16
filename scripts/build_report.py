@@ -56,7 +56,7 @@ VC_SCHEMA = 'https://developer.microsoft.com/json-schemas/fabric/item/report/def
 PAGE_SCHEMA = 'https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json'
 W, H = 1280, 720
 C = dict(navy='#1F3A5F', ink='#1F2A37', muted='#5B6676', actual='#2F3B4C', budget='#9AA5B4', py='#C9D0D9',
-         outlook='#8DB3D9', good='#2E7D32', bad='#C0392B', line='#E3E7ED', panel='#FFFFFF', page='#F4F6F9')
+         outlook='#8DB3D9', good='#29702D', bad='#B43628', line='#E3E7ED', panel='#FFFFFF', page='#F4F6F9')
 MEASURE_NAMES = set(MODEL.measures)
 # KPIs with a target for the selected period: the model has a 'KPI Target Text <KPI>' measure for each
 KPI_TARGET = {n[len('KPI Target Text '):] for n in MEASURE_NAMES if n.startswith('KPI Target Text ')}
@@ -439,6 +439,19 @@ class Page:
             self.visuals[-1]['visual']['syncGroup'] = {'groupName': sync, 'fieldChanges': True, 'filterChanges': True}
         return vid
 
+    def reading_order(self):
+        """Tab order (keyboard and screen readers) follows reading order, not build order: sidebar, header, content top to
+        bottom and left to right, footer; decorative shapes (text boxes without alt text) go last. Z-order (drawing) is unchanged.
+        Before 16 Dec 2026 the Executive KPI cards came after the footer."""
+        def key(v):
+            pos = v['position']
+            alt = v['visual'].get('visualContainerObjects', {}).get('general', [{}])[0].get('properties', {}).get('altText')
+            decorative = v['visual']['visualType'] == 'textbox' and not alt
+            zone = 0 if pos['x'] < PANEL_W else 1 if pos['y'] < 90 else 3 if pos['y'] >= FOOT_Y else 2
+            return (decorative, zone, round(pos['y'] / 20), pos['x'])
+        for i, v in enumerate(sorted(self.visuals, key=key)):
+            v['position']['tabOrder'] = (i + 1) * 1000
+
     def chrome(self, title_measure, subtitle_measure):
         """Standard frame shared by every page (reference layout: dark sidebar, header with chips, numbered footer)."""
         self.rect('bg', 0, 0, W, H, 'Page')
@@ -679,6 +692,7 @@ class Page:
         if self.hidden:   # reachable in Desktop and through navigation, not shown as a tab to report readers
             page['visibility'] = 'HiddenInViewMode'
         write(os.path.join(pdir, 'page.json'), json.dumps(page, indent=2))
+        self.reading_order()
         for v in self.visuals:
             write(os.path.join(pdir, 'visuals', v['name'], 'visual.json'), json.dumps(v, indent=2, ensure_ascii=False))
 
@@ -1127,9 +1141,9 @@ THEME_NAME = 'CFO-Performance-Pack-Theme.json'
 def theme():
     return {
         'name': 'CFO Performance Pack',
-        'dataColors': [SERIES['actual'], '#2A9DB0', '#E0A33A', SERIES['outlook'], SERIES['budget'], '#5B6676', SERIES['py'], '#2E7D32', '#C0392B'],
+        'dataColors': [SERIES['actual'], '#2A9DB0', '#E0A33A', SERIES['outlook'], SERIES['budget'], '#5B6676', SERIES['py'], '#29702D', '#B43628'],
         'foreground': '#1F2A37', 'background': '#FFFFFF', 'backgroundLight': '#F4F6F9', 'tableAccent': HEADER_BG,
-        'good': '#2E7D32', 'bad': '#C0392B', 'neutral': SERIES['budget'],
+        'good': '#29702D', 'bad': '#B43628', 'neutral': SERIES['budget'],
         'textClasses': {'callout': {'fontSize': 19, 'fontFace': FONT, 'color': '#1F2A37'},
                         'title': {'fontSize': 10.5, 'fontFace': FONT, 'color': '#1F2A37'},
                         'header': {'fontSize': 10.5, 'fontFace': FONT, 'color': '#1F2A37'},

@@ -213,6 +213,38 @@ for _f in _glob.glob(os.path.join(ROOT, 'CFO-Performance-Pack.Report', 'definiti
         _noalt.append(f"{_v['visualType']} {_f.split(os.sep)[-2]}")
 check(not _noalt, f'{len(_noalt)} visuals without alt text: {_noalt[:6]}')
 
+# 11b accessibility: WCAG 2.x contrast (AA, 4.5:1 for normal-size text; the report's text is 7.5 to 12 pt) for every text
+#     colour on every background it is drawn on, in both the light and the dark theme (theme measures 'Col <name>')
+def _lum(h):
+    c = [int(h.lstrip('#')[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    c = [x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c]
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+def _ratio(a, b):
+    hi, lo = sorted((_lum(a), _lum(b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+_theme = {}
+for _n in ('Page', 'Panel', 'Subtotal', 'Total', 'Accent Soft', 'Button', 'Text', 'Muted', 'Accent', 'Good', 'Bad', 'Warn', 'Title'):
+    _m = re.search(r'IF \( \[Is Dark\], "(#[0-9A-Fa-f]{6})", "(#[0-9A-Fa-f]{6})" \)', measures['Col ' + _n].expr)
+    check(_m, f'Col {_n}: expected IF ( [Is Dark], "#dark", "#light" )')
+    if _m:
+        _theme[_n] = {'dark': _m.group(1), 'light': _m.group(2)}
+for _fg in ('Text', 'Muted', 'Accent', 'Good', 'Bad', 'Warn', 'Title'):
+    for _bg in ('Page', 'Panel', 'Subtotal', 'Total', 'Accent Soft', 'Button'):
+        for _mode in ('light', 'dark'):
+            if _fg in _theme and _bg in _theme:
+                _r = _ratio(_theme[_fg][_mode], _theme[_bg][_mode])
+                check(_r >= 4.5, f'contrast {_mode}: Col {_fg} on Col {_bg} is {_r:.2f}:1, below WCAG AA 4.5:1')
+_sb = RC_SIDEBAR = {}
+_cfg = open(os.path.join(ROOT, 'scripts', 'report_config.py'), encoding='utf-8').read()
+for _k in ('Sidebar', 'Sidebar Text', 'Sidebar Muted', 'Sidebar Active'):
+    _sb[_k] = re.search(r"'" + _k + r"': '(#[0-9A-Fa-f]{6})'", _cfg).group(1)
+for _fg, _bg in (('Sidebar Text', 'Sidebar'), ('Sidebar Muted', 'Sidebar'), ('Sidebar Text', 'Sidebar Active')):
+    _r = _ratio(_sb[_fg], _sb[_bg])
+    check(_r >= 4.5, f'contrast sidebar: {_fg} on {_bg} is {_r:.2f}:1, below WCAG AA 4.5:1')
+_br = open(os.path.join(ROOT, 'scripts', 'build_report.py'), encoding='utf-8').read()
+_hb, _hf = re.search(r"HEADER_BG, HEADER_FG = '(#[0-9A-Fa-f]{6})', '(#[0-9A-Fa-f]{6})'", _br).groups()
+check(_ratio(_hf, _hb) >= 4.5, f'contrast: table header text on header fill is {_ratio(_hf, _hb):.2f}:1')
+
 FAIL = [f for f in FAIL if f]
 print(f'{len(measures)} measures, {len(M.tables)} tables checked')
 if FAIL:

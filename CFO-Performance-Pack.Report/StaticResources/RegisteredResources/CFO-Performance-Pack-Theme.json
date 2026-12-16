@@ -8,15 +8,15 @@
     "#9AA5B4",
     "#5B6676",
     "#B8C2CF",
-    "#2E7D32",
-    "#C0392B"
+    "#29702D",
+    "#B43628"
   ],
   "foreground": "#1F2A37",
   "background": "#FFFFFF",
   "backgroundLight": "#F4F6F9",
   "tableAccent": "#1F3A5F",
-  "good": "#2E7D32",
-  "bad": "#C0392B",
+  "good": "#29702D",
+  "bad": "#B43628",
   "neutral": "#9AA5B4",
   "textClasses": {
     "callout": {

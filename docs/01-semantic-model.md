@@ -3044,21 +3044,21 @@ IF ( [Is Dark], "#2A3850", "#D5DBE3" )
 ```
 
 **Col Good**  
-Theme colour "Good": #2E7D32 light / #5CC98A dark.
+Theme colour "Good": #29702D light / #5CC98A dark.
 ```dax
-IF ( [Is Dark], "#5CC98A", "#2E7D32" )
+IF ( [Is Dark], "#5CC98A", "#29702D" )
 ```
 
 **Col Bad**  
-Theme colour "Bad": #C0392B light / #F07167 dark.
+Theme colour "Bad": #B43628 light / #F2827A dark.
 ```dax
-IF ( [Is Dark], "#F07167", "#C0392B" )
+IF ( [Is Dark], "#F2827A", "#B43628" )
 ```
 
 **Col Warn**  
-Theme colour "Warn": #B26A00 light / #F2B35E dark.
+Theme colour "Warn": #905600 light / #F2B35E dark.
 ```dax
-IF ( [Is Dark], "#F2B35E", "#B26A00" )
+IF ( [Is Dark], "#F2B35E", "#905600" )
 ```
 
 **Col Subtotal**  

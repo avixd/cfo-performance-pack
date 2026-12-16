@@ -6,7 +6,7 @@ How the tests are run:
 
 | Test | What it proves | How it runs | Last result |
 |---|---|---|---|
-| `tests/test_model.py` | Static checks (numbered 0 to 16): descriptions, references, formats, relationships, roles, unused measures, alt text, privacy parameters, counts quoted in the docs | CI, every push | Pass |
+| `tests/test_model.py` | Static checks (numbered 0 to 16, plus 11b contrast): descriptions, references, formats, relationships, roles, unused measures, alt text, privacy parameters, counts quoted in the docs | CI, every push | Pass |
 | Best Practice Analyzer (`.github/bpa`) | Microsoft's 71 model rules; error-level rules fail the build | CI, every push | 0 findings |
 | `scripts/verify_data.py` (CI job "replicate-data") | `data/` is rebuilt byte for byte from Microsoft's public sample with the seeded generator | CI, every push | Pass |
 | `tests/live_checks.dax` | 10 reconciliations: balance sheet balances, cash / revenue / EBITDA bridges tie, rolling-forecast identities, FX and chart-of-accounts coverage, KPI attainment, privacy off | By hand against the open model | 10 of 10 pass (6 Dec 2026) |
@@ -46,7 +46,7 @@ How the tests are run:
 | N2 | Privacy: no real data in the repository; a switch masks names and scales amounts before rows reach the model | `MaskData`, `MaskScale` parameters; `scripts/anonymise_data.py` | Privacy check in CI; masking test (6 Dec 2026): revenue exactly halves at scale 0.5, ratios unchanged | Met |
 | N3 | Reproducible data | `scripts/build_data.py`, `data/MANIFEST.sha256` | CI job "replicate-data" | Met |
 | N4 | Maintainable model: one source of truth, reviewed as text, best practices enforced | TMDL in Git; `.github/bpa` | Best Practice Analyzer in CI; static checks | Met |
-| N5 | Accessible: every visual has alt text; colour is never the only signal | Alt text on every visual; arrows and labels beside colours | Alt text: static check 11 (automated). Colour plus arrow or label: Desktop review of all 13 pages (16 Dec 2026), not automated | Met |
+| N5 | Accessible: every visual has alt text; colour is never the only signal; text meets WCAG 2.x AA contrast; keyboard order follows reading order | Alt text on every visual; arrows and labels beside colours; theme colours checked in both modes; tab order set by the report builder (sidebar, header, content top-left to bottom-right, footer, decorative shapes last) | Alt text: static check 11. Contrast: check 11b, every text colour on every background in light and dark mode, 4.5:1 minimum (automated; on 16 Dec 2026 it found light warn, good and bad and dark bad below 4.5:1 on total rows, since darkened or lightened in the same hue). Colour plus arrow or label: Desktop review of all 13 pages (16 Dec 2026). Tab order: generated, not tested with a screen reader | Met, except a screen-reader pass, which is not done |
 | N6 | Fast enough to present: slowest visual on any page under 3 s on first render | Whole report | Performance Analyzer in Desktop and browser timing in the service (16 Dec 2026), see [08-performance.md](08-performance.md) | **Not met, accepted for this build (16 Dec 2026)**: Desktop pages finish in 3.5–16.5 s (warm); in the service Overview takes 6.4 s and Executive 14.2 s on shared capacity |
 
 ## Open items

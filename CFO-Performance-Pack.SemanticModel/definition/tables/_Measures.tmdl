@@ -1259,20 +1259,20 @@ table _Measures
 		displayFolder: 10 Theme
 		lineageTag: b4aaabce-06ad-5199-861e-d19ddb086f02
 
-	/// Theme colour "Good": #2E7D32 light / #5CC98A dark.
-	measure 'Col Good' = IF ( [Is Dark], "#5CC98A", "#2E7D32" )
+	/// Theme colour "Good": #29702D light / #5CC98A dark.
+	measure 'Col Good' = IF ( [Is Dark], "#5CC98A", "#29702D" )
 		isHidden
 		displayFolder: 10 Theme
 		lineageTag: 50e84c9a-b02d-5212-b404-afbe388a06f9
 
-	/// Theme colour "Bad": #C0392B light / #F07167 dark.
-	measure 'Col Bad' = IF ( [Is Dark], "#F07167", "#C0392B" )
+	/// Theme colour "Bad": #B43628 light / #F2827A dark.
+	measure 'Col Bad' = IF ( [Is Dark], "#F2827A", "#B43628" )
 		isHidden
 		displayFolder: 10 Theme
 		lineageTag: c446b424-1b6a-5335-bd10-08441b435625
 
-	/// Theme colour "Warn": #B26A00 light / #F2B35E dark.
-	measure 'Col Warn' = IF ( [Is Dark], "#F2B35E", "#B26A00" )
+	/// Theme colour "Warn": #905600 light / #F2B35E dark.
+	measure 'Col Warn' = IF ( [Is Dark], "#F2B35E", "#905600" )
 		isHidden
 		displayFolder: 10 Theme
 		lineageTag: e761ddf2-ceb5-5906-b156-1ef80eb0ab89
