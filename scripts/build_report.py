@@ -557,19 +557,17 @@ class Page:
     def kpi_row(self, key, x, y, w, h, tiles):
         """A row of KPI tiles as ONE new card visual (cardVisual) instead of ~8 visuals per tile (faster pages).
         tiles: dicts with measure, label, sub, sub_colour, spark, prog_text. Per tile: the value (the measure itself, dynamic format), the label
-        (display name), reference label 1 = comparison text coloured by sub_colour, reference label 2 = progress text, image = sparkline."""
+        (display name), reference label 1 = comparison text coloured by sub_colour, reference label 2 = progress text."""
         def rid(m, n):
             return 'field-' + str(uuid.uuid5(NS, f'{self.pid}/{key}/{m}/{n}'))
         roles = {'Data': [(t['measure'], t['label']) for t in tiles]}
         meta = lambda t: '_Measures.' + t['measure']
-        ref, refval, val, lab, acc, img_measures = [], [], [], [], [], []
+        ref, refval, val, lab, acc = [], [], [], [], []
         for t in tiles:
             md = meta(t)
             tgt = t['measure'] in KPI_TARGET if t.get('target', True) else False
-            if tgt:   # actual vs target for the selected period: target line + attainment bar under the sparkline
-                t = dict(t, prog_text=f"KPI Target Text {t['measure']}", spark=f"SVG Tile {t['measure']}")
-            elif not t.get('spark') and t.get('prog_bar'):
-                t = dict(t, spark=t['prog_bar'])
+            if tgt:   # actual vs target for the selected period: the target line as text
+                t = dict(t, prog_text=f"KPI Target Text {t['measure']}")
             if t.get('sub_colour'):
                 acc.append({'properties': {'show': L(True), 'color': mcolor(t['sub_colour']), 'position': L('Left'), 'width': L(3)}, 'selector': {'metadata': md}})
             for n, rm in enumerate([t.get('sub'), t.get('prog_text')]):
@@ -582,7 +580,6 @@ class Page:
                 refval.append({'properties': vp, 'selector': {'metadata': md, 'id': rid(t['measure'], n)}})
             val.append({'properties': {'fontSize': L(15 if h >= 120 else 12), 'bold': L(True), 'fontColor': T('Title'), 'labelDisplayUnits': L(1), 'horizontalAlignment': L('left')}, 'selector': {'metadata': md}})
             lab.append({'properties': {'fontSize': L(8 if h >= 120 else 7), 'fontColor': T('Muted'), 'position': L('aboveValue'), 'horizontalAlignment': L('left')}, 'selector': {'metadata': md}})
-            img_measures.append(t.get('spark'))
         obj = {'value': val, 'label': lab, 'referenceLabel': ref, 'referenceLabelValue': refval,
                'referenceLabelTitle': [{'properties': {'show': L(False)}, 'selector': {'id': 'default'}}],
                'referenceLabelLayout': [{'properties': {'horizontalAlignment': L('left'), 'position': L('below'), 'verticalAlignment': L('top'),
@@ -594,16 +591,8 @@ class Page:
                'shapeCustomRectangle': [{'properties': {'tileShape': L('rectangleRounded'), 'rectangleRoundedCurve': L(8)}, 'selector': {'id': 'default'}}],
                'accentBar': [{'properties': {'show': L(False)}, 'selector': {'id': 'default'}}] + acc}
         vid = self.add(key, 'cardVisual', x, y, w, h, roles=roles, objects=obj, background=False, header=False)
-        # The card visual draws SVG images almost invisibly, so each tile's sparkline / attainment image is a small image visual laid over
-        # the right half of the tile, beside the value (same geometry as the card's equal-width tiles, 10 px apart).
-        n = len(tiles); tw = (w - (n - 1) * 10) / n
-        for i, im in enumerate(img_measures):
-            if im:
-                tx = x + i * (tw + 10)
-                bar_only = im.startswith('SVG Bar ')        # a pacing bar alone is drawn thin, level with the value
-                iw = tw * (0.30 if bar_only else 0.42)                             # right-aligned beside the value, below the label row
-                self.image(f'{key}_img{i}', CX + (tx + tw - iw - (36 if bar_only else 10)) * SX, CY + (y + (44 if bar_only else 36) - 74) * SY, iw * SX,
-                           (12 if bar_only else 28) * SY, im)
+        # No sparklines or attainment bars (removed 16 Dec 2026 at the owner's request): the tile shows the value, the arrow/number
+        # comparison line and the target line as text, which reads cleanly at card size.
         return vid
 
     def kpi(self, key, x, y, w, h, measure, label, sub=None, sub_colour=None):
@@ -625,35 +614,6 @@ class Page:
             ts.sort(key=lambda t: t['x'])
             x0 = ts[0]['x']; x1 = ts[-1]['x'] + ts[-1]['w']
             self.kpi_row(ts[0]['key'] + '_row', x0, y, x1 - x0, h, ts)
-
-    def kpi_full_old(self, key, x, y, w, h, value, label, glyph, sub=None, sub_colour=None, spark=None, prog_text=None, prog_bar=None, doc_anchor=None, desc=None):
-        """Reference-style KPI card: icon circle, value, label (hover = definition, click = DAX), comparison, sparkline, progress to FY budget."""
-        X = lambda v: CX + (v - 16) * SX
-        Y = lambda v: CY + (v - 74) * SY
-        x0, y0, w0, h0 = X(x), Y(y), w * SX, h * SY
-        self.add(key + '_bg', 'textbox', x0, y0, w0, h0, content=False, header=False,
-                 objects={'general': [{'properties': {'paragraphs': [{'textRuns': [{'value': ''}]}]}}]})
-        ix = 36 if glyph else 6          # compact tiles have no icon, so the text starts at the panel edge
-        if glyph:
-            self.button(key + '_ic', x0 + 8, y0 + 9, 26, 26, glyph, fill='Accent Soft', text='Accent', outline=None, size=10, round_=13, bold=True)
-        # a card visual centres its value: icon tiles keep the value in a fixed box beside the icon, compact tiles are centred throughout
-        al = 'left' if glyph else 'center'
-        if glyph:
-            self.value_card(key + '_v', x0 + ix + 8, y0 + 6, 88, 30, value)
-        else:
-            self.value_card(key + '_v', x0 + 4, y0 + 6, w0 - 8, 30, value)
-        self.button(key + '_l', x0 + ix if glyph else x0 + 4, y0 + 34, (w0 - ix - 6) if glyph else (w0 - 8), 20, label + ' \u24d8', 'WebUrl', url=DOCS_URL + (doc_anchor or ''),
-                    tooltip=(desc or label)[:250], fill=None, text='Muted', outline=None, size=8, align=al)
-        if sub:
-            self.button(key + '_s', x0 + 4, y0 + 56, w0 - 8, 22, '', measure=sub, fill=None, text='Muted', outline=None, size=7.5, align=al)
-            if sub_colour:
-                self.visuals[-1]['visual']['objects']['text'][1]['properties']['fontColor'] = mcolor(sub_colour)
-        if spark:
-            self.image(key + '_sp', x0 + 130, y0 + 9, w0 - 140, 24, spark)
-        if prog_text:
-            self.button(key + '_pt', x0 + 4, y0 + h0 - 36, w0 - 8, 20, '', measure=prog_text, fill=None, text='Muted', outline=None, size=7, align='left')
-        if prog_bar:
-            self.image(key + '_pb', x0 + 10, y0 + h0 - 16, w0 - 20, 10, prog_bar)
 
     def image(self, key, x, y, w, h, measure):
         """Image visual bound to an SVG measure (dataCategory ImageUrl)."""
@@ -752,7 +712,7 @@ def page_overview():
     p.chrome('PT Overview', 'PS Overview')
     p.story('story', 16, 74, 400, 630, 'Overview', '=VT Story', 'Sub Story')
     x0, w4 = 428, 202
-    full(p, 'k0', x0, 74, w4, 136, 'Revenue', 'Net revenue', '$', 'Revenue vs Budget Text', 'Revenue Var Color', 'SVG Spark Revenue', 'Revenue Progress Text', 'SVG Bar Revenue')
+    full(p, 'k0', x0, 74, w4, 136, 'Revenue', 'Net revenue', '$', 'Revenue vs Budget Text', 'Revenue Var Color', None, 'Revenue Progress Text', None)
     full(p, 'k1', x0 + (w4 + 10), 74, w4, 136, 'Organic Growth %', 'Organic growth', '\u2197', 'Revenue Growth Short', 'Revenue Growth Color')
     full(p, 'k2', x0 + 2 * (w4 + 10), 74, w4, 136, 'Revenue New Entities', 'New-entity revenue', '+', 'Entity Budget Status Summary')
     full(p, 'k3', x0 + 3 * (w4 + 10), 74, w4, 136, 'Entities Reporting', 'Entities reporting', '#', 'Sub Entities Short')
@@ -781,12 +741,12 @@ def page_executive():
     p.chrome('PT Executive', 'PS Executive')
     p.card('headline', 16, 74, 1248, 40, 'Headline', None, size=12, colour='Accent')
     w = (1248 - 5 * 10) / 6
-    tiles = [('Revenue', 'Net revenue', '$', 'Revenue vs Budget Text Short', 'Revenue Var Color', 'SVG Spark Revenue', 'Revenue Progress Text', 'SVG Bar Revenue'),
-             ('Gross Profit Margin %', 'Gross margin', '%', 'Gross Margin Text', 'Gross Margin Var Color', 'SVG Spark Gross Margin', 'Gross Margin Progress Text', None),
-             ('EBITDA', 'EBITDA', '\u03a3', 'EBITDA vs Budget Text', 'EBITDA Var Color', 'SVG Spark EBITDA', 'EBITDA Progress Text', 'SVG Bar EBITDA'),
-             ('Net Income', 'Net income', '\u25c6', 'Net Income vs Budget Text', 'Net Income Var Color', 'SVG Spark Net Income', 'Net Income Progress Text', 'SVG Bar Net Income'),
-             ('Net Income Outlook FY', 'FY net income outlook', '\u2197', 'Net Income Outlook Gap Text', 'Net Income Outlook Gap Color', None, 'Net Income Outlook Progress Text', 'SVG Bar Net Income Outlook'),
-             ('Cash', 'Cash at month end', '\u00a4', 'Cash Change Text', 'Cash Change Color', 'SVG Spark Cash', 'Cash Progress Text', None)]
+    tiles = [('Revenue', 'Net revenue', '$', 'Revenue vs Budget Text Short', 'Revenue Var Color', None, 'Revenue Progress Text', None),
+             ('Gross Profit Margin %', 'Gross margin', '%', 'Gross Margin Text', 'Gross Margin Var Color', None, 'Gross Margin Progress Text', None),
+             ('EBITDA', 'EBITDA', '\u03a3', 'EBITDA vs Budget Text', 'EBITDA Var Color', None, 'EBITDA Progress Text', None),
+             ('Net Income', 'Net income', '\u25c6', 'Net Income vs Budget Text', 'Net Income Var Color', None, 'Net Income Progress Text', None),
+             ('Net Income Outlook FY', 'FY net income outlook', '\u2197', 'Net Income Outlook Gap Text', 'Net Income Outlook Gap Color', None, 'Net Income Outlook Progress Text', None),
+             ('Cash', 'Cash at month end', '\u00a4', 'Cash Change Text', 'Cash Change Color', None, 'Cash Progress Text', None)]
     for i, t in enumerate(tiles):
         full(p, f'k{i}', 16 + i * (w + 10), 120, w, 136, *t)
     wf = p.axes({'sentimentColors': [{'properties': {'increaseFill': T('Good'), 'decreaseFill': T('Bad'), 'totalFill': solid(SERIES['total'])}}],
@@ -813,9 +773,9 @@ def page_bva():
     p.chrome('PT BvA', 'Title BvA')
     p.slicer('s_metric', 16, 74, 640, 44, 'Metric[Metric]', None, mode='Basic', single=True, horizontal=True, content=True)
     w = (1248 - 2 * 10) / 3
-    tiles = [('Metric Actual', 'Actual', '$', 'Metric Var Text', 'Metric Var Color', 'SVG Spark Metric', 'Metric Progress Text', 'SVG Bar Metric'),
-             ('Metric PY', 'Prior year', '\u21ba', 'Metric Growth Text', 'Metric Growth Color', 'SVG Spark Metric PY', None, None),
-             ('Metric Outlook FY', 'Full-year outlook', '\u2197', 'Metric Gap Text', 'Metric Gap Color', None, 'Metric Outlook Progress Text', 'SVG Bar Metric Outlook')]
+    tiles = [('Metric Actual', 'Actual', '$', 'Metric Var Text', 'Metric Var Color', None, 'Metric Progress Text', None),
+             ('Metric PY', 'Prior year', '\u21ba', 'Metric Growth Text', 'Metric Growth Color', None, None, None),
+             ('Metric Outlook FY', 'Full-year outlook', '\u2197', 'Metric Gap Text', 'Metric Gap Color', None, 'Metric Outlook Progress Text', None)]
     for i, t in enumerate(tiles):
         full(p, f'k{i}', 16 + i * (w + 10), 124, w, 138, *t)    # 138: the second reference line was clipped at 132
     combo(p, 'trend', 16, 270, 620, 220, '=Title BvA Trend', 'Sub Monthly')

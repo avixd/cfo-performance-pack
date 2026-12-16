@@ -59,7 +59,7 @@ The first refresh can take a few minutes. All queries read through a single fold
 | Page | What to try |
 |---|---|
 | 1 Overview to 9 Notes | Use the left-hand slicers: Fiscal year, Month, Period (YTD/QTD/MTD), Currency (CAD/USD), Region, Entity. Titles, headlines and KPI cards rewrite themselves. |
-| KPI cards | Each card shows the value, the comparison (vs budget or prior year, green = favourable) and, on headline cards, the target and % of target with a sparkline and attainment bar. |
+| KPI cards | Each card shows the value, the comparison (vs budget or prior year, green = favourable) and, on headline cards, the target and % of target. All as text with arrows: no sparklines or bars. |
 | Sun / moon toggle (top right) | Switches the whole report between light and dark themes. |
 | Charts and tables | Click a bar, entity or month to cross-filter the rest of the page; click again to clear. |
 | 6 Cash Flow | The check row at the bottom of the statement must show 0 (green): the statement ties to the balance sheet for any year, month, currency, region or entity you pick. |

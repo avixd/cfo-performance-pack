@@ -69,7 +69,7 @@ table Story
 				        {"Defs", 2, "Gross margin", "Gross profit (net revenue less cost of sales) / net revenue."},
 				        {"Defs", 3, "EBITDA", "Gross profit less operating expenses, before depreciation, amortization, interest, other items and tax."},
 				        {"Defs", 4, "Variance %", "Variance / absolute budget. Shown only when actual and budget share a sign and the result is below 1,000%."},
-				        {"Defs", 5, "Pacing bar", "Year-to-date actual as a share of the full-year budget. The tick marks the share of the year elapsed: a bar beyond the tick is ahead of a straight-line year."},
+				        {"Defs", 5, "% of target", "Actual for the selected period / budget for the same period, shown on the headline cards as Target ... · % of target. Above 100% is ahead of budget for revenue and profit."},
 				        {"Defs", 6, "Receivable days (DSO)", "Receivables / trailing-twelve-month revenue x 365."},
 				        {"Defs", 7, "Inventory days (DIO)", "Inventory / trailing-twelve-month cost of sales x 365."},
 				        {"Defs", 8, "Payable days (DPO)", "Payables / trailing-twelve-month cost of sales x 365."},

@@ -42,7 +42,7 @@ Why:
 - **Month** is not offered on the rolling forecast: its own *Actuals until* slicer sets the cut-off month.
 - **Data Quality, Data Dictionary, Notes** describe the load and the model, not the business.
 
-What responds to what (tested over the model, 16 Nov): Entity, Region and Fiscal year change every KPI card, sparkline, pacing bar, matrix and the Sankey. Currency changes all money values; percentages and ratios stay the same by definition. Period changes the KPI values and the Sankey; sparklines always show the months of the fiscal year and pacing bars show full-year progress, by design. Clicking a bar or row cross-filters the other visuals on the page, including the KPI cards and sparklines.
+What responds to what (tested over the model, 16 Nov): Entity, Region and Fiscal year change every KPI card, matrix and the Sankey. Currency changes all money values; percentages and ratios stay the same by definition. Period changes the KPI values, their targets and the Sankey. Clicking a bar or row cross-filters the other visuals on the page, including the KPI cards.
 
 The **Light / Dark** toggle (top right) is a button slicer synced across all pages: the lit icon shows the active mode.
 
@@ -57,7 +57,7 @@ Every page uses one card style (Power BI's new card visual, one visual per row o
 | Accent bar (left edge) | Green favourable, red unfavourable, grey neutral |
 | Line 1 | Comparison: vs budget and/or prior year, in the accent colour |
 | Line 2 (headline cards) | **Target** for the selected period (= budget) and **% of target** reached, e.g. "Target $28.2M · 122% of target" |
-| Image (right of the value) | Sparkline of the fiscal year; on headline cards also an attainment bar (line = 100% of target); outlook cards show a pacing bar |
+| Outlook cards | Line 2 reads "% of FY budget": the full-year outlook as a share of the full-year budget |
 
 Actual vs target is period-aware: switch Period to MTD or QTD and both the target and the % follow. Cards under 120px tall use a smaller value font so all three lines fit.
 
@@ -74,14 +74,14 @@ All company data is fictitious (Microsoft's AdventureWorksDW sample, seeded synt
 
 ## 2 · Executive
 **Purpose.** One page for the board: on plan or not, and why.
-**On the page.** Headline sentence written by DAX; six KPI cards (value, comparison to budget and prior year, sparkline, pacing bar with year-elapsed tick); revenue growth bridge (organic vs new entities); EBITDA variance bridge by driver; narrative insights (growth quality, cost absorption, currency effect); top five variances; revenue variance by entity.
-**How to read it.** Green is favourable, red unfavourable. A pacing bar past its tick is ahead of a straight-line year.
+**On the page.** Headline sentence written by DAX; six KPI cards (value, comparison to budget and prior year, target and % of target as text); revenue growth bridge (organic vs new entities); EBITDA variance bridge by driver; narrative insights (growth quality, cost absorption, currency effect); top five variances; revenue variance by entity.
+**How to read it.** Green is favourable, red unfavourable; the arrow shows the direction of the change.
 **Walkthrough.** 1) Read the headline. 2) Revenue is +22% to budget but EBITDA only +7%: open the EBITDA bridge. 3) Read "Currency effect": the beat is trading, not exchange rates. 4) Switch Currency to USD and Period to MTD to show every title and sentence rewriting itself. 5) Toggle Dark.
-**Key measures.** `Headline`, `Revenue Var % vs Budget`, `Insight Cost Absorption`, `Insight Currency`, `SVG Spark ...`, `SVG Bar ...`.
+**Key measures.** `Headline`, `Revenue Var % vs Budget`, `Insight Cost Absorption`, `Insight Currency`, `KPI Target Text Revenue`, `KPI Attainment Revenue`.
 
 ## 3 · Budget vs Actual
 **Purpose.** Locate the variance and project the year.
-**On the page.** Metric selector (Revenue, Gross Profit, Operating Expenses, EBITDA, Net Income); three cards (actual with its target and % of target, prior year, full-year outlook with a pacing bar; budget is the target line, so it has no card of its own); monthly actual / outlook / budget / prior year; cumulative outlook vs budget; variance by entity; operating-expense variance by department.
+**On the page.** Metric selector (Revenue, Gross Profit, Operating Expenses, EBITDA, Net Income); three cards (actual with its target and % of target, prior year, full-year outlook as % of FY budget; budget is the target line, so it has no card of its own); monthly actual / outlook / budget / prior year; cumulative outlook vs budget; variance by entity; operating-expense variance by department.
 **How to read it.** Outlook = actual to the close + budget for the remaining months. The subtitle also gives the run-rate landing.
 **Walkthrough.** 1) Pick EBITDA in the selector and watch every visual change. 2) Read the entity chart subtitle: entities without a credible budget are named. 3) Show the department overrun.
 **Key measures.** `Metric Actual`, `Metric Outlook FY`, `Metric Outlook Run-Rate`, `Sub Entity Variance`.

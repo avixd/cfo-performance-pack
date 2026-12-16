@@ -24,6 +24,8 @@ Timings depend on the machine; compare them only with each other.
 
 Result: Overview has 36 visuals instead of 46, and about 20 fewer queries per render on every page. Light/dark mode works as before.
 
+**16 Dec 2026:** the KPI cards no longer carry sparkline or attainment-bar images: 15 fewer image visuals and 16 fewer SVG measures (Executive 6, H1 4, Budget vs Actual 3, Overview 1, P&L 1). Overview now has 35 visuals. Page timings were not re-measured after this change.
+
 ## What is still slow, honestly
 
 After the change, the slowest Overview visual still takes about 8–10 s warm in Desktop on this PC. The time is now mostly
