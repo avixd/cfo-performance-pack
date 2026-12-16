@@ -105,6 +105,13 @@ for _bad in ('Folder.Files', 'File.Contents', 'Folder.Contents', 'DataRoot'):
 for _call in re.findall(r'Web\.Contents\(([^,\n]*),', _all_m):
     check(_call.strip() == 'Base', f'Web.Contents({_call.strip()}, ...): use the static Base URL and RelativePath')
 check('Base = "https://raw.githubusercontent.com",' in EXPR, 'fnSourceFiles base URL changed')
+# fnSourceFiles lists the manifest plus the non-generated files; together they must be exactly the files in data/
+_extra = set(re.findall(r'Paths = Generated & \{([^}]*)\}', EXPR)[0].replace('"', '').replace(' ', '').split(','))
+_manifest = {l.split()[1] for l in open(os.path.join(ROOT, 'data', 'MANIFEST.sha256'), encoding='utf-8') if l.strip() and not l.startswith('#')}
+_files = {os.path.relpath(os.path.join(d, f), os.path.join(ROOT, 'data')).replace(os.sep, '/') for d, _, fs in os.walk(os.path.join(ROOT, 'data')) for f in fs} - {'MANIFEST.sha256'}
+check(_manifest | _extra == _files, f'data/ and the model file list differ: missing {sorted(_files - _manifest - _extra)}, extra {sorted((_manifest | _extra) - _files)}')
+_vd = open(os.path.join(ROOT, 'scripts', 'verify_data.py'), encoding='utf-8').read()
+check(_extra == set(re.findall(r"NOT_GENERATED = \{([^}]*)\}", _vd)[0].replace("'", '').replace(' ', '').split(',')), 'fnSourceFiles extra files differ from verify_data.NOT_GENERATED')
 check('expression MaskData = false' in EXPR and 'expression MaskScale = 1' in EXPR, 'privacy parameters missing or not defaulted off')
 for _tn in ('Entity', 'Department', 'GL', 'Privacy Mode'):
     check('MaskData' in open(os.path.join(SM, 'tables', f'{_tn}.tmdl'), encoding='utf-8').read(), f'{_tn} query ignores MaskData')

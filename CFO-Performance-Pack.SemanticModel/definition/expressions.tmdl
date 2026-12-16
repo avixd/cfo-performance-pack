@@ -12,7 +12,7 @@ expression SourceRef = "main" meta [IsParameterQuery=true, Type="Text", IsParame
 
 	annotation PBI_ResultType = Text
 
-/// Lists every data file named in data/MANIFEST.sha256 of SourceRepo at SourceRef: Folder (subfolder, lower case; empty for data/ itself), Name, Extension and Content (fetched only when used).
+/// Lists every data file of SourceRepo at SourceRef (data/MANIFEST.sha256 plus the fetched FX file): Folder (subfolder, lower case; empty for data/ itself), Name, Extension and Content (fetched only when used).
 expression fnSourceFiles =
 		() as table =>
 		let
@@ -21,7 +21,9 @@ expression fnSourceFiles =
 		    Root = SourceRepo & "/" & SourceRef & "/data/",
 		    // The manifest names every generated file with its SHA-256 (scripts/verify_data.py checks the hashes); comment lines start with #.
 		    Manifest = Lines.FromBinary(Web.Contents(Base, [RelativePath = Root & "MANIFEST.sha256"]), null, null, 65001),
-		    Paths = List.Transform(List.Select(Manifest, each Text.Trim(_) <> "" and not Text.StartsWith(_, "#")), each Text.Trim(Text.AfterDelimiter(_, " "))),
+		    Generated = List.Transform(List.Select(Manifest, each Text.Trim(_) <> "" and not Text.StartsWith(_, "#")), each Text.Trim(Text.AfterDelimiter(_, " "))),
+		    // Files not produced by the generator (scripts/verify_data.py NOT_GENERATED): the public Bank of Canada rates. A test keeps this list in step.
+		    Paths = Generated & {"fx/FX_Rates.csv"},
 		    Listed = Table.FromList(Paths, Splitter.SplitByNothing(), {"Path"}),
 		    WithFolder = Table.AddColumn(Listed, "Folder", each if Text.Contains([Path], "/") then Text.Lower(Text.BeforeDelimiter([Path], "/", {0, RelativePosition.FromEnd})) else "", type text),
 		    WithName = Table.AddColumn(WithFolder, "Name", each if Text.Contains([Path], "/") then Text.AfterDelimiter([Path], "/", {0, RelativePosition.FromEnd}) else [Path], type text),
