@@ -765,9 +765,9 @@ def page_overview():
           roles={'Values': [('Entity[EntityName]', 'Entity'), ('Entity[CurrencyCode]', 'Ccy'), ('Entity[Effective Ownership]', 'Group %'),
                             ('Entity Joined FY', 'Joined'), ('Entity Budget Status', 'Budget'), ('Revenue', 'Rev')]},
           objects=dict(p.table_objects(fields, size=8, colours={'_Measures.Entity Budget Status': 'Entity Budget Status Color'}),
-                       columnWidth=[{'properties': {'value': L(90)}, 'selector': {'metadata': 'Entity.EntityName'}},
+                       columnWidth=[{'properties': {'value': L(92)}, 'selector': {'metadata': 'Entity.EntityName'}},
                                     {'properties': {'value': L(32)}, 'selector': {'metadata': 'Entity.CurrencyCode'}},
-                                    {'properties': {'value': L(50)}, 'selector': {'metadata': 'Entity.Effective Ownership'}},   # 50: one decimal (100.0%)
+                                    {'properties': {'value': L(46)}, 'selector': {'metadata': 'Entity.Effective Ownership'}},   # 46: one decimal (100.0%); Entity needs 92 for Group Eliminations
                                     {'properties': {'value': L(48)}, 'selector': {'metadata': '_Measures.Entity Joined FY'}},   # 48: FY2026 (42 clipped it; 52 overflowed the 374 px visual)
                                     {'properties': {'value': L(84)}, 'selector': {'metadata': '_Measures.Entity Budget Status'}},
                                     {'properties': {'value': L(44)}, 'selector': {'metadata': '_Measures.Revenue'}}]),
