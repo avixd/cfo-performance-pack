@@ -71,7 +71,7 @@ SCENES = [
         ('are all detected and reconciled on the data-quality page.',
          'are all detected, and reconciled, on the data-quality page.')]),
     (('card', 'code'), [
-        ('510 measures and every page and colour are generated from Python, in the open PBIP format.',
+        ('514 measures and every page and colour are generated from Python, in the open PBIP format.',
          'Five hundred and eight measures, and every page and colour, are generated from Python, in the open P B I P format.'),
         ('Tests run on every push, and the data rebuilds byte for byte from Microsoft\'s public sample.',
          'Tests run on every push, and the data rebuilds byte for byte from Microsoft\'s public sample.')]),
@@ -101,7 +101,7 @@ def card(kind):
         d.text((92, 600), 'Fictional company · Microsoft AdventureWorksDW sample data', font=font(20, False), fill=(190, 200, 215))
     elif kind == 'code':
         d.text((90, 110), 'Built as code', font=font(48), fill='white')
-        rows = [('510', 'DAX measures, plus a calculation group'), ('13', 'report pages, generated in PBIR'),
+        rows = [('514', 'DAX measures, plus a calculation group'), ('13', 'report pages, generated in PBIR'),
                 ('1', 'Python generator writes the whole PBIP (TMDL + PBIR)'), ('CI', 'privacy scan and model tests on every push'),
                 ('SHA-256', 'data rebuilt byte for byte from the public sample')]
         for i, (k, v) in enumerate(rows):

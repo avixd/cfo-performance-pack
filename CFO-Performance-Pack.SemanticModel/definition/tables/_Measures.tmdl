@@ -1964,6 +1964,30 @@ table _Measures
 		displayFolder: 10 Layout
 		lineageTag: 5ebb3f79-9f1e-5395-8fd3-439d9ee89bbe
 
+	/// Value-axis end for the revenue bridge: highest running total plus 18% of the range, so the labels above the bars have room.
+	measure 'Axis Max Revenue Bridge' = VAR a = [Revenue Like-for-Like] - [Revenue PY] VAR b = [Revenue New Entities] VAR hi = MAX ( 0, MAX ( a, a + b ) ) VAR lo = MIN ( 0, MIN ( a, a + b ) ) RETURN hi + 0.18 * ( hi - lo )
+		isHidden
+		displayFolder: 10 Layout
+		lineageTag: e3b84817-49df-5b77-b050-3abd399832ae
+
+	/// Value-axis start for the revenue bridge: lowest running total minus 12% of the range, so labels below falling bars have room.
+	measure 'Axis Min Revenue Bridge' = VAR a = [Revenue Like-for-Like] - [Revenue PY] VAR b = [Revenue New Entities] VAR hi = MAX ( 0, MAX ( a, a + b ) ) VAR lo = MIN ( 0, MIN ( a, a + b ) ) RETURN lo - 0.12 * ( hi - lo )
+		isHidden
+		displayFolder: 10 Layout
+		lineageTag: 94d51d54-5755-563d-b5ce-c148bec47f16
+
+	/// Value-axis end for the EBITDA bridge: highest running total plus 18% of the range, so the labels above the bars have room.
+	measure 'Axis Max EBITDA Bridge' = VAR r = [Revenue Var vs Budget] VAR c = r + [Cost of Sales Var vs Budget] VAR t = c + [Operating Expenses Var vs Budget] VAR hi = MAX ( 0, MAX ( r, MAX ( c, t ) ) ) VAR lo = MIN ( 0, MIN ( r, MIN ( c, t ) ) ) RETURN hi + 0.18 * ( hi - lo )
+		isHidden
+		displayFolder: 10 Layout
+		lineageTag: d54474b3-4ba9-510c-9d55-5d1180ff64f2
+
+	/// Value-axis start for the EBITDA bridge: lowest running total minus 12% of the range, so labels below falling bars have room.
+	measure 'Axis Min EBITDA Bridge' = VAR r = [Revenue Var vs Budget] VAR c = r + [Cost of Sales Var vs Budget] VAR t = c + [Operating Expenses Var vs Budget] VAR hi = MAX ( 0, MAX ( r, MAX ( c, t ) ) ) VAR lo = MIN ( 0, MIN ( r, MIN ( c, t ) ) ) RETURN lo - 0.12 * ( hi - lo )
+		isHidden
+		displayFolder: 10 Layout
+		lineageTag: c51fe50a-6600-55ab-a359-12101d096444
+
 	/// Full-year net income outlook as a share of the full-year budget.
 	measure 'Net Income Outlook Progress' = DIVIDE ( [Net Income Outlook FY], [Net Income Budget FY] )
 		displayFolder: 11 KPI Cards

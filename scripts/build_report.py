@@ -759,10 +759,14 @@ def page_executive():
                                             'labelPosition': L('OutsideEnd')}}]}, value_axis=False, legend=False)
     # no legend (as on the Balance Sheet and Cash Flow waterfalls): it took a row, so the revenue bridge lost its step names;
     # labels outside the bar end: '($3.3M)' sat on top of its bar (16 Dec 2026)
+    def wf_range(name):   # axis range from measures: headroom for the labels whatever the selection (the axis itself stays hidden)
+        o = json.loads(json.dumps(wf))
+        o['valueAxis'][0]['properties'].update({'start': {'expr': mfield(f'Axis Min {name} Bridge')}, 'end': {'expr': mfield(f'Axis Max {name} Bridge')}})
+        return o
     p.add('wf_rev', 'waterfallChart', 16, 266, 404, 190, roles={'Category': ['Revenue Bridge[Step]'], 'Y': [('Revenue Bridge Value', 'Revenue growth')]},
-          objects=wf, title='=Title Revenue Bridge', subtitle='Sub Revenue Bridge', sort=[('Revenue Bridge[Step]', 'Ascending')])
+          objects=wf_range('Revenue'), title='=Title Revenue Bridge', subtitle='Sub Revenue Bridge', sort=[('Revenue Bridge[Step]', 'Ascending')])
     p.add('wf_ebitda', 'waterfallChart', 430, 266, 404, 190, roles={'Category': ['EBITDA Bridge[Step]'], 'Y': [('EBITDA Bridge Value', 'EBITDA variance')]},
-          objects=wf, title='=Title EBITDA Bridge', subtitle='Sub EBITDA Bridge', sort=[('EBITDA Bridge[Step]', 'Ascending')])
+          objects=wf_range('EBITDA'), title='=Title EBITDA Bridge', subtitle='Sub EBITDA Bridge', sort=[('EBITDA Bridge[Step]', 'Ascending')])
     p.insights('ins', 844, 266, 420, 190, [1, 2, 5])
     fields = ['Exception Rank Shown', 'Entity[EntityName]', 'Report Line[LineName]', 'Exception Actual', 'Exception Var', 'Exception Var %']
     p.add('exceptions', 'tableEx', 16, 466, 620, 238,
