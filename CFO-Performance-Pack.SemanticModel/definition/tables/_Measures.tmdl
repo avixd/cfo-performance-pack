@@ -1160,7 +1160,7 @@ table _Measures
 		lineageTag: 5aa86697-c963-5237-942c-5fa81737b3af
 
 	/// Title of the revenue growth bridge: total and organic growth.
-	measure 'Title Revenue Bridge' = "Revenue growth vs prior year: " & IF ( ABS ( [Revenue Growth %] ) > 9.99, "n.m.", FORMAT ( [Revenue Growth %], "+0.0%;-0.0%" ) ) & ", of which organic " & IF ( ABS ( [Organic Growth %] ) > 9.99, "n.m.", FORMAT ( [Organic Growth %], "+0.0%;-0.0%" ) )
+	measure 'Title Revenue Bridge' = "Revenue " & IF ( ABS ( [Revenue Growth %] ) > 9.99, "n.m.", FORMAT ( [Revenue Growth %], "+0.0%;-0.0%" ) ) & " vs prior year; organic " & IF ( ABS ( [Organic Growth %] ) > 9.99, "n.m.", FORMAT ( [Organic Growth %], "+0.0%;-0.0%" ) )
 		isHidden
 		displayFolder: 6 Narrative
 		lineageTag: f86a93e8-49ed-5fac-9859-530eb2001665

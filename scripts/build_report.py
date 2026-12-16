@@ -755,7 +755,10 @@ def page_executive():
     for i, t in enumerate(tiles):
         full(p, f'k{i}', 16 + i * (w + 10), 120, w, 136, *t)
     wf = p.axes({'sentimentColors': [{'properties': {'increaseFill': T('Good'), 'decreaseFill': T('Bad'), 'totalFill': solid(SERIES['total'])}}],
-                 'labels': [{'properties': {'show': L(True), 'labelDisplayUnits': L(1), 'fontSize': L(8.5), 'color': T('Text')}}]}, value_axis=False)
+                 'labels': [{'properties': {'show': L(True), 'labelDisplayUnits': L(1), 'fontSize': L(8.5), 'color': T('Text'),
+                                            'labelPosition': L('OutsideEnd')}}]}, value_axis=False, legend=False)
+    # no legend (as on the Balance Sheet and Cash Flow waterfalls): it took a row, so the revenue bridge lost its step names;
+    # labels outside the bar end: '($3.3M)' sat on top of its bar (16 Dec 2026)
     p.add('wf_rev', 'waterfallChart', 16, 266, 404, 190, roles={'Category': ['Revenue Bridge[Step]'], 'Y': [('Revenue Bridge Value', 'Revenue growth')]},
           objects=wf, title='=Title Revenue Bridge', subtitle='Sub Revenue Bridge', sort=[('Revenue Bridge[Step]', 'Ascending')])
     p.add('wf_ebitda', 'waterfallChart', 430, 266, 404, 190, roles={'Category': ['EBITDA Bridge[Step]'], 'Y': [('EBITDA Bridge Value', 'EBITDA variance')]},

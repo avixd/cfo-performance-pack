@@ -2848,7 +2848,7 @@ IF ( ABS ( [Metric Growth %] ) > 9.99, "n.m.", FORMAT ( [Metric Growth %], "▲ 
 **Title Revenue Bridge**  
 Title of the revenue growth bridge: total and organic growth.
 ```dax
-"Revenue growth vs prior year: " & IF ( ABS ( [Revenue Growth %] ) > 9.99, "n.m.", FORMAT ( [Revenue Growth %], "+0.0%;-0.0%" ) ) & ", of which organic " & IF ( ABS ( [Organic Growth %] ) > 9.99, "n.m.", FORMAT ( [Organic Growth %], "+0.0%;-0.0%" ) )
+"Revenue " & IF ( ABS ( [Revenue Growth %] ) > 9.99, "n.m.", FORMAT ( [Revenue Growth %], "+0.0%;-0.0%" ) ) & " vs prior year; organic " & IF ( ABS ( [Organic Growth %] ) > 9.99, "n.m.", FORMAT ( [Organic Growth %], "+0.0%;-0.0%" ) )
 ```
 
 **Title EBITDA Bridge**  
