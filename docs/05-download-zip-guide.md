@@ -44,15 +44,15 @@ C:\PBI\cfo-pack\
 
 1. Double-click **`CFO-Performance-Pack.pbip`** (or File → Open in Desktop and pick it). Always open the `.pbip` file, never a file inside the two sub-folders.
 2. If Desktop says it cannot open the project: **File → Options and settings → Options → Preview features**, tick **Power BI Project (.pbip) save option** and **Store reports using enhanced metadata format (PBIR)**, restart Desktop and open it again. (In recent releases both are on by default.)
-3. The first open shows empty visuals and a banner saying some tables have incomplete or no data. That is expected: the model does not yet know where your `data` folder is.
+3. The first open may show empty visuals and a banner saying some tables have incomplete or no data. That is expected until the first refresh.
 
-## 4. Point the model at your data folder
+## 4. First refresh
 
-1. **Home → Transform data (arrow) → Edit parameters**.
-2. Set **DataRoot** to the full path of the `data` folder **ending with a backslash**, e.g. `C:\PBI\cfo-pack\data\`.
-3. Click OK, then **Apply changes** if prompted, then **Home → Refresh**.
+1. Click **Home → Refresh**.
+2. Desktop asks how to connect to `https://raw.githubusercontent.com/`. Choose **Anonymous** and click **Connect**. If it asks about privacy levels, choose **Public** for that address. Nothing is signed in: the files are public.
+3. The first refresh takes a minute or two and needs an internet connection.
 
-The first refresh can take a few minutes. All queries read through a single folder source, so there are no privacy-level prompts and no gateway is needed.
+The model does not read the `data` folder of your extracted copy. It reads the same files from the public repository, chosen by two parameters (**Transform data → Edit parameters**): **SourceRepo** (`avixd/cfo-performance-pack`) and **SourceRef** (`main`). The local `data` folder is there for the Python scripts and for checking the numbers yourself. This single web source is also why the published model refreshes in the Power BI service without a gateway.
 
 ## 5. Explore
 
@@ -69,13 +69,12 @@ The first refresh can take a few minutes. All queries read through a single fold
 
 ### Live demo: close the next month
 
-The pack is "closed" at October 2026. Move `data\inbox\GL_Actual_2026-11.csv` into `data\actuals\` and click Refresh: the as-of month, titles, YTD figures and outlook all move to November with no model change. Put it back to return to October.
+The pack is "closed" at October 2026. The model reads from GitHub, so the demo needs your own fork: move `data/inbox/GL_Actual_2026-11.csv` into `data/actuals/`, change its path on the matching line of `data/MANIFEST.sha256` (the hash does not change), push, set **SourceRepo** to your fork and click Refresh. The as-of month, titles, YTD figures and outlook all move to November with no model change. Move it back to return to October.
 
 ## Sharing safely
 
-When you save, Desktop writes your local data path into `CFO-Performance-Pack.SemanticModel\definition\expressions.tmdl` (the DataRoot parameter) and creates a `.pbi` folder with local settings and a data cache. Before you share or publish your copy:
+When you save, Desktop creates a `.pbi` folder with local settings and a data cache. The model holds no local path, user name or credential: the data source is a public web address and the Anonymous choice is stored by Desktop on your PC, not in the project files. Before you share or publish your copy:
 
-- Set **DataRoot** back to the placeholder `<YOUR-LOCAL-PATH>\data\` (or edit that line in `expressions.tmdl`) so your user name and folder structure are not shared.
 - Do not share the `.pbi` folders (`localSettings.json`, `cache.abf`); the repo's `.gitignore` already excludes them.
 - The greeting at the top of each page ("Hello, …") shows the name of whoever opens the report: the Power BI sign-in name, or **the Windows user name when signed out**, so signing out does not hide it. Before sharing a screenshot or PDF, crop the greeting out, or temporarily set the `Greeting` measure to `"Hello"` for the export and undo the change (Ctrl+Z) before you save.
 - To show or share figures from a different (real) source, turn on privacy mode first: **Edit parameters → MaskData = true** and a private **MaskScale**, then Refresh. Names become pseudonyms, amounts are scaled and every page footer says so. See [06-ai-safe-workflow.md](06-ai-safe-workflow.md).
@@ -86,8 +85,10 @@ When you save, Desktop writes your local data path into `CFO-Performance-Pack.Se
 | Symptom | Fix |
 |---|---|
 | "The path is too long" or files reported missing | Extract to a shorter path (step 2). |
-| Refresh error mentioning `DataRoot` or "folder not found" | DataRoot must be the full path to `data\` and **end with a backslash**. |
-| Visuals show "Couldn't load the data" after opening | Run Home → Refresh once DataRoot is set. |
+| Refresh asks for credentials again, or says access to the resource is forbidden | **File → Options and settings → Data source settings**, select `https://raw.githubusercontent.com/`, **Edit permissions** → Credentials: **Anonymous**, Privacy level: **Public**. |
+| Refresh error "could not resolve host" or a time-out | Check the internet connection; the model reads its files from GitHub. |
+| Refresh error "There weren't enough elements in the enumeration" or a 404 | **SourceRepo** or **SourceRef** points at a repo or branch without that file; set them back to `avixd/cfo-performance-pack` and `main`. |
+| Visuals show "Couldn't load the data" after opening | Run Home → Refresh. |
 | Revenue cards show "--" after Refresh now on the yellow banner | Use **Home → Refresh** (the ribbon button). In a clean-room test on 16 Dec 2026 the banner refresh loaded the CSVs but left the calculated tables empty; the ribbon refresh rebuilt them. |
 | A yellow bar "This project's files were changed externally" | Shown when the files change while Desktop is open (e.g. after regenerating with Python). Click **Apply external changes**. |
 | Desktop warns about content from the internet | Close Desktop, unblock the ZIP (step 2) and extract again. |

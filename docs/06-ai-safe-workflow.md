@@ -6,7 +6,7 @@ This project was built with an AI coding assistant (Claude) driving Power BI Des
 |---|---|---|
 | 1. Anonymise your data | Strip or replace anything identifying before an AI or a shared file sees it | `scripts/anonymise_data.py` writes a masked copy of any source folder, with a validation report; the in-model **MaskData** switch masks on load |
 | 2. Generate fake data | Work on realistic but fictitious data with the same structure | `scripts/build_data.py`: seeded, deterministic build from Microsoft's public AdventureWorksDW sample; checked byte for byte on every push |
-| 3. Swap to sample data | Point the model at the sample (or masked) source, and back to the real one, without touching the model | One parameter, **DataRoot**, holds the folder; every query reads through it |
+| 3. Swap to sample data | Point the model at the sample (or masked) source, and back to the real one, without touching the model | One function, **fnSourceFiles()**, is the only place that reads files; every query goes through it. Parameters **SourceRepo** / **SourceRef** pick the public sample, and **MaskData** masks on load |
 | 4. Get the real schema | Give the AI the structure (tables, columns, measures), not the rows | The PBIP files (TMDL + PBIR) hold only schema, logic and layout; data caches and local settings are git-ignored |
 
 The steps below map to the video's chapters. The method is credited to the video; the scripts, parameters and checks are this project's own.
@@ -80,21 +80,24 @@ The scale factor is never written to the output. Without `--scale` or `--seed`, 
 
 The sample data is fictitious, seeded and reproducible (see above). It deliberately carries real-world problems (duplicate re-exports, blank departments after an ERP migration, reordered columns, a new account mid-year), so the cleaning logic and the Data Quality page are tested against realistic mess rather than a perfect sample. The AI assistant built and tested the whole model against this data.
 
-## Step 3: Swap to sample data, and back (`DataRoot`, `MaskData`, `MaskScale`)
+## Step 3: Swap to sample data, and back (`fnSourceFiles`, `SourceRepo`, `SourceRef`, `MaskData`, `MaskScale`)
 
-Three Power Query parameters control the source (**Home → Transform data → Edit parameters**):
+Every query in the model reads its files through one Power Query function, `fnSourceFiles()`. It returns a table of `Folder`, `Name`, `Extension` and `Content`. Today it reads the fictitious sample from this public repository, so the published model refreshes in the Power BI service with no gateway. Parameters (**Home → Transform data → Edit parameters**):
 
 | Parameter | Default | Purpose |
 |---|---|---|
-| `DataRoot` | `<YOUR-LOCAL-PATH>\data\` | Folder the model reads. Point it at `…\data\` (fictitious sample), `…\masked\` (output of step 1) or a real export in the same layout |
+| `SourceRepo` | `avixd/cfo-performance-pack` | Public GitHub repository holding `data/` in this layout (for example your fork) |
+| `SourceRef` | `main` | Branch, tag or commit to read |
 | `MaskData` | `false` | `true` masks while loading: group and entity names become pseudonyms, departments become `Department NN`, every amount x `MaskScale` |
 | `MaskScale` | `1` | Amount multiplier used when `MaskData = true` (for example `0.73`); keep the value private |
 
+**Real data, and masked copies of it, never go into a public repository.** `SourceRepo` is only for the fictitious sample. To point the model at a real source, replace the body of `fnSourceFiles()` with a connector to where the files really live (a SharePoint library, a Fabric lakehouse, or a local folder through a gateway) that returns the same four columns. No other query changes. See [09-production-architecture.md](09-production-architecture.md) for the production target.
+
 A typical sequence:
 
-1. **Build and test on the sample:** `DataRoot = …\data\`, `MaskData = false`.
-2. **Try a real source safely:** run step 1 into `…\masked\` and point `DataRoot` there, or point `DataRoot` at the real export and set `MaskData = true` with a private `MaskScale`. Refresh. The footer of every page then reads *"MASKED DATA: entity and department names are pseudonyms; amounts are scaled…"* and the brand line says *Masked group*, so nobody mistakes a masked screenshot for real figures.
-3. **Go live:** set `MaskData = false`, point `DataRoot` at the real source, refresh, and stop sharing screenshots or AI sessions from that file.
+1. **Build and test on the sample:** default parameters, `MaskData = false`.
+2. **Try a real source safely:** run step 1 into a private masked copy and point `fnSourceFiles()` there, or point it at the real export and set `MaskData = true` with a private `MaskScale`. Refresh. The footer of every page then reads *"MASKED DATA: entity and department names are pseudonyms; amounts are scaled…"* and the brand line says *Masked group*, so nobody mistakes a masked screenshot for real figures. Keep that version of `fnSourceFiles()` out of any public repository.
+3. **Go live:** set `MaskData = false`, point `fnSourceFiles()` at the real source, refresh, and stop sharing screenshots or AI sessions from that file.
 
 **Tested end to end (re-run 6 Dec 2026 on the live model, YTD Oct 2026, CAD):**
 
@@ -104,9 +107,9 @@ A typical sequence:
 | Sample data, `MaskData = true`, `MaskScale = 0.5` | 17,183,125 (exactly half) | 72.99% | +21.9% | `Group`, region names kept, `Entity NN`, `Department NN` (Corporate and Unassigned kept); footer notice on |
 | `MaskData` back to `false`, `MaskScale` back to `1` | 34,366,250 | 72.99% | +21.9% | Sample names |
 
-The swap to a step-1 masked copy (`DataRoot` pointed at `…\masked\`, seed 3, scale 0.738) was tested on 17 Nov 2026, before the intercompany eliminations were added; it behaved the same way: names replaced, amounts scaled, every ratio unchanged.
+The swap to a step-1 masked copy (seed 3, scale 0.738) was tested on 17 Nov 2026, when the model still read a local folder through a `DataRoot` parameter and before the intercompany eliminations were added. It behaved the same way: names replaced, amounts scaled, every ratio unchanged.
 
-Masking happens inside Power Query, before rows reach the model. An assistant that queries the model (for example through the Power BI Modeling MCP server) then only ever receives masked names and scaled amounts. Power Query itself still reads the real files on your machine, so for the strictest setting use step 1 and never give the real folder to the AI at all.
+Masking happens inside Power Query, before rows reach the model. An assistant that queries the model (for example through the Power BI Modeling MCP server) then only ever receives masked names and scaled amounts. Power Query itself still reads the real files, so for the strictest setting use step 1 and never give the real folder to the AI at all.
 
 ## Step 4: Give the AI the real schema, not the rows
 
@@ -116,10 +119,10 @@ The project is saved as a **Power BI Project (PBIP)**, a folder of text files:
 |---|---|
 | `*.SemanticModel/definition/` TMDL: tables, columns, relationships, 508 measures, Power Query, roles | `**/.pbi/cache.abf`: the imported data rows |
 | `*.Report/definition/` PBIR: pages, visuals, theme | `**/.pbi/localSettings.json`: local settings |
-| `scripts/`, `tests/`, `docs/` | Your real `DataRoot` path (it names your user folder) |
+| `scripts/`, `tests/`, `docs/` | Any `fnSourceFiles()` version that points at a real or masked source, and local paths (they name your user folder) |
 | | Screenshots or PDFs showing the "Hello, …" greeting (it shows the sign-in name, or the Windows user name when signed out) |
 
-`.gitignore` excludes the cache and local settings. `scripts/privacy_check.sh` (also run in CI) blocks real Windows user paths, OneDrive folder paths, tenant domains and personal e-mail addresses. The copy on GitHub always holds the `DataRoot` placeholder; a test fails if a real path is committed.
+`.gitignore` excludes the cache and local settings. `scripts/privacy_check.sh` (also run in CI) blocks real Windows user paths, OneDrive folder paths, tenant domains and personal e-mail addresses. A test fails if the committed model reads anything other than the public sample through `fnSourceFiles()` (no `Folder.Files`, `File.Contents` or local path anywhere in the model).
 
 So an assistant can read and change every measure, query and visual from the TMDL/PBIR text without receiving a single data row. This is how this project was built: the assistant edited the model definition and the report builder as text, and only ever saw the fictitious sample.
 
@@ -128,7 +131,7 @@ So an assistant can read and change every measure, query and visual from the TMD
 ## Sharing checklist
 
 - [ ] Data is the fictitious sample, a masked copy (step 1), or `MaskData = true` with a private `MaskScale`
-- [ ] `DataRoot` set back to `<YOUR-LOCAL-PATH>\data\` before committing or zipping
+- [ ] `fnSourceFiles()` reads the public sample (`SourceRepo` = `avixd/cfo-performance-pack`) before committing or zipping
 - [ ] No `.pbi` folders, `.pbix` files or exports in what you share
 - [ ] Greeting cropped out of screenshots, or `Greeting` temporarily set to `"Hello"` for PDF exports (signing out is not enough: it falls back to the Windows user name)
 - [ ] `bash scripts/privacy_check.sh` and `python tests/test_model.py` pass

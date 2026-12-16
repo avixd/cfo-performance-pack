@@ -18,7 +18,7 @@ Power BI service sign-in needs a **work or school (Microsoft Entra ID) account**
 1. **Admin account with MFA.** Sign in to the Microsoft 365 admin centre with the account that created the tenant and register an authenticator app. Add a **second MFA method** (a second device or a FIDO2 key) so a lost phone does not lock you out of your own tenant.
 2. **Emergency access ("break-glass") account.** Create a second cloud-only Global Administrator with a long random password stored offline (password manager plus paper copy), used only if the main admin is locked out. Microsoft's guidance: exclude it from Conditional Access policies that could block it, monitor its sign-ins, and test it periodically.
 3. **Least privilege for daily work.** Do day-to-day Power BI work as a normal user where possible; use admin roles only for admin tasks.
-4. **Never put secrets in the repo.** This repo runs `scripts/privacy_check.sh` in CI on every push (run it yourself before committing); it rejects local Windows user paths, OneDrive folder paths, tenant domains and personal e-mail addresses. The model's `DataRoot` parameter is committed as a placeholder.
+4. **Never put secrets in the repo.** This repo runs `scripts/privacy_check.sh` in CI on every push (run it yourself before committing); it rejects local Windows user paths, OneDrive folder paths, tenant domains and personal e-mail addresses. The model reads only the public sample data over HTTPS (anonymous), so the project files hold no path, user name or credential.
 
 ## 2. Power BI licence and admin settings
 
@@ -41,7 +41,7 @@ What this means in practice:
 
 1. Open `CFO-Performance-Pack.pbip` in Power BI Desktop, refresh, then **Home → Publish → My workspace**.
 2. In the service: open the report → **File → Embed report → Publish to web (public)** → create the embed code → copy the link (for the README) and the iframe (for a portfolio site).
-3. Turn **scheduled refresh off** for the semantic model. The data is a static snapshot from local files, so a refresh would need a gateway and is not needed. Public links serve cached results, refreshed about hourly.
+3. Semantic model → **Settings → Data source credentials**: for `raw.githubusercontent.com` choose **Edit credentials → Anonymous**, privacy level **Public**. No gateway is needed. The data is a fixed snapshot, so scheduled refresh can stay off; turn it on only if you change the files on GitHub. Public links serve cached results, refreshed about hourly.
 4. Manage or revoke links at any time: Admin portal → **Embed codes**.
 
 ## 5. Risks to accept consciously
@@ -52,4 +52,4 @@ What this means in practice:
 | The link breaks if licence or settings change | Embed codes show "Infringed" if the creator is removed from the allowed group or loses the licence | Keep PDF and screenshots in the repo; document the trial end date |
 | Locked out of your own tenant | A single admin with a single MFA device | Backup MFA method + emergency access account |
 | Surprise charges | Trials can convert to paid subscriptions | Recurring billing off; calendar reminder before trial end |
-| Local paths or e-mail addresses leak into a public repo | PBIP files contain the data folder path | Placeholder `DataRoot`; privacy check before every push; GitHub noreply commit e-mail |
+| Local paths or e-mail addresses leak into a public repo | PBIP files can contain local paths | Data read from a public web address (no local path in the model); privacy check before every push; GitHub noreply commit e-mail |

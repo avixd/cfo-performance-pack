@@ -136,16 +136,17 @@ Up to v1.1 the model itself was also generated from Python (a 2,454-line `model_
 
 ## Run it
 
-> Downloaded the ZIP instead of cloning? Follow **[docs/05-download-zip-guide.md](docs/05-download-zip-guide.md)** (short extract path, DataRoot, troubleshooting, sharing safely).
+> Downloaded the ZIP instead of cloning? Follow **[docs/05-download-zip-guide.md](docs/05-download-zip-guide.md)** (short extract path, first refresh, troubleshooting, sharing safely).
 
-1. Clone the repo and open `CFO-Performance-Pack.pbip` in a recent Power BI Desktop. If it will not open, enable *Options → Preview features → Power BI Project (.pbip) save option* and restart.
-2. **Transform data → Edit parameters → DataRoot**: set it to the full path of this repo's `data\` folder, ending with a backslash, e.g. `C:\src\cfo-performance-pack\data\`.
-3. Click **Refresh**. Every query reads through one folder source, so there are no privacy prompts.
-4. Optional, before pointing the model at a real source or sharing screenshots: set **MaskData** = `true` and a private **MaskScale** (same dialog) to pseudonymise names and scale amounts while loading. See [docs/06-ai-safe-workflow.md](docs/06-ai-safe-workflow.md).
+1. Clone the repo (or download the ZIP) and open `CFO-Performance-Pack.pbip` in a recent Power BI Desktop. If it will not open, enable *Options → Preview features → Power BI Project (.pbip) save option* and restart.
+2. Click **Refresh**. The model reads the CSV files in `data/` straight from this public repository (`https://raw.githubusercontent.com/<SourceRepo>/<SourceRef>/data/…`), so there is no folder path to set. On the first refresh Desktop asks how to connect to `raw.githubusercontent.com`: choose **Anonymous**, and if it asks for a privacy level choose **Public**. No account, key or password is involved.
+3. Optional, before pointing the model at another source or sharing screenshots: set **MaskData** = `true` and a private **MaskScale** (*Transform data → Edit parameters*) to pseudonymise names and scale amounts while loading. See [docs/06-ai-safe-workflow.md](docs/06-ai-safe-workflow.md).
+
+Two parameters say where the data comes from: **SourceRepo** (`avixd/cfo-performance-pack`) and **SourceRef** (`main`; a branch, tag or commit). The file list comes from `data/MANIFEST.sha256`, plus `fx/FX_Rates.csv`. Because the source is a single public web address, the published model refreshes in the Power BI service with no gateway (set the data source credentials to Anonymous there once).
 
 ### Live demo: close the next month
 
-The pack is "closed" at October 2026. Move `data/inbox/GL_Actual_2026-11.csv` into `data/actuals/` and refresh: the as-of month, every title, the YTD figures and the outlook all move to November with no model change. Drop `GL_Budget_FY2028.csv` into `data/budget/` and FY2028 appears in the calendar and selectors. Remove a file and the period disappears.
+The pack is "closed" at October 2026. In your own fork, move `data/inbox/GL_Actual_2026-11.csv` into `data/actuals/`, change its path on the matching line of `data/MANIFEST.sha256` (the hash does not change), push, set **SourceRepo** to your fork and refresh: the as-of month, every title, the YTD figures and the outlook all move to November with no model change. A new budget file (`budget/GL_Budget_FY2028.csv`) listed in the manifest makes FY2028 appear in the calendar and selectors. Remove a file and its line, and the period disappears.
 
 ### Rebuild everything from source
 
@@ -157,7 +158,7 @@ python scripts/document_model.py                                      # model re
 python tests/test_model.py                                            # checks (run after committing: one check compares with Git)
 ```
 
-Never commit your real DataRoot path (the privacy check and a test block it). Only `eda.py` needs extra packages (`pandas`, `numpy`, `scipy`, `matplotlib`); the other scripts use the Python standard library. `build_data.py` expects the pipe-delimited AdventureWorksDW CSVs from the [microsoft/sql-server-samples](https://github.com/microsoft/sql-server-samples) "adventureworks" release.
+Never commit local paths (the privacy check blocks them). Only `eda.py` needs extra packages (`pandas`, `numpy`, `scipy`, `matplotlib`); the other scripts use the Python standard library. `build_data.py` expects the pipe-delimited AdventureWorksDW CSVs from the [microsoft/sql-server-samples](https://github.com/microsoft/sql-server-samples) "adventureworks" release.
 
 ## Data quality and EDA
 
