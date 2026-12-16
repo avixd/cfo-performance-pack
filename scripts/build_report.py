@@ -24,7 +24,6 @@ NAME = 'CFO-Performance-Pack'
 SM = os.path.join(ROOT, f'{NAME}.SemanticModel', 'definition')
 RP = os.path.join(ROOT, f'{NAME}.Report')
 NS = uuid.UUID('6f1c9a52-3e0b-4f7e-9a51-2b7d0c4e8a10')
-PLACEHOLDER = '<YOUR-LOCAL-PATH>\\data\\'
 
 
 def tag(*parts):

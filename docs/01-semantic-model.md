@@ -18,10 +18,11 @@ All relationships are many-to-one, single direction, from the `GL` fact to its d
 
 ## Power Query
 
-Every query reads through one static source, `Folder.Files(DataRoot)`, and filters to the subfolder it needs. That keeps refresh free of privacy-level prompts and gateway requirements, and makes adding or removing a period a file operation.
+Every query reads through one cloud source: the `data/` folder of the public repository (`SourceRepo` at `SourceRef`), fetched anonymously from raw.githubusercontent.com with a static base URL and `RelativePath`. That is the form the Power BI Service refreshes without a gateway, and `data/MANIFEST.sha256` (the list of files, with hashes) makes adding or removing a period a file operation.
 
 | Function | Purpose |
 |---|---|
+| `fnSourceFiles()` | Every file in the manifest: folder, name, extension and content (fetched only when used) |
 | `fnReadCsv(subfolder, fileName)` | One UTF-8 CSV; blank strings become null |
 | `fnLoadLedgerFolder(subfolder, scenario)` | Every `GL_*.csv` in a folder: columns matched by name (handles schema drift), exact duplicates removed, blank department mapped to 0 "Unassigned" |
 
@@ -30,10 +31,8 @@ Every query reads through one static source, `Folder.Files(DataRoot)`, and filte
 ```powerquery
 (subfolder as text, fileName as text) as table =>
 let
-    // Folder path to match, lower-cased. An empty subfolder means DataRoot itself.
-    Target = Text.Lower(if subfolder = "" then DataRoot else DataRoot & subfolder & "\"),
-    // One static source for the whole model (Folder.Files(DataRoot)), filtered to the file: no gateway or privacy prompt.
-    Hit = Table.SelectRows(Folder.Files(DataRoot), each Text.Lower([Folder Path]) = Target and Text.Lower([Name]) = Text.Lower(fileName)),
+    // One source for the whole model (fnSourceFiles: the repo's data/ folder), filtered to the file.
+    Hit = Table.SelectRows(fnSourceFiles(), each [Folder] = Text.Lower(subfolder) and Text.Lower([Name]) = Text.Lower(fileName)),
     // Parse as UTF-8 CSV (65001).
     Source = Csv.Document(Hit{0}[Content], [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
     Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
@@ -50,9 +49,8 @@ in
 ```powerquery
 (subfolder as text, scenario as text) as table =>
 let
-    // Folder to load, e.g. DataRoot\actuals\.
-    Target = Text.Lower(DataRoot & subfolder & "\"),
-    Files = Table.SelectRows(Folder.Files(DataRoot), each Text.Lower([Folder Path]) = Target),
+    // Files in the subfolder, e.g. data/actuals/.
+    Files = Table.SelectRows(fnSourceFiles(), each [Folder] = Text.Lower(subfolder)),
     // Only ledger files: GL_*.csv. Dropping a file in adds a period; removing it removes the period.
     Csvs = Table.SelectRows(Files, each Text.Lower([Extension]) = ".csv" and Text.StartsWith([Name], "GL_")),
     // Per file: promote headers, pick the six columns BY NAME (survives reordered or extra columns; a missing column becomes null), drop exact duplicate rows.
@@ -940,7 +938,7 @@ let
     // Profile every ledger file in one subfolder: raw rows, exact duplicates, blank departments and schema drift, measured BEFORE cleaning.
     Profile = (sub as text) as table =>
         let
-            F = Table.SelectRows(Folder.Files(DataRoot), each Text.Lower([Folder Path]) = Text.Lower(DataRoot & sub & "\") and Text.Lower([Extension]) = ".csv" and Text.StartsWith([Name], "GL_")),
+            F = Table.SelectRows(fnSourceFiles(), each [Folder] = Text.Lower(sub) and [Extension] = ".csv" and Text.StartsWith([Name], "GL_")),
             WithStats = Table.AddColumn(F, "Stats", each
                 let
                     T = Table.PromoteHeaders(Csv.Document([Content], [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]), [PromoteAllScalars = true]),
@@ -3256,7 +3254,7 @@ IF ( [Data Masked], "Masked group", "Adventure Works Group" )
 **Footer Note 1**  
 Numbered footer note 1 (same on every page).
 ```dax
-"1  Definitions: Notes page and docs/01-semantic-model.md. KPI cards: target = budget for the selected period; bar = share of target (line = 100%)." & IF ( [Data Masked], "  ·  " & [Mask Notice], "" )
+"1  Definitions: Notes page and docs/01-semantic-model.md. KPI cards: target = budget for the selected period; % of target = actual / target." & IF ( [Data Masked], "  ·  " & [Mask Notice], "" )
 ```
 
 **Footer Note 2**  

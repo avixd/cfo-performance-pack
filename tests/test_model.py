@@ -95,7 +95,16 @@ if '--no-build' not in sys.argv:
 
 # 8 privacy mode: parameters exist and every masked query reads them
 EXPR = open(os.path.join(SM, 'expressions.tmdl'), encoding='utf-8').read()
-check('expression DataRoot = "<YOUR-LOCAL-PATH>\\data\\"' in EXPR, 'DataRoot is not the placeholder: a local path would be published (reset it before committing)')
+check('expression SourceRepo = "avixd/cfo-performance-pack"' in EXPR and 'expression SourceRef = "main"' in EXPR,
+      'SourceRepo / SourceRef must point at the public repo and main (a fork or private path would be published)')
+# One cloud source, refreshable in the Service with no gateway: no local-file connector anywhere, and every Web.Contents call uses the
+# static base URL with RelativePath (a URL built as one string is a dynamic source the Service cannot refresh).
+_all_m = EXPR + ''.join(open(os.path.join(SM, 'tables', f), encoding='utf-8').read() for f in os.listdir(os.path.join(SM, 'tables')))
+for _bad in ('Folder.Files', 'File.Contents', 'Folder.Contents', 'DataRoot'):
+    check(_bad not in _all_m, f'{_bad} found in the model: local sources need a gateway in the Power BI Service')
+for _call in re.findall(r'Web\.Contents\(([^,\n]*),', _all_m):
+    check(_call.strip() == 'Base', f'Web.Contents({_call.strip()}, ...): use the static Base URL and RelativePath')
+check('Base = "https://raw.githubusercontent.com",' in EXPR, 'fnSourceFiles base URL changed')
 check('expression MaskData = false' in EXPR and 'expression MaskScale = 1' in EXPR, 'privacy parameters missing or not defaulted off')
 for _tn in ('Entity', 'Department', 'GL', 'Privacy Mode'):
     check('MaskData' in open(os.path.join(SM, 'tables', f'{_tn}.tmdl'), encoding='utf-8').read(), f'{_tn} query ignores MaskData')

@@ -62,7 +62,7 @@ table 'DQ File Log'
 				    // Profile every ledger file in one subfolder: raw rows, exact duplicates, blank departments and schema drift, measured BEFORE cleaning.
 				    Profile = (sub as text) as table =>
 				        let
-				            F = Table.SelectRows(Folder.Files(DataRoot), each Text.Lower([Folder Path]) = Text.Lower(DataRoot & sub & "\") and Text.Lower([Extension]) = ".csv" and Text.StartsWith([Name], "GL_")),
+				            F = Table.SelectRows(fnSourceFiles(), each [Folder] = Text.Lower(sub) and [Extension] = ".csv" and Text.StartsWith([Name], "GL_")),
 				            WithStats = Table.AddColumn(F, "Stats", each
 				                let
 				                    T = Table.PromoteHeaders(Csv.Document([Content], [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]), [PromoteAllScalars = true]),

@@ -1928,7 +1928,7 @@ table _Measures
 		lineageTag: 03c0a743-47bc-5417-b07a-6c793012e39d
 
 	/// Numbered footer note 1 (same on every page).
-	measure 'Footer Note 1' = "1  Definitions: Notes page and docs/01-semantic-model.md. KPI cards: target = budget for the selected period; bar = share of target (line = 100%)." & IF ( [Data Masked], "  ·  " & [Mask Notice], "" )
+	measure 'Footer Note 1' = "1  Definitions: Notes page and docs/01-semantic-model.md. KPI cards: target = budget for the selected period; % of target = actual / target." & IF ( [Data Masked], "  ·  " & [Mask Notice], "" )
 		isHidden
 		displayFolder: 10 Layout
 		lineageTag: f013e149-4b6a-520c-8144-3610d8e2304c
