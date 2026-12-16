@@ -11,7 +11,9 @@ How the tests are run:
 | `scripts/verify_data.py` (CI job "replicate-data") | `data/` is rebuilt byte for byte from Microsoft's public sample with the seeded generator | CI, every push | Pass |
 | `tests/live_checks.dax` | 10 reconciliations: balance sheet balances, cash / revenue / EBITDA bridges tie, rolling-forecast identities, FX and chart-of-accounts coverage, KPI attainment, privacy off | By hand against the open model | 10 of 10 pass (6 Dec 2026) |
 | `tests/slicer_reference.py` + `tests/slicer_checks.dax` | An independent pandas calculation from the CSV files (no DAX, no Power Query) agrees with the model for 23 slicer combinations | By hand against the open model | 251 of 251 values match (6 Dec 2026) |
-| Desktop review | All 13 pages read against a checklist (no broken visuals, titles match the state, house formats, colour meaning, no clipping) | By hand | Defects F1 to F10 fixed (6 Dec 2026) |
+| Desktop review | All 13 pages read against a checklist (no broken visuals, titles match the state, house formats, colour meaning, no clipping) | By hand | Defects F1 to F10 fixed (6 Dec 2026); colour measures grey when there is nothing to compare, perimeter and reforecast text fit (15 Dec 2026) |
+| Clean-room ZIP test | The repository downloaded as a ZIP opens and refreshes on its own, following [05-download-zip-guide.md](05-download-zip-guide.md) | By hand: ZIP extracted to a local folder outside OneDrive, fresh Desktop, DataRoot set, Home → Refresh | Pass (16 Dec 2026): revenue, variance, EBITDA and file count identical to the working copy |
+| Figures in the docs | Every number quoted in the README, the executive brief and docs 00, 03 and 04 matches the model | By hand, DAX against the open model | Pass after 3 corrections (15 Dec 2026) |
 
 ## Business questions (from [00-company-and-thesis.md](00-company-and-thesis.md))
 
