@@ -2831,20 +2831,20 @@ Fixed on operating expenses: in the source ledger all revenue and cost of sales 
 Card text: variance of the selected metric to budget, amount and %.
 ```dax
 // Money-text pattern: each ( VAR _x = ... ) block returns an amount as text: $ with one decimal in millions, whole thousands below 1M.
-( VAR _x = [Metric Var vs Budget] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M;$0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K;$0\K" ), FORMAT ( _x, "+$#,0;-$#,0;$0" ) ) ) ) & " (" & IF ( ABS ( [Metric Var % vs Budget] ) > 9.99, "n.m.", FORMAT ( [Metric Var % vs Budget], "+0.0%;-0.0%" ) ) & ") vs budget"
+( VAR _x = [Metric Var vs Budget] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "▲ $#,0.0\M;▼ $#,0.0\M;$0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "▲ $#,0\K;▼ $#,0\K;$0\K" ), FORMAT ( _x, "▲ $#,0;▼ $#,0;$0" ) ) ) ) & " (" & IF ( ABS ( [Metric Var % vs Budget] ) > 9.99, "n.m.", FORMAT ( [Metric Var % vs Budget], "0.0%;0.0%" ) ) & ") vs budget"
 ```
 
 **Metric Gap Text**  
 Card text: full-year outlook minus full-year budget.
 ```dax
 // Money-text pattern: each ( VAR _x = ... ) block returns an amount as text: $ with one decimal in millions, whole thousands below 1M.
-( VAR _x = [Metric Outlook Gap] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M;$0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K;$0\K" ), FORMAT ( _x, "+$#,0;-$#,0;$0" ) ) ) ) & " vs full-year budget"
+( VAR _x = [Metric Outlook Gap] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "▲ $#,0.0\M;▼ $#,0.0\M;$0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "▲ $#,0\K;▼ $#,0\K;$0\K" ), FORMAT ( _x, "▲ $#,0;▼ $#,0;$0" ) ) ) ) & " vs full-year budget"
 ```
 
 **Metric Growth Text**  
 Card text: growth of the selected metric versus last year.
 ```dax
-IF ( ABS ( [Metric Growth %] ) > 9.99, "n.m.", FORMAT ( [Metric Growth %], "+0.0%;-0.0%" ) ) & " vs prior year"
+IF ( ABS ( [Metric Growth %] ) > 9.99, "n.m.", FORMAT ( [Metric Growth %], "▲ 0.0%;▼ 0.0%;0.0%" ) ) & " vs prior year"
 ```
 
 **Title Revenue Bridge**  
