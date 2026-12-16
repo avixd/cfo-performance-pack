@@ -47,10 +47,10 @@ How the tests are run:
 | N3 | Reproducible data | `scripts/build_data.py`, `data/MANIFEST.sha256` | CI job "replicate-data" | Met |
 | N4 | Maintainable model: one source of truth, reviewed as text, best practices enforced | TMDL in Git; `.github/bpa` | Best Practice Analyzer in CI; static checks | Met |
 | N5 | Accessible: every visual has alt text; colour is never the only signal | Alt text on every visual; arrows and labels beside colours | Alt text: static check 11 (automated). Colour plus arrow or label: Desktop review of all 13 pages (16 Dec 2026), not automated | Met |
-| N6 | Fast enough to present: slowest visual on any page under 3 s on first render | Whole report | Performance Analyzer (6 Dec 2026), see [08-performance.md](08-performance.md) | **Not met**: slowest first render 25 s (Cash Flow); slowest query alone 4.1 s |
+| N6 | Fast enough to present: slowest visual on any page under 3 s on first render | Whole report | Performance Analyzer in Desktop and browser timing in the service (16 Dec 2026), see [08-performance.md](08-performance.md) | **Not met, accepted for this build (16 Dec 2026)**: Desktop pages finish in 3.5–16.5 s (warm); in the service Overview takes 6.4 s and Executive 14.2 s on shared capacity |
 
 ## Open items
 
-1. **N6 performance.** Cash Flow statement and rolling-forecast entity table are formula-engine bound (4.1 s and 2.9 s alone). Target: every page under 3 s on first render.
+1. **N6 performance (accepted).** A page's time is the total work on it: 22–26 concurrent queries, about 14 of them frame visuals coloured by theme measures for light/dark mode. A tested rewrite of the core period measure gave no proven gain (08-performance.md). Meeting 3 s needs less executive content, no dark mode or a dedicated capacity; the last of these is the production route.
 2. **Regression files in CI.** `tests/live_checks.dax` and `tests/slicer_checks.dax` need a live model, so they run by hand; in production they would run against a Test workspace (see [09-production-architecture.md](09-production-architecture.md)).
 3. **Balance-sheet residue.** The balance check shows 0.0002 (two hundredths of a cent): amounts are translated row by row and stored to four decimals. An exact zero would need translation after aggregation.
