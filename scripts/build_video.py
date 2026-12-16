@@ -1,4 +1,8 @@
-"""Build the narrated walkthrough video (about 3 minutes, 1280x720, 30 fps) from the page images in docs/images.
+"""Build the narrated walkthrough video (about 3 minutes, 1280x720, 30 fps) from page captures of the published report.
+
+The page frames are captured from the report published in the Power BI service (docs/video/service-frames: canvas only, the
+viewer greeting replaced by "Hello", scaled to 1291x725). Pass another folder as a third argument to use other captures,
+for example docs/images (Power BI Desktop).
 
 Voice: Kokoro-82M (Apache 2.0) through the `kokoro-onnx` package. Download the two model files once from
 https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0 (kokoro-v1.0.int8.onnx, voices-v1.0.bin)
@@ -15,7 +19,8 @@ import soundfile as sf
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
-IMG = ROOT / 'docs' / 'images'
+IMG = ROOT / 'docs' / 'video' / 'service-frames'
+DOCS = ROOT / 'docs'
 W, H, FPS = 1280, 720, 30
 NAVY, INK, PAPER, ACCENT, MUTED = (31, 58, 95), (31, 42, 55), (244, 240, 232), (127, 176, 230), (91, 102, 118)
 FONT = '/usr/share/fonts/opentype/inter/Inter-SemiBold.otf'
@@ -100,7 +105,8 @@ def card(kind):
         d.text((90, 250), 'CFO Performance Pack', font=font(64), fill='white')
         d.text((92, 340), 'Month-end reporting for a fictional Canadian group', font=font(30, False), fill=ACCENT)
         d.text((92, 385), 'Power BI, built entirely as code', font=font(30, False), fill=ACCENT)
-        d.text((92, 600), 'Fictional company · Microsoft AdventureWorksDW sample data', font=font(20, False), fill=(190, 200, 215))
+        d.text((92, 470), 'Recorded from the published report in the Power BI service', font=font(20, False), fill=(190, 200, 215))
+        d.text((92, 500), 'Fictional company · Microsoft AdventureWorksDW sample data', font=font(20, False), fill=(190, 200, 215))
     elif kind == 'code':
         d.text((90, 110), 'Built as code', font=font(48), fill='white')
         rows = [('514', 'DAX measures, plus a calculation group'), ('13', 'report pages, generated in PBIR'),
@@ -111,7 +117,7 @@ def card(kind):
             d.text((90, y), k, font=font(36), fill=ACCENT)
             d.text((300, y + 6), v, font=font(28, False), fill='white')
     elif kind == 'brief':
-        page = Image.open(IMG.parent / 'brief-page.png').convert('RGB')
+        page = Image.open(DOCS / 'brief-page.png').convert('RGB')
         page = page.crop((0, 0, page.width, int(page.width * 0.62)))
         page = page.resize((int(page.width * H / page.height * 0.92), int(H * 0.92)))
         im.paste(page, ((W - page.width) // 2, int(H * 0.04)))
@@ -177,7 +183,7 @@ def main(model_dir, out):
     work = Path(tempfile.mkdtemp(prefix='video-'))
     # brief page image for its card
     import pypdfium2
-    pypdfium2.PdfDocument(str(ROOT / 'docs' / 'CFO-Executive-Brief.pdf'))[0].render(scale=2).to_pil().save(IMG.parent / 'brief-page.png')
+    pypdfium2.PdfDocument(str(ROOT / 'docs' / 'CFO-Executive-Brief.pdf'))[0].render(scale=2).to_pil().save(DOCS / 'brief-page.png')
     audio_all, srt, clock, parts = [], [], 0.0, []
     for n, (visual, lines) in enumerate(SCENES):
         clips, cues, t = [], [], 0.0
@@ -223,7 +229,7 @@ def main(model_dir, out):
         tmp.rename(final)
         parts.append(final)
         print(f'scene {n}: {dur:.1f}s')
-    (IMG.parent / 'brief-page.png').unlink()
+    (DOCS / 'brief-page.png').unlink()
     sf.write(work / 'voice.wav', np.concatenate(audio_all), sr)
     (work / 'list.txt').write_text(''.join(f"file '{p}'\n" for p in parts))
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', str(work / 'list.txt'), '-c', 'copy',
@@ -239,4 +245,6 @@ def main(model_dir, out):
 
 
 if __name__ == '__main__':
+    if len(sys.argv) > 3:
+        IMG = Path(sys.argv[3]).resolve()
     main(sys.argv[1], sys.argv[2])
