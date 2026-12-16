@@ -42,7 +42,7 @@ The pack is built to answer four questions, in order:
 - Revenue is up **29.5%** on the same seven months of FY2026 (consolidated, after intercompany eliminations); **like-for-like growth is 22.4%**. Australia adds CAD 1.9M with no budget behind it.
 - Cost of sales tracks revenue almost one-for-one, so gross margin is structurally stable; the profit story is decided below gross profit.
 - Monthly group revenue is normally distributed. Ledger line amounts are heavily skewed, so anomaly detection uses robust (median and MAD) statistics.
-- Revenue is seasonal: May, June, August and February run 20-50% above an average month; October and January run 30-40% below.
+- Revenue is seasonal: in FY2026, May, June, August and February ran about 20-50% above an average month; October and December ran 30-40% below.
 
 ## How each report page serves the thesis
 

@@ -56,7 +56,7 @@ Every page uses one card style (Power BI's new card visual, one visual per row o
 | Value | The measure, with the report's number format ($ one decimal M, whole K, brackets for negatives) |
 | Accent bar (left edge) | Green favourable, red unfavourable, grey neutral |
 | Line 1 | Comparison: vs budget and/or prior year, in the accent colour |
-| Line 2 (headline cards) | **Target** for the selected period (= budget) and **% of target** reached, e.g. "Target $29.6M · 122% of target" |
+| Line 2 (headline cards) | **Target** for the selected period (= budget) and **% of target** reached, e.g. "Target $28.2M · 122% of target" |
 | Image (right of the value) | Sparkline of the fiscal year; on headline cards also an attainment bar (line = 100% of target); outlook cards show a pacing bar |
 
 Actual vs target is period-aware: switch Period to MTD or QTD and both the target and the % follow. Cards under 120px tall use a smaller value font so all three lines fit.
