@@ -2843,14 +2843,14 @@ Title of the cumulative chart: full-year outlook versus budget.
 **Title Variance by Entity**  
 Title of the variance-by-entity bar chart.
 ```dax
-"Where the " & LOWER ( [Metric Name] ) & " variance comes from: by entity (green = favourable)"
+[Metric Name] & " variance by entity"
 ```
 
 **Title Variance by Department**  
 Fixed on operating expenses: in the source ledger all revenue and cost of sales post to one department, so only opex has a meaningful department split.
 ```dax
 // Money-text pattern: each ( VAR _x = ... ) block returns an amount as text: $ with one decimal in millions, whole thousands below 1M.
-"Where operating expenses landed vs budget, by department: " & ( VAR _x = [Operating Expenses Var vs Budget] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M;$0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K;$0\K" ), FORMAT ( _x, "+$#,0;-$#,0;$0" ) ) ) ) & " in total (red = over budget)"
+"Opex vs budget by department: " & ( VAR _x = [Operating Expenses Var vs Budget] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M;$0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K;$0\K" ), FORMAT ( _x, "+$#,0;-$#,0;$0" ) ) ) ) & " in total (red = over budget)"
 ```
 
 **Metric Var Text**  
@@ -3600,7 +3600,7 @@ Dynamic visual title: updates with the period, currency and selection.
 **VT Exceptions**  
 Dynamic visual title: updates with the period, currency and selection.
 ```dax
-"Top 5 variances to budget (entity x P&L line) · " & [Period Label]
+"Top 5 variances: entity x P&L line"
 ```
 
 **VT PL**  
@@ -3880,7 +3880,7 @@ Insight subtitle: one sentence computed from the data behind the visual; rewrite
 **Sub EDA**  
 Insight subtitle: one sentence computed from the data behind the visual; rewrites itself with every filter.
 ```dax
-"Independent pandas analysis (docs/eda); its totals reconcile to this model to the dollar."
+"Independent pandas analysis (docs/eda). A separate pandas recalculation matches this model within $1 on 251 values (docs/11)."
 ```
 
 **Sub Cash Trend**  

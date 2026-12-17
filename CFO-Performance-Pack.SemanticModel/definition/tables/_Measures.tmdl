@@ -1066,7 +1066,7 @@ table _Measures
 		lineageTag: a10d1423-e11e-5f07-a7cf-40b9c889eeb8
 
 	/// Title of the variance-by-entity bar chart.
-	measure 'Title Variance by Entity' = "Where the " & LOWER ( [Metric Name] ) & " variance comes from: by entity (green = favourable)"
+	measure 'Title Variance by Entity' = [Metric Name] & " variance by entity"
 		isHidden
 		displayFolder: 6 Narrative
 		lineageTag: 9b2e15aa-000c-53be-bae9-8c33ab261e06
@@ -1074,7 +1074,7 @@ table _Measures
 	/// Fixed on operating expenses: in the source ledger all revenue and cost of sales post to one department, so only opex has a meaningful department split.
 	measure 'Title Variance by Department' =
 			// Money-text pattern: each ( VAR _x = ... ) block returns an amount as text: $ with one decimal in millions, whole thousands below 1M.
-			"Where operating expenses landed vs budget, by department: " & ( VAR _x = [Operating Expenses Var vs Budget] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M;$0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K;$0\K" ), FORMAT ( _x, "+$#,0;-$#,0;$0" ) ) ) ) & " in total (red = over budget)"
+			"Opex vs budget by department: " & ( VAR _x = [Operating Expenses Var vs Budget] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M;$0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K;$0\K" ), FORMAT ( _x, "+$#,0;-$#,0;$0" ) ) ) ) & " in total (red = over budget)"
 		isHidden
 		displayFolder: 6 Narrative
 		lineageTag: acddc1b6-12d3-5771-b356-bc2aab3b7d8c
@@ -1600,7 +1600,7 @@ table _Measures
 		lineageTag: 2ccfc505-a0be-5b51-8401-d30003d88ba6
 
 	/// Dynamic visual title: updates with the period, currency and selection.
-	measure 'VT Exceptions' = "Top 5 variances to budget (entity x P&L line) · " & [Period Label]
+	measure 'VT Exceptions' = "Top 5 variances: entity x P&L line"
 		isHidden
 		displayFolder: 6 Narrative\Visual titles
 		lineageTag: d3826ca0-4565-5931-bec0-8376ca70f900
@@ -1815,7 +1815,7 @@ table _Measures
 		lineageTag: 2ea5f0af-0a59-5af6-bd26-fcc1a2b3b35d
 
 	/// Insight subtitle: one sentence computed from the data behind the visual; rewrites itself with every filter.
-	measure 'Sub EDA' = "Independent pandas analysis (docs/eda); its totals reconcile to this model to the dollar."
+	measure 'Sub EDA' = "Independent pandas analysis (docs/eda). A separate pandas recalculation matches this model within $1 on 251 values (docs/11)."
 		isHidden
 		displayFolder: 6 Narrative\Subtitles
 		lineageTag: 1688cde7-ddba-57dc-a38a-ba0be37e5120

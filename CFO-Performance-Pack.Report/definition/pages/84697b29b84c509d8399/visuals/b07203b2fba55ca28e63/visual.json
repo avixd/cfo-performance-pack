@@ -28,7 +28,7 @@
               },
               "queryRef": "_Measures.Cash from Operations",
               "nativeQueryRef": "Cash from Operations",
-              "displayName": "Cash from operations"
+              "displayName": "Operating cash"
             },
             {
               "field": {
@@ -826,7 +826,7 @@
             "calloutSize": {
               "expr": {
                 "Literal": {
-                  "Value": "49D"
+                  "Value": "56D"
                 }
               }
             }

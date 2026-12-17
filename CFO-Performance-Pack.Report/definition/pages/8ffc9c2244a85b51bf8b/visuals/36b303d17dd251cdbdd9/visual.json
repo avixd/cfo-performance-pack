@@ -650,7 +650,7 @@
             "calloutSize": {
               "expr": {
                 "Literal": {
-                  "Value": "46D"
+                  "Value": "53D"
                 }
               }
             }

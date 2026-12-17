@@ -5,8 +5,8 @@
     "x": 208.0,
     "y": 200.6,
     "z": 21000,
-    "height": 190.0,
-    "width": 526.6,
+    "height": 177.3,
+    "width": 628.5,
     "tabOrder": 12000
   },
   "visual": {
@@ -436,7 +436,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "280D"
+                  "Value": "400D"
                 }
               }
             }
