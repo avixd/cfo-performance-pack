@@ -3102,13 +3102,6 @@ table _Measures
 
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
-	/// Rolling forecast as a share of the target.
-	measure 'RF Attainment %' = IF ( NOT ( SELECTEDVALUE ( Entity[Region] ) = "Eliminations" ), DIVIDE ( [RF Total], [RF Target] ) )
-		displayFolder: 14 Rolling Forecast
-		lineageTag: aefeb35f-a4ab-5a14-b466-2b8cc2a6fefd
-
-		formatStringDefinition = IF ( ABS ( SELECTEDMEASURE () ) > 9.99, """n.m.""", "0.0%;-0.0%;-" )
-
 	/// Fiscal months closed at the cut-off (April = 1).
 	measure 'RF Months Elapsed' = VAR cut = [RF Cutoff] RETURN MOD ( MONTH ( cut ) + 8, 12 ) + 1
 		formatString: #,0

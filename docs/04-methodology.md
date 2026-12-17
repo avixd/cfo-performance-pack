@@ -42,7 +42,7 @@ Three pages are hidden from report readers and exist to show technique. This doc
 **Model.**
 - `Actuals Until` is a disconnected table of closed months. `RF Cutoff` is the picked month, or the reporting month when nothing is picked.
 - `RF Value` returns, per fiscal month, actual when the month is on or before the cut-off and budget otherwise. Summed over twelve months it is the rolling forecast (`RF Total`).
-- Target = full-year budget of the cut-off's fiscal year (`RF Target`). `RF Gap` = forecast - target; `RF Attainment %` = forecast / target.
+- Target = full-year budget of the cut-off's fiscal year (`RF Target`). `RF Gap` = forecast - target.
 - `RF Required per Month` = (target - actual to date) / months left. Compare it with `RF Average per Month`.
 - **Forecast methods and backtest (added 4 Dec 2026).** Five full-year methods are evaluated at the cut-off (`FC Forecast`, table `Forecast Method`):
 

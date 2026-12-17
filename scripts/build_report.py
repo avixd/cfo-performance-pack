@@ -1136,7 +1136,7 @@ def page_rf():
           objects=obj, title='=VT RF Matrix', subtitle='Sub RF Matrix')
     fields = ['Entity[EntityName]', 'RF Total', 'RF Target', 'RF Gap', 'RF Required per Month', 'RF Status']
     heads = ['Entity', 'Forecast', 'Target', 'Gap', 'Need/mo', 'Status']
-    obj = p.table_objects(fields, size=9, colours={'_Measures.RF Gap': 'RF Status Color', '_Measures.RF Status': 'RF Status Color', '_Measures.RF Attainment %': 'RF Status Color'})
+    obj = p.table_objects(fields, size=9, colours={'_Measures.RF Gap': 'RF Status Color', '_Measures.RF Status': 'RF Status Color'})
     obj['total'] = [{'properties': {'totals': L(True)}}]
     obj['grid'][0]['properties']['rowPadding'] = L(1)
     obj['columnWidth'] = [{'properties': {'value': L(wd)}, 'selector': {'metadata': m}}

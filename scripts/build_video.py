@@ -78,7 +78,7 @@ SCENES = [
         ('Two gaps left in the source are named there, with cause and owner, and flagged on the executive pages.',
          'Two gaps left in the source are named there, with their cause and owner, and flagged on the executive pages.')]),
     (('card', 'code'), [
-        ('526 measures live as reviewable TMDL text; every page and colour is generated from Python, in the open PBIP format.',
+        ('525 measures live as reviewable TMDL text; every page and colour is generated from Python, in the open PBIP format.',
          'Five hundred and fourteen measures live as reviewable T M D L text, and every page and colour is generated from Python, in the open P B I P format.'),
         ('Tests run on every push, and the data rebuilds byte for byte from Microsoft\'s public sample.',
          'Tests run on every push, and the data rebuilds byte for byte from Microsoft\'s public sample.')]),
@@ -109,7 +109,7 @@ def card(kind):
         d.text((92, 500), 'Fictional company · Microsoft AdventureWorksDW sample data', font=font(20, False), fill=(190, 200, 215))
     elif kind == 'code':
         d.text((90, 110), 'Built as code', font=font(48), fill='white')
-        rows = [('526', 'DAX measures, plus a calculation group'), ('13', 'report pages, generated in PBIR'),
+        rows = [('525', 'DAX measures, plus a calculation group'), ('13', 'report pages, generated in PBIR'),
                 ('1', 'Python generator writes every report page (PBIR)'), ('CI', 'privacy scan and model tests on every push'),
                 ('SHA-256', 'data rebuilt byte for byte from the public sample')]
         for i, (k, v) in enumerate(rows):

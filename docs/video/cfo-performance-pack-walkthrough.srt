@@ -80,7 +80,7 @@ Two gaps left in the source are named there, with cause and owner, and flagged o
 
 21
 00:02:14,639 --> 00:02:26,180
-526 measures live as reviewable TMDL text; every page and colour is generated from Python, in the open PBIP format.
+525 measures live as reviewable TMDL text; every page and colour is generated from Python, in the open PBIP format.
 
 22
 00:02:26,480 --> 00:02:32,603
