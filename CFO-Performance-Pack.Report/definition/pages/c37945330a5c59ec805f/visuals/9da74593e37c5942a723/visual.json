@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
   "name": "9da74593e37c5942a723",
   "position": {
-    "x": 845.0,
-    "y": 200.6,
+    "x": 896.0,
+    "y": 193.3,
     "z": 22000,
-    "height": 461.4,
-    "width": 423.0,
+    "height": 468.7,
+    "width": 372.0,
     "tabOrder": 13000
   },
   "visual": {
@@ -73,7 +73,7 @@
               },
               "queryRef": "DQ File Log.DuplicateRows",
               "nativeQueryRef": "DuplicateRows",
-              "displayName": "Duplicates"
+              "displayName": "Dup."
             },
             {
               "field": {
@@ -88,7 +88,7 @@
               },
               "queryRef": "DQ File Log.MissingDepartmentRows",
               "nativeQueryRef": "MissingDepartmentRows",
-              "displayName": "Blank dept"
+              "displayName": "Blank"
             },
             {
               "field": {
@@ -103,7 +103,7 @@
               },
               "queryRef": "DQ File Log.SchemaDrift",
               "nativeQueryRef": "SchemaDrift",
-              "displayName": "Schema drift"
+              "displayName": "Drift"
             }
           ]
         }
@@ -525,6 +525,92 @@
                 }
               }
             }
+          }
+        }
+      ],
+      "columnWidth": [
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "48D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "DQ File Log.Folder"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "132D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "DQ File Log.Name"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "38D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "DQ File Log.RawRows"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "38D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "DQ File Log.DuplicateRows"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "40D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "DQ File Log.MissingDepartmentRows"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "42D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "DQ File Log.SchemaDrift"
           }
         }
       ]

@@ -1815,7 +1815,7 @@ table _Measures
 		lineageTag: 2ea5f0af-0a59-5af6-bd26-fcc1a2b3b35d
 
 	/// Insight subtitle: one sentence computed from the data behind the visual; rewrites itself with every filter.
-	measure 'Sub EDA' = "Independent pandas analysis (docs/eda). A separate pandas recalculation matches this model within $1 on 251 values (docs/11)."
+	measure 'Sub EDA' = "Independent pandas analysis (docs/eda); a separate recalculation matches the model within $1 on 251 values (docs/11)."
 		isHidden
 		displayFolder: 6 Narrative\Subtitles
 		lineageTag: 1688cde7-ddba-57dc-a38a-ba0be37e5120

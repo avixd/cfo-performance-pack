@@ -755,7 +755,7 @@ def page_overview():
     full(p, 'k1', x0 + (w4 + 10), 74, w4, 136, 'Organic Growth %', 'Organic growth', '\u2197', 'Revenue Growth Short', 'Revenue Growth Color')
     full(p, 'k2', x0 + 2 * (w4 + 10), 74, w4, 136, 'Revenue New Entities', 'New-entity revenue', '+', 'Entity Budget Status Summary')
     full(p, 'k3', x0 + 3 * (w4 + 10), 74, w4, 136, 'Entities Reporting', 'Entities reporting', '#', 'Sub Entities Short')
-    p.add('rev_fy', 'columnChart', 428, 220, 384, 172,
+    p.add('rev_fy', 'columnChart', 428, 220, 384, 196,
           roles={'Category': ['Date[Fiscal Year]'], 'Series': ['Entity[Region]'], 'Y': [('Revenue Actual (in context)', 'Net revenue')]},
           objects=p.axes({'labels': [{'properties': {'show': L(True), 'labelDisplayUnits': L(1), 'fontSize': L(8), 'color': solid('#FFFFFF')}}]}, value_axis=False),
           title='=VT Revenue by FY', subtitle='Sub Revenue Mix', sort=[('Date[Fiscal Year]', 'Ascending')])
@@ -764,14 +764,14 @@ def page_overview():
           roles={'Values': [('Entity[EntityName]', 'Entity'), ('Entity[CurrencyCode]', 'Ccy'), ('Entity[Effective Ownership]', 'Group %'),
                             ('Entity Joined FY', 'Joined'), ('Entity Budget Status', 'Budget'), ('Revenue', 'Rev')]},
           objects=dict(p.table_objects(fields, size=8, colours={'_Measures.Entity Budget Status': 'Entity Budget Status Color'}),
-                       columnWidth=[{'properties': {'value': L(102)}, 'selector': {'metadata': 'Entity.EntityName'}},
+                       columnWidth=[{'properties': {'value': L(96)}, 'selector': {'metadata': 'Entity.EntityName'}},
                                     {'properties': {'value': L(32)}, 'selector': {'metadata': 'Entity.CurrencyCode'}},
                                     {'properties': {'value': L(46)}, 'selector': {'metadata': 'Entity.Effective Ownership'}},   # 46: one decimal (100.0%); Entity needs 92 for Group Eliminations
                                     {'properties': {'value': L(48)}, 'selector': {'metadata': '_Measures.Entity Joined FY'}},   # 48: FY2026 (42 clipped it; 52 overflowed the 374 px visual)
-                                    {'properties': {'value': L(90)}, 'selector': {'metadata': '_Measures.Entity Budget Status'}},
+                                    {'properties': {'value': L(84)}, 'selector': {'metadata': '_Measures.Entity Budget Status'}},
                                     {'properties': {'value': L(46)}, 'selector': {'metadata': '_Measures.Revenue'}}]),
           title='=VT Entities', subtitle='Sub Entities', sort=[('Entity Joined FY', 'Ascending')])
-    p.insights('ins', 428, 402, 384, 302, [1, 3])   # taller: no scrollbar in commentary (review 17 Dec 2026)
+    p.insights('ins', 428, 426, 384, 278, [1, 3])   # taller: no scrollbar in commentary (review 17 Dec 2026)
     return p
 
 
@@ -964,24 +964,25 @@ def page_dq():
              ('DQ Accounts Missing From Chart', 'Unknown accounts', 'Chart Check Text', 'Chart Check Color'), ('Intercompany Difference', 'IC difference', 'IC Check Text', 'IC Check Color')]
     w = (1248 - 7 * 10) / 8
     for i, (m, lab, sub, col) in enumerate(tiles):
-        p.kpi(f'k{i}', 16 + i * (w + 10), 74, w, 110, m, lab, sub, col)
+        p.kpi(f'k{i}', 16 + i * (w + 10), 74, w, 104, m, lab, sub, col)
     f1 = ['DQ Injection Log[Month]', 'DQ Injection Log[Issue]', 'DQ Injection Log[RowsAffected]', 'DQ Injection Log[Treatment]']
     o1 = p.table_objects(f1, wrap=True)
     o1['columnWidth'] = [{'properties': {'value': L(62)}, 'selector': {'metadata': 'DQ Injection Log.Month'}},
                          {'properties': {'value': L(126)}, 'selector': {'metadata': 'DQ Injection Log.Issue'}},
                          {'properties': {'value': L(40)}, 'selector': {'metadata': 'DQ Injection Log.RowsAffected'}},
-                         {'properties': {'value': L(400)}, 'selector': {'metadata': 'DQ Injection Log.Treatment'}}]
-    p.add('inj', 'tableEx', 16, 194, 740, 196,
+                         {'properties': {'value': L(440)}, 'selector': {'metadata': 'DQ Injection Log.Treatment'}}]
+    p.add('inj', 'tableEx', 16, 186, 800, 190,
           roles={'Values': [('DQ Injection Log[Month]', 'Month'), ('DQ Injection Log[Issue]', 'Issue injected'), ('DQ Injection Log[RowsAffected]', 'Rows'),
                             ('DQ Injection Log[Treatment]', 'How the model handles it')]},
           objects=o1, title='=VT DQ Injected', subtitle='Sub DQ Injected')
     f2 = ['DQ File Log[Folder]', 'DQ File Log[Name]', 'DQ File Log[RawRows]', 'DQ File Log[DuplicateRows]', 'DQ File Log[MissingDepartmentRows]', 'DQ File Log[SchemaDrift]']
-    p.add('files', 'tableEx', 766, 194, 498, 510,
+    p.add('files', 'tableEx', 826, 186, 438, 518,
           roles={'Values': [('DQ File Log[Folder]', 'Folder'), ('DQ File Log[Name]', 'File'), ('DQ File Log[RawRows]', 'Rows'),
-                            ('DQ File Log[DuplicateRows]', 'Duplicates'), ('DQ File Log[MissingDepartmentRows]', 'Blank dept'),
-                            ('DQ File Log[SchemaDrift]', 'Schema drift')]},
-          objects=p.table_objects(f2), title='=VT DQ Files', subtitle='Sub DQ Files', sort=[('DQ File Log[Name]', 'Ascending')])
-    p.story('eda', 16, 400, 740, 304, 'DQ', '=VT EDA', 'Sub EDA')   # wider and taller: no scrollbar in commentary (17 Dec 2026)
+                            ('DQ File Log[DuplicateRows]', 'Dup.'), ('DQ File Log[MissingDepartmentRows]', 'Blank'),
+                            ('DQ File Log[SchemaDrift]', 'Drift')]},
+          objects=dict(p.table_objects(f2), columnWidth=[{'properties': {'value': L(wd)}, 'selector': {'metadata': 'DQ File Log.' + c}} for c, wd in
+                       (('Folder', 48), ('Name', 132), ('RawRows', 38), ('DuplicateRows', 38), ('MissingDepartmentRows', 40), ('SchemaDrift', 42))]), title='=VT DQ Files', subtitle='Sub DQ Files', sort=[('DQ File Log[Name]', 'Ascending')])
+    p.story('eda', 16, 384, 800, 320, 'DQ', '=VT EDA', 'Sub EDA')   # wider and taller: no scrollbar in commentary (17 Dec 2026)
     return p
 
 
@@ -1127,12 +1128,12 @@ def page_rf():
                                             ('RF Required per Month', 'Required per remaining month', 'RF Required Text', 'RF Required Color'),
                                             ('FC Recommended Forecast', 'Upside: lowest backtest error', 'FC Recommended Text', 'FC Recommended Color')]):
         p.kpi(f'k{i}', 16 + i * (w + 10), 144, w, 108, m, lab, sub, col)
-    # 17 Dec 2026 layout (9 pt minimum): the month matrix on the left at full height, the target table and the method backtest on the
-    # right, so the area beside the matrix is used and nothing scrolls. Actual YTD, remaining budget and average/month are left to the
+    # 17 Dec 2026 layout (9 pt minimum): the month matrix and the method backtest on the left, the target table on the right at full
+    # height, so the area beside the matrix is used and nothing scrolls. Actual YTD, remaining budget and average/month are left to the
     # matrix (actual months + budget months) and the tooltip; the table keeps what answers "will we make it".
     obj = matrix_objects(p, ['RF Value'], size=9, back={'_Measures.RF Value': 'RF Cell Color'})
     obj['grid'][0]['properties']['rowPadding'] = L(1)
-    p.add('matrix', 'pivotTable', 16, 260, 740, 444, roles={'Rows': [('Entity[EntityName]', 'Entity')], 'Columns': ['Date[Month Name]'], 'Values': [('RF Value', 'Value')]},
+    p.add('matrix', 'pivotTable', 16, 260, 740, 290, roles={'Rows': [('Entity[EntityName]', 'Entity')], 'Columns': ['Date[Month Name]'], 'Values': [('RF Value', 'Value')]},
           objects=obj, title='=VT RF Matrix', subtitle='Sub RF Matrix')
     fields = ['Entity[EntityName]', 'RF Total', 'RF Target', 'RF Gap', 'RF Required per Month', 'RF Status']
     heads = ['Entity', 'Forecast', 'Target', 'Gap', 'Need/mo', 'Status']
@@ -1140,17 +1141,17 @@ def page_rf():
     obj['total'] = [{'properties': {'totals': L(True)}}]
     obj['grid'][0]['properties']['rowPadding'] = L(1)
     obj['columnWidth'] = [{'properties': {'value': L(wd)}, 'selector': {'metadata': m}}
-                          for m, wd in zip(['Entity.EntityName'] + ['_Measures.' + f for f in fields[1:]], [96, 54, 54, 54, 56, 90])]   # screen px (about 0.85 of the grid width)
-    p.add('table', 'tableEx', 766, 260, 498, 266, roles={'Values': list(zip(fields, heads))}, objects=obj, title='=VT RF Table', subtitle='Sub RF Table',
+                          for m, wd in zip(['Entity.EntityName'] + ['_Measures.' + f for f in fields[1:]], [100, 52, 52, 52, 54, 108])]   # screen px (about 0.85 of the grid width)
+    p.add('table', 'tableEx', 766, 260, 498, 444, roles={'Values': list(zip(fields, heads))}, objects=obj, title='=VT RF Table', subtitle='Sub RF Table',
           sort=[('RF Gap', 'Ascending')])
     # forecast methods backtested on the previous complete fiscal year (improvement #5): which forecast to trust
     mf = ['Forecast Method[Method]', 'FC Forecast', 'FC Gap to Target', 'FC Backtest MAPE', 'FC Backtest Bias']
     mobj = p.table_objects(mf, size=9, colours={'Forecast Method.Method': 'FC Row Font Color', '_Measures.FC Backtest MAPE': 'FC Row Font Color'})
     mobj['grid'][0]['properties']['rowPadding'] = L(1)
     mobj['columnWidth'] = [{'properties': {'value': L(wd)}, 'selector': {'metadata': md}} for md, wd in
-                           [('Forecast Method.Method', 150), ('_Measures.FC Forecast', 60), ('_Measures.FC Gap to Target', 60),
-                            ('_Measures.FC Backtest MAPE', 64), ('_Measures.FC Backtest Bias', 52)]]
-    p.add('methods', 'tableEx', 766, 534, 498, 170,
+                           [('Forecast Method.Method', 190), ('_Measures.FC Forecast', 80), ('_Measures.FC Gap to Target', 80),
+                            ('_Measures.FC Backtest MAPE', 90), ('_Measures.FC Backtest Bias', 70)]]
+    p.add('methods', 'tableEx', 16, 558, 740, 146,
           roles={'Values': [('Forecast Method[Method]', 'Method'), ('FC Forecast', 'FY forecast'), ('FC Gap to Target', 'vs target'),
                             ('FC Backtest MAPE', 'Backtest error'), ('FC Backtest Bias', 'Bias')]},
           objects=mobj, title='=VT FC Methods', subtitle='Sub FC Methods', sort=[('Forecast Method[Method]', 'Ascending')])
