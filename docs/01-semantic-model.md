@@ -3727,7 +3727,7 @@ Title of the working-capital drivers table.
 **VT FC Methods**  
 Title of the forecast-method table: the backtest year.
 ```dax
-"Which forecast to trust? Backtested on " & "FY" & ( ( YEAR ( [RF Cutoff] ) + IF ( MONTH ( [RF Cutoff] ) >= 4, 1, 0 ) ) - 1 ) & " (error = mean absolute %)"
+"Which forecast to trust? Backtested on " & "FY" & ( ( YEAR ( [RF Cutoff] ) + IF ( MONTH ( [RF Cutoff] ) >= 4, 1, 0 ) ) - 1 )
 ```
 
 **VT GL Rows**  
