@@ -964,25 +964,25 @@ def page_dq():
              ('DQ Accounts Missing From Chart', 'Unknown accounts', 'Chart Check Text', 'Chart Check Color'), ('Intercompany Difference', 'IC difference', 'IC Check Text', 'IC Check Color')]
     w = (1248 - 7 * 10) / 8
     for i, (m, lab, sub, col) in enumerate(tiles):
-        p.kpi(f'k{i}', 16 + i * (w + 10), 74, w, 104, m, lab, sub, col)
+        p.kpi(f'k{i}', 16 + i * (w + 10), 74, w, 110, m, lab, sub, col)
     f1 = ['DQ Injection Log[Month]', 'DQ Injection Log[Issue]', 'DQ Injection Log[RowsAffected]', 'DQ Injection Log[Treatment]']
     o1 = p.table_objects(f1, wrap=True)
     o1['columnWidth'] = [{'properties': {'value': L(62)}, 'selector': {'metadata': 'DQ Injection Log.Month'}},
                          {'properties': {'value': L(126)}, 'selector': {'metadata': 'DQ Injection Log.Issue'}},
                          {'properties': {'value': L(40)}, 'selector': {'metadata': 'DQ Injection Log.RowsAffected'}},
                          {'properties': {'value': L(440)}, 'selector': {'metadata': 'DQ Injection Log.Treatment'}}]
-    p.add('inj', 'tableEx', 16, 186, 800, 190,
+    p.add('inj', 'tableEx', 16, 192, 800, 210,
           roles={'Values': [('DQ Injection Log[Month]', 'Month'), ('DQ Injection Log[Issue]', 'Issue injected'), ('DQ Injection Log[RowsAffected]', 'Rows'),
                             ('DQ Injection Log[Treatment]', 'How the model handles it')]},
           objects=o1, title='=VT DQ Injected', subtitle='Sub DQ Injected')
     f2 = ['DQ File Log[Folder]', 'DQ File Log[Name]', 'DQ File Log[RawRows]', 'DQ File Log[DuplicateRows]', 'DQ File Log[MissingDepartmentRows]', 'DQ File Log[SchemaDrift]']
-    p.add('files', 'tableEx', 826, 186, 438, 518,
+    p.add('files', 'tableEx', 826, 192, 438, 512,
           roles={'Values': [('DQ File Log[Folder]', 'Folder'), ('DQ File Log[Name]', 'File'), ('DQ File Log[RawRows]', 'Rows'),
                             ('DQ File Log[DuplicateRows]', 'Dup.'), ('DQ File Log[MissingDepartmentRows]', 'Blank'),
                             ('DQ File Log[SchemaDrift]', 'Drift')]},
           objects=dict(p.table_objects(f2), columnWidth=[{'properties': {'value': L(wd)}, 'selector': {'metadata': 'DQ File Log.' + c}} for c, wd in
                        (('Folder', 48), ('Name', 132), ('RawRows', 38), ('DuplicateRows', 38), ('MissingDepartmentRows', 40), ('SchemaDrift', 42))]), title='=VT DQ Files', subtitle='Sub DQ Files', sort=[('DQ File Log[Name]', 'Ascending')])
-    p.story('eda', 16, 384, 800, 320, 'DQ', '=VT EDA', 'Sub EDA')   # wider and taller: no scrollbar in commentary (17 Dec 2026)
+    p.story('eda', 16, 410, 800, 294, 'DQ', '=VT EDA', 'Sub EDA')   # wider and taller: no scrollbar in commentary (17 Dec 2026)
     return p
 
 
@@ -1120,20 +1120,20 @@ def page_rf():
     p = Page(hexid('page', 'rf'), 'H3 · Rolling Forecast', 'RF', hidden=True)
     p.chrome('PT RF', 'PS RF')
     # single-select slicers select their first item, so the list runs newest first: the page opens on the latest close
-    cslicer(p, 'f_until', 16, 74, 220, 64, 'Actuals Until[Label]', 'Actuals until', single=True, sort=[('Actuals Until[Label]', 'Descending')])
-    cslicer(p, 'f_metric', 246, 74, 800, 64, 'Metric[Metric]', 'Metric', mode='Basic', single=True, horizontal=True)
+    cslicer(p, 'f_until', 16, 74, 220, 56, 'Actuals Until[Label]', 'Actuals until', single=True, sort=[('Actuals Until[Label]', 'Descending')])
+    cslicer(p, 'f_metric', 246, 74, 800, 56, 'Metric[Metric]', 'Metric', mode='Basic', single=True, horizontal=True)
     w = (1248 - 3 * 10) / 4
     for i, (m, lab, sub, col) in enumerate([('RF Total', 'Plan on: actual + remaining budget', 'RF Total Text', 'RF Status Color'),
                                             ('RF Target', 'Target', 'RF Target Text', None),
                                             ('RF Required per Month', 'Required per remaining month', 'RF Required Text', 'RF Required Color'),
                                             ('FC Recommended Forecast', 'Upside: lowest backtest error', 'FC Recommended Text', 'FC Recommended Color')]):
-        p.kpi(f'k{i}', 16 + i * (w + 10), 144, w, 108, m, lab, sub, col)
+        p.kpi(f'k{i}', 16 + i * (w + 10), 136, w, 100, m, lab, sub, col)
     # 17 Dec 2026 layout (9 pt minimum): the month matrix and the method backtest on the left, the target table on the right at full
     # height, so the area beside the matrix is used and nothing scrolls. Actual YTD, remaining budget and average/month are left to the
     # matrix (actual months + budget months) and the tooltip; the table keeps what answers "will we make it".
     obj = matrix_objects(p, ['RF Value'], size=9, back={'_Measures.RF Value': 'RF Cell Color'})
     obj['grid'][0]['properties']['rowPadding'] = L(1)
-    p.add('matrix', 'pivotTable', 16, 260, 740, 290, roles={'Rows': [('Entity[EntityName]', 'Entity')], 'Columns': ['Date[Month Name]'], 'Values': [('RF Value', 'Value')]},
+    p.add('matrix', 'pivotTable', 16, 244, 740, 306, roles={'Rows': [('Entity[EntityName]', 'Entity')], 'Columns': ['Date[Month Name]'], 'Values': [('RF Value', 'Value')]},
           objects=obj, title='=VT RF Matrix', subtitle='Sub RF Matrix')
     fields = ['Entity[EntityName]', 'RF Total', 'RF Target', 'RF Gap', 'RF Required per Month', 'RF Status']
     heads = ['Entity', 'Forecast', 'Target', 'Gap', 'Need/mo', 'Status']
@@ -1141,13 +1141,13 @@ def page_rf():
     obj['total'] = [{'properties': {'totals': L(True)}}]
     obj['grid'][0]['properties']['rowPadding'] = L(1)
     obj['columnWidth'] = [{'properties': {'value': L(wd)}, 'selector': {'metadata': m}}
-                          for m, wd in zip(['Entity.EntityName'] + ['_Measures.' + f for f in fields[1:]], [100, 52, 52, 52, 54, 108])]   # screen px (about 0.85 of the grid width)
-    p.add('table', 'tableEx', 766, 260, 498, 444, roles={'Values': list(zip(fields, heads))}, objects=obj, title='=VT RF Table', subtitle='Sub RF Table',
+                          for m, wd in zip(['Entity.EntityName'] + ['_Measures.' + f for f in fields[1:]], [100, 56, 50, 50, 52, 92])]   # screen px (about 0.85 of the grid width)
+    p.add('table', 'tableEx', 766, 244, 498, 460, roles={'Values': list(zip(fields, heads))}, objects=obj, title='=VT RF Table', subtitle='Sub RF Table',
           sort=[('RF Gap', 'Ascending')])
     # forecast methods backtested on the previous complete fiscal year (improvement #5): which forecast to trust
     mf = ['Forecast Method[Method]', 'FC Forecast', 'FC Gap to Target', 'FC Backtest MAPE', 'FC Backtest Bias']
     mobj = p.table_objects(mf, size=9, colours={'Forecast Method.Method': 'FC Row Font Color', '_Measures.FC Backtest MAPE': 'FC Row Font Color'})
-    mobj['grid'][0]['properties']['rowPadding'] = L(1)
+    mobj['grid'][0]['properties']['rowPadding'] = L(0)
     mobj['columnWidth'] = [{'properties': {'value': L(wd)}, 'selector': {'metadata': md}} for md, wd in
                            [('Forecast Method.Method', 190), ('_Measures.FC Forecast', 80), ('_Measures.FC Gap to Target', 80),
                             ('_Measures.FC Backtest MAPE', 90), ('_Measures.FC Backtest Bias', 70)]]
