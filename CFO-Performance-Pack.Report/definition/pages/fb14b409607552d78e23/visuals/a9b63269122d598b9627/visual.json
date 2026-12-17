@@ -3,9 +3,9 @@
   "name": "a9b63269122d598b9627",
   "position": {
     "x": 208.0,
-    "y": 265.7,
+    "y": 256.7,
     "z": 32000,
-    "height": 181.0,
+    "height": 162.9,
     "width": 525.8,
     "tabOrder": 22000
   },
@@ -46,7 +46,7 @@
               },
               "queryRef": "_Measures.Revenue Bridge Value",
               "nativeQueryRef": "Revenue Bridge Value",
-              "displayName": "Revenue growth"
+              "displayName": "Revenue variance"
             }
           ]
         }

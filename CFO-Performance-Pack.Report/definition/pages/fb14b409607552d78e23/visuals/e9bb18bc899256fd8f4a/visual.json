@@ -5,7 +5,7 @@
     "x": 208.0,
     "y": 92.0,
     "z": 31000,
-    "height": 36.2,
+    "height": 45.2,
     "width": 1060.0,
     "tabOrder": 20000
   },
@@ -40,7 +40,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "12D"
+                  "Value": "11.5D"
                 }
               }
             },

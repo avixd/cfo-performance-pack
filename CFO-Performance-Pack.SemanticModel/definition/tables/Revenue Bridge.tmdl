@@ -1,4 +1,4 @@
-/// Axis for the prior-year to current-year revenue bridge.
+/// Axis for the revenue-vs-budget bridge by budget credibility.
 table 'Revenue Bridge'
 	lineageTag: 1f3a9dc6-acab-5e55-b276-f2c8360f6b81
 
@@ -21,11 +21,13 @@ table 'Revenue Bridge'
 		mode: import
 		queryGroup: 'Report helpers'
 		source =
-				// Axis for the prior-year to current-year revenue bridge.
+				// Axis for the revenue-vs-budget bridge by budget credibility.
 				let
 				    Source = #table(type table [Step = text, Sort = Int64.Type], {
-				        {"Organic growth", 1},
-				        {"New entities", 2}
+				        {"Credible budgets", 1},
+				        {"Eliminations", 2},
+				        {"Weak budgets", 3},
+				        {"No budget", 4}
 				    })
 				in
 				    Source

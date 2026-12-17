@@ -694,8 +694,8 @@ table _Measures
 
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
-	/// Revenue growth vs prior year split into organic (like-for-like entities) and new entities; the waterfall total is the total growth.
-	measure 'Revenue Bridge Value' = SWITCH ( SELECTEDVALUE ( 'Revenue Bridge'[Step] ), "Organic growth", [Revenue Like-for-Like] - [Revenue PY], "New entities", [Revenue New Entities] )
+	/// Revenue variance to budget split by budget credibility: credible budgets, eliminations, weak budgets (actual > 2x budget) and no budget; the waterfall total is the revenue variance.
+	measure 'Revenue Bridge Value' = SWITCH ( SELECTEDVALUE ( 'Revenue Bridge'[Step] ), "Credible budgets", [Revenue Var Credible] - [Revenue Var Eliminations], "Eliminations", [Revenue Var Eliminations], "Weak budgets", [Revenue Var Weak Budget], "No budget", [Revenue Var No Budget] )
 		displayFolder: 3 KPIs\Perimeter
 		lineageTag: e91a2c95-14ea-5c31-ad2e-a811c9497bda
 
@@ -1151,8 +1151,8 @@ table _Measures
 		displayFolder: 6 Narrative
 		lineageTag: 5aa86697-c963-5237-942c-5fa81737b3af
 
-	/// Title of the revenue growth bridge: total and organic growth.
-	measure 'Title Revenue Bridge' = "Revenue " & IF ( ABS ( [Revenue Growth %] ) > 9.99, "n.m.", FORMAT ( [Revenue Growth %], "+0.0%;-0.0%" ) ) & " vs prior year; organic " & IF ( ABS ( [Organic Growth %] ) > 9.99, "n.m.", FORMAT ( [Organic Growth %], "+0.0%;-0.0%" ) )
+	/// Title of the revenue bridge: variance to budget, and the variance on credible budgets only.
+	measure 'Title Revenue Bridge' = IF ( ISBLANK ( [Revenue Budget] ), "Revenue vs budget: no budget in this selection", "Revenue " & IF ( ABS ( [Revenue Var % vs Budget] ) > 9.99, "n.m.", FORMAT ( [Revenue Var % vs Budget], "+0.0%;-0.0%" ) ) & " vs budget; credible budgets " & IF ( ISBLANK ( [Revenue Var % Credible] ), "none in view", FORMAT ( [Revenue Var % Credible], "+0.0%;-0.0%" ) ) )
 		isHidden
 		displayFolder: 6 Narrative
 		lineageTag: f86a93e8-49ed-5fac-9859-530eb2001665
@@ -1422,6 +1422,31 @@ table _Measures
 
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
+	/// Revenue variance from entities whose budget is weak (actual more than 2x budget); intercompany eliminations excluded.
+	measure 'Revenue Var Weak Budget' =
+			// Per-entity pattern: evaluated entity by entity and then summed, because the rule applies to each entity separately.
+			CALCULATE ( SUMX ( VALUES ( Entity[EntityKey] ), IF ( NOT ISBLANK ( [Revenue Budget] ) && DIVIDE ( [Revenue], [Revenue Budget] ) > 2, [Revenue Var vs Budget] ) ), KEEPFILTERS ( Entity[Region] <> "Eliminations" ) )
+		displayFolder: 3 KPIs\Perimeter
+		lineageTag: 824cc2e5-14d8-5f21-aefb-bb4e934470f8
+
+		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
+
+	/// Revenue variance from entities with no revenue budget (all of their revenue); intercompany eliminations excluded.
+	measure 'Revenue Var No Budget' =
+			// Per-entity pattern: evaluated entity by entity and then summed, because the rule applies to each entity separately.
+			CALCULATE ( SUMX ( VALUES ( Entity[EntityKey] ), IF ( ISBLANK ( [Revenue Budget] ), [Revenue Var vs Budget] ) ), KEEPFILTERS ( Entity[Region] <> "Eliminations" ) )
+		displayFolder: 3 KPIs\Perimeter
+		lineageTag: cf103137-78cc-5d5c-9716-5444bc4c3af7
+
+		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
+
+	/// Revenue variance on intercompany eliminations (counted inside the credible-budget variance, shown as its own bridge step).
+	measure 'Revenue Var Eliminations' = CALCULATE ( [Revenue Var vs Budget], KEEPFILTERS ( Entity[Region] = "Eliminations" ) )
+		displayFolder: 3 KPIs\Perimeter
+		lineageTag: 53cb9616-1d8a-5c16-a841-6748f9a78134
+
+		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
+
 	/// Revenue variance from entities whose budget is credible (actual within 2x budget).
 	measure 'Revenue Var Credible' =
 			// Per-entity pattern: evaluated entity by entity and then summed, because the rule applies to each entity separately.
@@ -1647,8 +1672,8 @@ table _Measures
 
 	/// Insight subtitle: one sentence computed from the data behind the visual; rewrites itself with every filter.
 	measure 'Sub Revenue Bridge' =
-			VAR o = [Revenue Like-for-Like] - [Revenue PY] VAR nw = [Revenue New Entities]
-			RETURN FORMAT ( DIVIDE ( o, o + nw ), "0%" ) & " organic (entities in both years), " & FORMAT ( DIVIDE ( nw, o + nw ), "0%" ) & " from new entities."
+			// Money-text pattern: each ( VAR _x = ... ) block returns a signed amount as text.
+			"Weak and missing budgets " & ( VAR _x = [Revenue Var Weak Budget] + [Revenue Var No Budget] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K" ), FORMAT ( _x, "+$#,0;-$#,0" ) ), "$0" ) ) & " · credible " & ( VAR _x = [Revenue Var Credible] - [Revenue Var Eliminations] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K" ), FORMAT ( _x, "+$#,0;-$#,0" ) ), "$0" ) ) & " · eliminations " & ( VAR _x = [Revenue Var Eliminations] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K" ), FORMAT ( _x, "+$#,0;-$#,0" ) ), "$0" ) ) & ". Credible = actual within 2x budget."
 		isHidden
 		displayFolder: 6 Narrative\Subtitles
 		lineageTag: 31b75a08-c5e3-5860-9294-59fb687b373e
@@ -1943,13 +1968,13 @@ table _Measures
 		lineageTag: 5ebb3f79-9f1e-5395-8fd3-439d9ee89bbe
 
 	/// Value-axis end for the revenue bridge: highest running total plus 18% of the range, so the labels above the bars have room.
-	measure 'Axis Max Revenue Bridge' = VAR a = [Revenue Like-for-Like] - [Revenue PY] VAR b = [Revenue New Entities] VAR hi = MAX ( 0, MAX ( a, a + b ) ) VAR lo = MIN ( 0, MIN ( a, a + b ) ) RETURN hi + 0.18 * ( hi - lo )
+	measure 'Axis Max Revenue Bridge' = VAR a = [Revenue Var Credible] - [Revenue Var Eliminations] VAR b = a + [Revenue Var Eliminations] VAR c = b + [Revenue Var Weak Budget] VAR d = c + [Revenue Var No Budget] VAR hi = MAX ( 0, MAX ( MAX ( a, b ), MAX ( c, d ) ) ) VAR lo = MIN ( 0, MIN ( MIN ( a, b ), MIN ( c, d ) ) ) RETURN hi + 0.18 * ( hi - lo )
 		isHidden
 		displayFolder: 10 Layout
 		lineageTag: e3b84817-49df-5b77-b050-3abd399832ae
 
 	/// Value-axis start for the revenue bridge: lowest running total minus 12% of the range, so labels below falling bars have room.
-	measure 'Axis Min Revenue Bridge' = VAR a = [Revenue Like-for-Like] - [Revenue PY] VAR b = [Revenue New Entities] VAR hi = MAX ( 0, MAX ( a, a + b ) ) VAR lo = MIN ( 0, MIN ( a, a + b ) ) RETURN lo - 0.12 * ( hi - lo )
+	measure 'Axis Min Revenue Bridge' = VAR a = [Revenue Var Credible] - [Revenue Var Eliminations] VAR b = a + [Revenue Var Eliminations] VAR c = b + [Revenue Var Weak Budget] VAR d = c + [Revenue Var No Budget] VAR hi = MAX ( 0, MAX ( MAX ( a, b ), MAX ( c, d ) ) ) VAR lo = MIN ( 0, MIN ( MIN ( a, b ), MIN ( c, d ) ) ) RETURN lo - 0.12 * ( hi - lo )
 		isHidden
 		displayFolder: 10 Layout
 		lineageTag: 94d51d54-5755-563d-b5ce-c148bec47f16
@@ -1975,7 +2000,7 @@ table _Measures
 
 	/// KPI card line: reported revenue variance beside the variance on credible budgets (actual within 2x budget); the card is coloured by the credible one.
 	measure 'Revenue vs Budget Credible Text' =
-			"Reported " & IF ( ISBLANK ( [Revenue Var % vs Budget] ) || ABS ( [Revenue Var % vs Budget] ) > 9.99, "n.m.", FORMAT ( [Revenue Var % vs Budget], "▲ 0.0%;▼ 0.0%;0.0%" ) ) & " · credible " & IF ( ISBLANK ( [Revenue Var % Credible] ) || ABS ( [Revenue Var % Credible] ) > 9.99, "n.m.", FORMAT ( [Revenue Var % Credible], "▲ 0.0%;▼ 0.0%;0.0%" ) )
+			IF ( ISBLANK ( [Revenue Var % vs Budget] ) || ABS ( [Revenue Var % vs Budget] ) > 9.99, "n.m.", FORMAT ( [Revenue Var % vs Budget], "▲ 0.0%;▼ 0.0%;0.0%" ) ) & " · credible " & IF ( ISBLANK ( [Revenue Var % Credible] ) || ABS ( [Revenue Var % Credible] ) > 9.99, "n.m.", FORMAT ( [Revenue Var % Credible], "▲ 0.0%;▼ 0.0%;0.0%" ) )
 		isHidden
 		displayFolder: 11 KPI Cards
 		lineageTag: ef4b9077-831a-5979-9c4d-79b75f07642f
@@ -1990,7 +2015,7 @@ table _Measures
 	/// KPI card line: reported EBITDA variance beside the core region's EBITDA variance; the card is coloured by the core region.
 	measure 'EBITDA vs Budget Core Text' =
 			// Money-text pattern: each ( VAR _x = ... ) block returns an amount as text: $ with one decimal in millions, whole thousands below 1M.
-			"Reported " & IF ( ISBLANK ( [EBITDA Var % vs Budget] ) || ABS ( [EBITDA Var % vs Budget] ) > 9.99, "n.m.", FORMAT ( [EBITDA Var % vs Budget], "▲ 0.0%;▼ 0.0%;0.0%" ) ) & IF ( ISBLANK ( [EBITDA Var Core] ), "", " · " & [Core Region] & " " & ( VAR _x = [EBITDA Var Core] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M;$0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K;$0\K" ), FORMAT ( _x, "+$#,0;-$#,0;$0" ) ) ) ) )
+			IF ( ISBLANK ( [EBITDA Var % vs Budget] ) || ABS ( [EBITDA Var % vs Budget] ) > 9.99, "n.m.", FORMAT ( [EBITDA Var % vs Budget], "▲ 0.0%;▼ 0.0%;0.0%" ) ) & IF ( ISBLANK ( [EBITDA Var Core] ), "", " · " & [Core Region] & " " & ( VAR _x = [EBITDA Var Core] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M;$0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K;$0\K" ), FORMAT ( _x, "+$#,0;-$#,0;$0" ) ) ) ) )
 		isHidden
 		displayFolder: 11 KPI Cards
 		lineageTag: 15405e61-d848-586c-98bf-7dbc059122f5
@@ -2013,7 +2038,7 @@ table _Measures
 	/// KPI card line: reported net income variance beside the core region's; the card is coloured by the core region.
 	measure 'Net Income vs Budget Core Text' =
 			// Money-text pattern: each ( VAR _x = ... ) block returns an amount as text: $ with one decimal in millions, whole thousands below 1M.
-			"Reported " & IF ( ISBLANK ( [Net Income Var % vs Budget] ) || ABS ( [Net Income Var % vs Budget] ) > 9.99, "n.m.", FORMAT ( [Net Income Var % vs Budget], "▲ 0.0%;▼ 0.0%;0.0%" ) ) & IF ( ISBLANK ( [Net Income Var Core] ), "", " · " & [Core Region] & " " & ( VAR _x = [Net Income Var Core] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M;$0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K;$0\K" ), FORMAT ( _x, "+$#,0;-$#,0;$0" ) ) ) ) )
+			IF ( ISBLANK ( [Net Income Var % vs Budget] ) || ABS ( [Net Income Var % vs Budget] ) > 9.99, "n.m.", FORMAT ( [Net Income Var % vs Budget], "▲ 0.0%;▼ 0.0%;0.0%" ) ) & IF ( ISBLANK ( [Net Income Var Core] ), "", " · " & [Core Region] & " " & ( VAR _x = [Net Income Var Core] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M;$0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K;$0\K" ), FORMAT ( _x, "+$#,0;-$#,0;$0" ) ) ) ) )
 		isHidden
 		displayFolder: 11 KPI Cards
 		lineageTag: 8c22f2d4-524a-5e02-9af8-a8b0b7d28847
