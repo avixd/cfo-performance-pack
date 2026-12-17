@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
   "name": "5386f662eb7e54769bab",
   "position": {
-    "x": 208.0,
-    "y": 461.1,
+    "x": 845.0,
+    "y": 260.3,
     "z": 32000,
-    "height": 200.9,
-    "width": 671.0,
+    "height": 240.7,
+    "width": 423.0,
     "tabOrder": 22000
   },
   "visual": {
@@ -29,36 +29,6 @@
               "queryRef": "Entity.EntityName",
               "nativeQueryRef": "EntityName",
               "displayName": "Entity"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "_Measures"
-                    }
-                  },
-                  "Property": "RF Actual to Date"
-                }
-              },
-              "queryRef": "_Measures.RF Actual to Date",
-              "nativeQueryRef": "RF Actual to Date",
-              "displayName": "Actual YTD"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "_Measures"
-                    }
-                  },
-                  "Property": "RF Remaining Budget"
-                }
-              },
-              "queryRef": "_Measures.RF Remaining Budget",
-              "nativeQueryRef": "RF Remaining Budget",
-              "displayName": "Remaining"
             },
             {
               "field": {
@@ -113,42 +83,12 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "RF Attainment %"
-                }
-              },
-              "queryRef": "_Measures.RF Attainment %",
-              "nativeQueryRef": "RF Attainment %",
-              "displayName": "Attain %"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "_Measures"
-                    }
-                  },
                   "Property": "RF Required per Month"
                 }
               },
               "queryRef": "_Measures.RF Required per Month",
               "nativeQueryRef": "RF Required per Month",
-              "displayName": "Required/mo"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "_Measures"
-                    }
-                  },
-                  "Property": "RF Average per Month"
-                }
-              },
-              "queryRef": "_Measures.RF Average per Month",
-              "nativeQueryRef": "RF Average per Month",
-              "displayName": "Average/mo"
+              "displayName": "Need/mo"
             },
             {
               "field": {
@@ -296,98 +236,6 @@
                 }
               }
             ],
-            "metadata": "_Measures.RF Actual to Date"
-          }
-        },
-        {
-          "properties": {
-            "fontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
-                      "Property": "Col Text"
-                    }
-                  }
-                }
-              }
-            },
-            "backColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
-                      "Property": "Col Panel"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "selector": {
-            "data": [
-              {
-                "dataViewWildcard": {
-                  "matchingOption": 1
-                }
-              }
-            ],
-            "metadata": "_Measures.RF Remaining Budget"
-          }
-        },
-        {
-          "properties": {
-            "fontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
-                      "Property": "Col Text"
-                    }
-                  }
-                }
-              }
-            },
-            "backColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
-                      "Property": "Col Panel"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "selector": {
-            "data": [
-              {
-                "dataViewWildcard": {
-                  "matchingOption": 1
-                }
-              }
-            ],
             "metadata": "_Measures.RF Total"
           }
         },
@@ -495,52 +343,6 @@
                           "Entity": "_Measures"
                         }
                       },
-                      "Property": "RF Status Color"
-                    }
-                  }
-                }
-              }
-            },
-            "backColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
-                      "Property": "Col Panel"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "selector": {
-            "data": [
-              {
-                "dataViewWildcard": {
-                  "matchingOption": 1
-                }
-              }
-            ],
-            "metadata": "_Measures.RF Attainment %"
-          }
-        },
-        {
-          "properties": {
-            "fontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
                       "Property": "Col Text"
                     }
                   }
@@ -573,52 +375,6 @@
               }
             ],
             "metadata": "_Measures.RF Required per Month"
-          }
-        },
-        {
-          "properties": {
-            "fontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
-                      "Property": "Col Text"
-                    }
-                  }
-                }
-              }
-            },
-            "backColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
-                      "Property": "Col Panel"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "selector": {
-            "data": [
-              {
-                "dataViewWildcard": {
-                  "matchingOption": 1
-                }
-              }
-            ],
-            "metadata": "_Measures.RF Average per Month"
           }
         },
         {
@@ -729,7 +485,7 @@
             "rowPadding": {
               "expr": {
                 "Literal": {
-                  "Value": "0D"
+                  "Value": "1D"
                 }
               }
             },
@@ -778,7 +534,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "93D"
+                  "Value": "96D"
                 }
               }
             }
@@ -792,35 +548,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "63D"
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "_Measures.RF Actual to Date"
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Literal": {
-                  "Value": "61D"
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "_Measures.RF Remaining Budget"
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Literal": {
-                  "Value": "60D"
+                  "Value": "54D"
                 }
               }
             }
@@ -834,7 +562,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "58D"
+                  "Value": "54D"
                 }
               }
             }
@@ -848,7 +576,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "58D"
+                  "Value": "54D"
                 }
               }
             }
@@ -862,21 +590,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "52D"
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "_Measures.RF Attainment %"
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Literal": {
-                  "Value": "67D"
+                  "Value": "56D"
                 }
               }
             }
@@ -890,21 +604,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "67D"
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "_Measures.RF Average per Month"
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Literal": {
-                  "Value": "71D"
+                  "Value": "90D"
                 }
               }
             }
