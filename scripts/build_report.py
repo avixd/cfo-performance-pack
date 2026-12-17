@@ -1128,12 +1128,12 @@ def page_rf():
                                             ('RF Required per Month', 'Required per remaining month', 'RF Required Text', 'RF Required Color'),
                                             ('FC Recommended Forecast', 'Upside: lowest backtest error', 'FC Recommended Text', 'FC Recommended Color')]):
         p.kpi(f'k{i}', 16 + i * (w + 10), 144, w, 108, m, lab, sub, col)
-    # 17 Dec 2026 layout (9 pt minimum): the month matrix and the method backtest on the left, the target table on the right at full
-    # height, so the area beside the matrix is used and nothing scrolls. Actual YTD, remaining budget and average/month are left to the
+    # 17 Dec 2026 layout (9 pt minimum): the month matrix on the left at full height, the target table and the method backtest on the
+    # right, so the area beside the matrix is used and nothing scrolls. Actual YTD, remaining budget and average/month are left to the
     # matrix (actual months + budget months) and the tooltip; the table keeps what answers "will we make it".
     obj = matrix_objects(p, ['RF Value'], size=9, back={'_Measures.RF Value': 'RF Cell Color'})
-    obj['grid'][0]['properties']['rowPadding'] = L(1)
-    p.add('matrix', 'pivotTable', 16, 260, 740, 298, roles={'Rows': [('Entity[EntityName]', 'Entity')], 'Columns': ['Date[Month Name]'], 'Values': [('RF Value', 'Value')]},
+    obj['grid'][0]['properties']['rowPadding'] = L(4)
+    p.add('matrix', 'pivotTable', 16, 260, 740, 444, roles={'Rows': [('Entity[EntityName]', 'Entity')], 'Columns': ['Date[Month Name]'], 'Values': [('RF Value', 'Value')]},
           objects=obj, title='=VT RF Matrix', subtitle='Sub RF Matrix')
     fields = ['Entity[EntityName]', 'RF Total', 'RF Target', 'RF Gap', 'RF Required per Month', 'RF Status']
     heads = ['Entity', 'Forecast', 'Target', 'Gap', 'Need/mo', 'Status']
@@ -1142,16 +1142,16 @@ def page_rf():
     obj['grid'][0]['properties']['rowPadding'] = L(1)
     obj['columnWidth'] = [{'properties': {'value': L(wd)}, 'selector': {'metadata': m}}
                           for m, wd in zip(['Entity.EntityName'] + ['_Measures.' + f for f in fields[1:]], [100, 56, 50, 50, 52, 92])]   # screen px (about 0.85 of the grid width)
-    p.add('table', 'tableEx', 766, 260, 498, 444, roles={'Values': list(zip(fields, heads))}, objects=obj, title='=VT RF Table', subtitle='Sub RF Table',
+    p.add('table', 'tableEx', 766, 260, 498, 270, roles={'Values': list(zip(fields, heads))}, objects=obj, title='=VT RF Table', subtitle='Sub RF Table',
           sort=[('RF Gap', 'Ascending')])
     # forecast methods backtested on the previous complete fiscal year (improvement #5): which forecast to trust
     mf = ['Forecast Method[Method]', 'FC Forecast', 'FC Gap to Target', 'FC Backtest MAPE', 'FC Backtest Bias']
     mobj = p.table_objects(mf, size=9, colours={'Forecast Method.Method': 'FC Row Font Color', '_Measures.FC Backtest MAPE': 'FC Row Font Color'})
     mobj['grid'][0]['properties']['rowPadding'] = L(0)
     mobj['columnWidth'] = [{'properties': {'value': L(wd)}, 'selector': {'metadata': md}} for md, wd in
-                           [('Forecast Method.Method', 190), ('_Measures.FC Forecast', 80), ('_Measures.FC Gap to Target', 80),
-                            ('_Measures.FC Backtest MAPE', 90), ('_Measures.FC Backtest Bias', 70)]]
-    p.add('methods', 'tableEx', 16, 566, 740, 138,
+                           [('Forecast Method.Method', 150), ('_Measures.FC Forecast', 62), ('_Measures.FC Gap to Target', 62),
+                            ('_Measures.FC Backtest MAPE', 70), ('_Measures.FC Backtest Bias', 54)]]
+    p.add('methods', 'tableEx', 766, 538, 498, 166,
           roles={'Values': [('Forecast Method[Method]', 'Method'), ('FC Forecast', 'FY forecast'), ('FC Gap to Target', 'vs target'),
                             ('FC Backtest MAPE', 'Backtest error'), ('FC Backtest Bias', 'Bias')]},
           objects=mobj, title='=VT FC Methods', subtitle=None, sort=[('Forecast Method[Method]', 'Ascending')])
