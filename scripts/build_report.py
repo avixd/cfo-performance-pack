@@ -1139,10 +1139,10 @@ def page_rf():
     heads = ['Entity', 'Forecast', 'Target', 'Gap', 'Need/mo', 'Status']
     obj = p.table_objects(fields, size=9, colours={'_Measures.RF Gap': 'RF Status Color', '_Measures.RF Status': 'RF Status Color'})
     obj['total'] = [{'properties': {'totals': L(True)}}]
-    obj['grid'][0]['properties']['rowPadding'] = L(1)
+    obj['grid'][0]['properties']['rowPadding'] = L(0)
     obj['columnWidth'] = [{'properties': {'value': L(wd)}, 'selector': {'metadata': m}}
                           for m, wd in zip(['Entity.EntityName'] + ['_Measures.' + f for f in fields[1:]], [94, 56, 50, 50, 58, 92])]   # screen px (about 0.85 of the grid width)
-    p.add('table', 'tableEx', 766, 260, 498, 270, roles={'Values': list(zip(fields, heads))}, objects=obj, title='=VT RF Table', subtitle='Sub RF Table',
+    p.add('table', 'tableEx', 766, 260, 498, 284, roles={'Values': list(zip(fields, heads))}, objects=obj, title='=VT RF Table', subtitle='Sub RF Table',
           sort=[('RF Gap', 'Ascending')])
     # forecast methods backtested on the previous complete fiscal year (improvement #5): which forecast to trust
     mf = ['Forecast Method[Method]', 'FC Forecast', 'FC Gap to Target', 'FC Backtest MAPE', 'FC Backtest Bias']
@@ -1151,7 +1151,7 @@ def page_rf():
     mobj['columnWidth'] = [{'properties': {'value': L(wd)}, 'selector': {'metadata': md}} for md, wd in
                            [('Forecast Method.Method', 150), ('_Measures.FC Forecast', 62), ('_Measures.FC Gap to Target', 62),
                             ('_Measures.FC Backtest MAPE', 70), ('_Measures.FC Backtest Bias', 54)]]
-    p.add('methods', 'tableEx', 766, 538, 498, 166,
+    p.add('methods', 'tableEx', 766, 552, 498, 152,
           roles={'Values': [('Forecast Method[Method]', 'Method'), ('FC Forecast', 'Forecast'), ('FC Gap to Target', 'vs target'),
                             ('FC Backtest MAPE', 'Error'), ('FC Backtest Bias', 'Bias')]},
           objects=mobj, title='=VT FC Methods', subtitle=None, sort=[('Forecast Method[Method]', 'Ascending')])
