@@ -90,7 +90,7 @@ Cross-check: North America + Europe + Pacific = 36,185,471; minus eliminations (
 | Measures referenced nowhere (no visual, measure or test) | 0 | none to remove |
 | Unused measures removed in this pass | 6 | VT Exec Entity, PS Overview, RF Run-Rate Status, RF Run-Rate Gap, RF Run-Rate Total, Revenue vs Budget Text Short |
 | Measures added in this pass | 18 | answer sentences (Answer Short, Exec What Happened / Why / What To Do), credible and core tile texts and colours, Net Income Var Core, page titles for the answer and decisions, three bridge components |
-| Inline "money-text" blocks (amount → $1.2M / $345K text) | 95 in 50 measures | **merge candidate:** one DAX user-defined function would replace them. Not done: DAX UDFs are still a preview feature, so it is listed as a recommendation, not a change |
+| Inline "money-text" blocks (amount → $1.2M / $345K text) | 95, spread over 50 text measures | **merge candidate:** one DAX user-defined function would replace them. Not done: DAX UDFs are still a preview feature, so it is listed as a recommendation, not a change |
 | Colour measures (Good / Bad / Muted by rule) | 46 | could become one calculation group; not done because each has its own business rule and a test |
 
 Method: every `measure` in `_Measures.tmdl` was searched for as `[Name]` in all TMDL, as a field reference in every PBIR visual, and in `tests/*.dax`.
