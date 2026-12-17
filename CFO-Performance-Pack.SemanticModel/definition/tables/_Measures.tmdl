@@ -3207,7 +3207,7 @@ table _Measures
 		lineageTag: 8ecc9241-b936-548d-843f-4ded741ab5fa
 
 	/// Insight subtitle: one sentence computed from the data behind the visual; rewrites itself with every filter.
-	measure 'Sub RF Table' = VAR t = FILTER ( ADDCOLUMNS ( CALCULATETABLE ( VALUES ( Entity[EntityName] ), KEEPFILTERS ( Entity[Region] <> "Eliminations" ) ), "@g", [RF Gap], "@t", [RF Target], "@s", [Entity Budget Status] ), NOT ISBLANK ( [@t] ) && [@s] = "Budgeted" ) RETURN COUNTROWS ( FILTER ( t, [@g] >= 0 ) ) + 0 & " of " & COUNTROWS ( t ) + 0 & " entities with a credible budget are on track (under-budgeted ones are not counted). Required = what each remaining month must deliver."
+	measure 'Sub RF Table' = VAR t = FILTER ( ADDCOLUMNS ( CALCULATETABLE ( VALUES ( Entity[EntityName] ), KEEPFILTERS ( Entity[Region] <> "Eliminations" ) ), "@g", [RF Gap], "@t", [RF Target], "@s", [Entity Budget Status] ), NOT ISBLANK ( [@t] ) && [@s] = "Budgeted" ) RETURN COUNTROWS ( FILTER ( t, [@g] >= 0 ) ) + 0 & " of " & COUNTROWS ( t ) + 0 & " credible-budget entities on track. Need/mo = required per remaining month."
 		isHidden
 		displayFolder: 6 Narrative\Subtitles
 		lineageTag: 94fe2b10-e5c4-541f-bda8-4436b2b03f1c
@@ -3950,7 +3950,7 @@ table _Measures
 		lineageTag: bc7eaffe-0d5b-54bf-8502-b0c833bfeeee
 
 	/// Title of the forecast-method table: the backtest year.
-	measure 'VT FC Methods' = "Which forecast to trust? Backtested on " & "FY" & ( ( YEAR ( [RF Cutoff] ) + IF ( MONTH ( [RF Cutoff] ) >= 4, 1, 0 ) ) - 1 )
+	measure 'VT FC Methods' = "Which forecast to trust? Backtest error (mean absolute %) on " & "FY" & ( ( YEAR ( [RF Cutoff] ) + IF ( MONTH ( [RF Cutoff] ) >= 4, 1, 0 ) ) - 1 )
 		isHidden
 		displayFolder: 6 Narrative\Visual titles
 		lineageTag: 31b987e1-3db4-5aeb-8bfe-d213edff9d10

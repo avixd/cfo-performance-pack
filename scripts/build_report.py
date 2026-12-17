@@ -1141,10 +1141,9 @@ def page_rf():
     obj['total'] = [{'properties': {'totals': L(True)}}]
     obj['grid'][0]['properties']['rowPadding'] = L(1)
     obj['columnWidth'] = [{'properties': {'value': L(wd)}, 'selector': {'metadata': m}}
-                          for m, wd in zip(['Entity.EntityName'] + ['_Measures.' + f for f in fields[1:]], [100, 56, 50, 50, 52, 92])]   # screen px (about 0.85 of the grid width)
-    p.add('table', 'tableEx', 766, 260, 498, 250, roles={'Values': list(zip(fields, heads))}, objects=obj, title='=VT RF Table', subtitle='Sub RF Table',
-          sort=[('RF Gap', 'Ascending')],   # eliminations have no target: left out so the table and the backtest both fit
-          filters=[cat_filter(hexid(p.pid, 'table', 'f'), 'Entity', 'Region', ['North America', 'Europe', 'Pacific'])])
+                          for m, wd in zip(['Entity.EntityName'] + ['_Measures.' + f for f in fields[1:]], [94, 56, 50, 50, 58, 92])]   # screen px (about 0.85 of the grid width)
+    p.add('table', 'tableEx', 766, 260, 498, 270, roles={'Values': list(zip(fields, heads))}, objects=obj, title='=VT RF Table', subtitle='Sub RF Table',
+          sort=[('RF Gap', 'Ascending')])
     # forecast methods backtested on the previous complete fiscal year (improvement #5): which forecast to trust
     mf = ['Forecast Method[Method]', 'FC Forecast', 'FC Gap to Target', 'FC Backtest MAPE', 'FC Backtest Bias']
     mobj = p.table_objects(mf, size=9, colours={'Forecast Method.Method': 'FC Row Font Color', '_Measures.FC Backtest MAPE': 'FC Row Font Color'})
@@ -1152,9 +1151,9 @@ def page_rf():
     mobj['columnWidth'] = [{'properties': {'value': L(wd)}, 'selector': {'metadata': md}} for md, wd in
                            [('Forecast Method.Method', 150), ('_Measures.FC Forecast', 62), ('_Measures.FC Gap to Target', 62),
                             ('_Measures.FC Backtest MAPE', 70), ('_Measures.FC Backtest Bias', 54)]]
-    p.add('methods', 'tableEx', 766, 518, 498, 186,
-          roles={'Values': [('Forecast Method[Method]', 'Method'), ('FC Forecast', 'FY forecast'), ('FC Gap to Target', 'vs target'),
-                            ('FC Backtest MAPE', 'Backtest error'), ('FC Backtest Bias', 'Bias')]},
+    p.add('methods', 'tableEx', 766, 538, 498, 166,
+          roles={'Values': [('Forecast Method[Method]', 'Method'), ('FC Forecast', 'Forecast'), ('FC Gap to Target', 'vs target'),
+                            ('FC Backtest MAPE', 'Error'), ('FC Backtest Bias', 'Bias')]},
           objects=mobj, title='=VT FC Methods', subtitle=None, sort=[('Forecast Method[Method]', 'Ascending')])
     return p
 

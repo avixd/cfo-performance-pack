@@ -3727,7 +3727,7 @@ Title of the working-capital drivers table.
 **VT FC Methods**  
 Title of the forecast-method table: the backtest year.
 ```dax
-"Which forecast to trust? Backtested on " & "FY" & ( ( YEAR ( [RF Cutoff] ) + IF ( MONTH ( [RF Cutoff] ) >= 4, 1, 0 ) ) - 1 )
+"Which forecast to trust? Backtest error (mean absolute %) on " & "FY" & ( ( YEAR ( [RF Cutoff] ) + IF ( MONTH ( [RF Cutoff] ) >= 4, 1, 0 ) ) - 1 )
 ```
 
 **VT GL Rows**  
@@ -3947,7 +3947,7 @@ Insight subtitle: one sentence computed from the data behind the visual; rewrite
 **Sub RF Table**  
 Insight subtitle: one sentence computed from the data behind the visual; rewrites itself with every filter.
 ```dax
-VAR t = FILTER ( ADDCOLUMNS ( CALCULATETABLE ( VALUES ( Entity[EntityName] ), KEEPFILTERS ( Entity[Region] <> "Eliminations" ) ), "@g", [RF Gap], "@t", [RF Target], "@s", [Entity Budget Status] ), NOT ISBLANK ( [@t] ) && [@s] = "Budgeted" ) RETURN COUNTROWS ( FILTER ( t, [@g] >= 0 ) ) + 0 & " of " & COUNTROWS ( t ) + 0 & " entities with a credible budget are on track (under-budgeted ones are not counted). Required = what each remaining month must deliver."
+VAR t = FILTER ( ADDCOLUMNS ( CALCULATETABLE ( VALUES ( Entity[EntityName] ), KEEPFILTERS ( Entity[Region] <> "Eliminations" ) ), "@g", [RF Gap], "@t", [RF Target], "@s", [Entity Budget Status] ), NOT ISBLANK ( [@t] ) && [@s] = "Budgeted" ) RETURN COUNTROWS ( FILTER ( t, [@g] >= 0 ) ) + 0 & " of " & COUNTROWS ( t ) + 0 & " credible-budget entities on track. Need/mo = required per remaining month."
 ```
 
 **Sub Sankey**  

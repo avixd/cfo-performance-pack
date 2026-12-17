@@ -3,9 +3,9 @@
   "name": "99d2030ece5854c9b2fe",
   "position": {
     "x": 845.0,
-    "y": 493.7,
+    "y": 511.8,
     "z": 33000,
-    "height": 168.3,
+    "height": 150.2,
     "width": 423.0,
     "tabOrder": 23000
   },
@@ -43,7 +43,7 @@
               },
               "queryRef": "_Measures.FC Forecast",
               "nativeQueryRef": "FC Forecast",
-              "displayName": "FY forecast"
+              "displayName": "Forecast"
             },
             {
               "field": {
@@ -73,7 +73,7 @@
               },
               "queryRef": "_Measures.FC Backtest MAPE",
               "nativeQueryRef": "FC Backtest MAPE",
-              "displayName": "Backtest error"
+              "displayName": "Error"
             },
             {
               "field": {
