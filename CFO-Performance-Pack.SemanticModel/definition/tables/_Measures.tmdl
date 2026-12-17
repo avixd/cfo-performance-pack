@@ -3950,16 +3950,10 @@ table _Measures
 		lineageTag: bc7eaffe-0d5b-54bf-8502-b0c833bfeeee
 
 	/// Title of the forecast-method table: the backtest year.
-	measure 'VT FC Methods' = "Which forecast to trust? Five methods, backtested on " & "FY" & ( ( YEAR ( [RF Cutoff] ) + IF ( MONTH ( [RF Cutoff] ) >= 4, 1, 0 ) ) - 1 )
+	measure 'VT FC Methods' = "Which forecast to trust? Backtested on " & "FY" & ( ( YEAR ( [RF Cutoff] ) + IF ( MONTH ( [RF Cutoff] ) >= 4, 1, 0 ) ) - 1 ) & " · error = mean absolute % · bias < 0 = too low · green = lowest error"
 		isHidden
 		displayFolder: 6 Narrative\Visual titles
 		lineageTag: 31b987e1-3db4-5aeb-8bfe-d213edff9d10
-
-	/// Subtitle of the forecast-method table: how the backtest works.
-	measure 'Sub FC Methods' = "Replayed at each month-end of the backtest year. Error = mean absolute %; bias < 0 = too low. Green = lowest error."
-		isHidden
-		displayFolder: 6 Narrative\Subtitles
-		lineageTag: 1f785380-7d29-5d47-824a-c4b474cca97c
 
 	/// Ledger detail: the statement line's amount (period actual for P&L lines, month-end balance for balance-sheet lines) in the reporting currency. Without a line in context: net income.
 	measure 'Drill Amount' =
