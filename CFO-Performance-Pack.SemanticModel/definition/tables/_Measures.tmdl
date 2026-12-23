@@ -2831,12 +2831,6 @@ table _Measures
 		displayFolder: 6 Narrative\Visual titles
 		lineageTag: d428d842-f7fa-56f3-b76b-926f745984ff
 
-	/// Insight subtitle: one sentence computed from the data behind the visual; rewrites itself with every filter.
-	measure 'Sub Focus Trend' = "Pick a line in the Focus slicer; the summary and this trend follow it."
-		isHidden
-		displayFolder: 6 Narrative\Subtitles
-		lineageTag: 1da1f348-4714-5718-8570-7fabe46bccbf
-
 	/// Dynamic visual title: updates with the period, currency and selection.
 	measure 'VT ISX' = "Income statement · CY vs PY · " & [Currency Label] & IF ( [Unit Divisor] = 1000, " thousands", "" )
 		isHidden

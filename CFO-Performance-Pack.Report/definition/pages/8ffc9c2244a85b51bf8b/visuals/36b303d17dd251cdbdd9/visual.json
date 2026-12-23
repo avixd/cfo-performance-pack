@@ -5,7 +5,7 @@
     "x": 208.0,
     "y": 155.3,
     "z": 41000,
-    "height": 106.8,
+    "height": 99.5,
     "width": 399.2,
     "tabOrder": 22000
   },
@@ -650,7 +650,7 @@
             "calloutSize": {
               "expr": {
                 "Literal": {
-                  "Value": "53D"
+                  "Value": "56D"
                 }
               }
             }

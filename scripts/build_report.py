@@ -754,7 +754,7 @@ def page_overview():
     # share, not amount: FY2027 is seven months, so an amount chart made growth look like a fall (23 Dec 2026)
     robj = p.axes({'labels': [{'properties': {'show': L(True), 'labelDisplayUnits': L(1), 'fontSize': L(8.5), 'color': solid('#FFFFFF')}}]}, value_axis=False)
     robj['categoryAxis'][0]['properties'].update({'preferredCategoryWidth': L(20), 'innerPadding': L(20)})
-    p.add('rev_fy', 'barChart', 798, 498, 466, 206,   # all three years visible (a scrollbar hid FY2027)
+    p.add('rev_fy', 'barChart', 798, 508, 466, 196,   # all three years visible (a scrollbar hid FY2027)
           roles={'Category': ['Date[Fiscal Year]'], 'Series': ['Entity[Region]'], 'Y': [('Revenue Share by Region %', 'Share of net revenue')]},
           objects=robj,
           title='=VT Revenue by FY', subtitle='Sub Revenue Mix', sort=[('Date[Fiscal Year]', 'Ascending')],
@@ -763,7 +763,7 @@ def page_overview():
     fields = ['Entity[EntityName]', 'Entity[CurrencyCode]', 'Entity[Effective Ownership]', 'Entity Joined FY', 'Entity Budget Status', 'Revenue']
     tobj = p.table_objects(fields, size=8, colours={'_Measures.Entity Budget Status': 'Entity Budget Status Color'})
     tobj['grid'][0]['properties']['rowPadding'] = L(2)   # ten rows without a scrollbar
-    p.add('entities', 'tableEx', 798, 200, 466, 290,
+    p.add('entities', 'tableEx', 798, 200, 466, 300,
           roles={'Values': [('Entity[EntityName]', 'Entity'), ('Entity[CurrencyCode]', 'Ccy'), ('Entity[Effective Ownership]', 'Group %'),
                             ('Entity Joined FY', 'Joined'), ('Entity Budget Status', 'Budget'), ('Revenue', 'Rev')]},
           objects=dict(tobj,
@@ -1085,13 +1085,13 @@ def page_isx():
     # six cards as two rows of the standard KPI card (one card visual per row instead of six visuals per card)
     cw = (470 - 2 * 10) / 3
     for i, (n, lab) in enumerate(cards):
-        p.kpi_full(f'c{i}', 16 + (i % 3) * (cw + 10), 144 + (i // 3) * 124, cw, 118, n,   # < 120: the 12 pt value fits; 15 pt was clipped on these narrow cards
+        p.kpi_full(f'c{i}', 16 + (i % 3) * (cw + 10), 144 + (i // 3) * 118, cw, 110, n,   # < 120: the 12 pt value fits; 15 pt was clipped on these narrow cards
                    lab.replace(' ($)', ''), None,
                    sub=f'IS {n} Card Chg', sub_colour=f'IS {n} PY Color')
         # one reference line only: on these narrow cards a second line (prior-year value) squeezed and clipped the value;
         # the prior year is in the matrix beside them.
     # rule-based summary for the focus line
-    sx, sy, sw, sh = X(16), Y(398), 470 * SX, 126 * SY
+    sx, sy, sw, sh = X(16), Y(380), 470 * SX, 126 * SY
     p.add('sum_bg', 'textbox', sx, sy, sw, sh, content=False, header=False, title='=VT Focus Summary',
           objects={'general': [{'properties': {'paragraphs': [{'textRuns': [{'value': ''}]}]}}]})
     for i in range(4):
@@ -1100,8 +1100,9 @@ def page_isx():
                                 {'properties': {'fill': solid(SERIES['py'])}, 'selector': {'metadata': '_Measures.Focus Monthly PY'}}],
                   'lineStyles': [{'properties': {'lineChartType': L('smooth'), 'strokeWidth': L(2), 'showMarker': L(True)}}],
                   'labels': [{'properties': {'show': L(False)}}]}, value_axis=True, value_units=1)   # labels collided with the PY line; the summary bullets and tooltips carry the values
-    p.add('trend', 'lineChart', 16, 530, 470, 174, roles={'Category': ['Date[Month Name]'], 'Y': [('Focus Monthly CY', 'CY'), ('Focus Monthly PY', 'PY')]},
-          objects=obj, title='=VT Focus Trend', subtitle='Sub Focus Trend', sort=[('Date[Month Name]', 'Ascending')])
+    p.add('trend', 'lineChart', 16, 514, 470, 190, roles={'Category': ['Date[Month Name]'], 'Y': [('Focus Monthly CY', 'CY'), ('Focus Monthly PY', 'PY')]},
+          objects=obj, title='=VT Focus Trend',   # no subtitle: the Focus slicer already says it drives this chart, and the month labels need the height
+          subtitle=None, sort=[('Date[Month Name]', 'Ascending')])
     # right: unit toggle, expandable statement matrix, method notes
     cslicer(p, 'f_unit', 726, 74, 240, 64, 'Display Unit[Unit]', 'Amounts in', mode='Basic', single=True, horizontal=True)
     vals = [('IS CY', 'CY'), ('IS CY % Rev', 'CY % Rev'), ('IS PY', 'PY'), ('IS PY % Rev', 'PY % Rev'), ('IS Chg PY', 'Δ PY'), ('IS Chg % PY', 'Δ% PY'), ('IS Chg Rev bps', 'Δ % Rev (bps)')]
