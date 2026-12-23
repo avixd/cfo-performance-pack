@@ -648,7 +648,7 @@ class Page:
     def bars(self, key, x, y, w, h, category, value, colour_measure, title, subtitle, sort_desc=True):
         obj = self.axes({'dataPoint': [{'properties': {'fill': mcolor(colour_measure)}, 'selector': wildcard()}],
                          'labels': [{'properties': {'show': L(True), 'labelDisplayUnits': L(1), 'fontSize': L(8), 'color': T('Text')}}]}, value_axis=False, legend=False)
-        obj['categoryAxis'][0]['properties'].update({'innerPadding': L(25), 'maxMarginFactor': L(45)})   # 45% for names: 'Executive General and Administration'
+        obj['categoryAxis'][0]['properties'].update({'preferredCategoryWidth': L(20), 'innerPadding': L(15)})
         return self.add(key, 'clusteredBarChart', x, y, w, h, roles={'Category': [category], 'Y': [value]}, objects=obj, title=title,
                         subtitle=subtitle, sort=[(value, 'Descending' if sort_desc else 'Ascending')])
 
@@ -752,17 +752,21 @@ def page_overview():
     full(p, 'k2', x0 + 2 * (w4 + 10), 74, w4, 118, 'Revenue New Entities', 'New-entity revenue', '+', 'Entity Budget Status Summary')
     full(p, 'k3', x0 + 3 * (w4 + 10), 74, w4, 118, 'Entities Reporting', 'Entities reporting', '#', 'Sub Entities Short')
     # share, not amount: FY2027 is seven months, so an amount chart made growth look like a fall (23 Dec 2026)
-    p.add('rev_fy', 'barChart', 798, 516, 466, 188,   # all three years visible (a scrollbar hid FY2027)
+    robj = p.axes({'labels': [{'properties': {'show': L(True), 'labelDisplayUnits': L(1), 'fontSize': L(8.5), 'color': solid('#FFFFFF')}}]}, value_axis=False)
+    robj['categoryAxis'][0]['properties'].update({'preferredCategoryWidth': L(20), 'innerPadding': L(20)})
+    p.add('rev_fy', 'barChart', 798, 498, 466, 206,   # all three years visible (a scrollbar hid FY2027)
           roles={'Category': ['Date[Fiscal Year]'], 'Series': ['Entity[Region]'], 'Y': [('Revenue Share by Region %', 'Share of net revenue')]},
-          objects=p.axes({'labels': [{'properties': {'show': L(True), 'labelDisplayUnits': L(1), 'fontSize': L(8.5), 'color': solid('#FFFFFF')}}]}, value_axis=False),
+          objects=robj,
           title='=VT Revenue by FY', subtitle='Sub Revenue Mix', sort=[('Date[Fiscal Year]', 'Ascending')],
           filters=[cat_filter(hexid(p.pid, 'rev_fy', 'f'), 'Entity', 'Region', ['North America', 'Europe', 'Pacific']),
                    cat_filter(hexid(p.pid, 'rev_fy', 'g'), 'Date', 'IsClosed', ['true'])])
     fields = ['Entity[EntityName]', 'Entity[CurrencyCode]', 'Entity[Effective Ownership]', 'Entity Joined FY', 'Entity Budget Status', 'Revenue']
-    p.add('entities', 'tableEx', 798, 200, 466, 308,
+    tobj = p.table_objects(fields, size=8, colours={'_Measures.Entity Budget Status': 'Entity Budget Status Color'})
+    tobj['grid'][0]['properties']['rowPadding'] = L(2)   # ten rows without a scrollbar
+    p.add('entities', 'tableEx', 798, 200, 466, 290,
           roles={'Values': [('Entity[EntityName]', 'Entity'), ('Entity[CurrencyCode]', 'Ccy'), ('Entity[Effective Ownership]', 'Group %'),
                             ('Entity Joined FY', 'Joined'), ('Entity Budget Status', 'Budget'), ('Revenue', 'Rev')]},
-          objects=dict(p.table_objects(fields, size=8, colours={'_Measures.Entity Budget Status': 'Entity Budget Status Color'}),
+          objects=dict(tobj,
                        columnWidth=[{'properties': {'value': L(118)}, 'selector': {'metadata': 'Entity.EntityName'}},   # 118: 'Northwest Division' and 'Group Eliminations' in full
                                     {'properties': {'value': L(32)}, 'selector': {'metadata': 'Entity.CurrencyCode'}},
                                     {'properties': {'value': L(56)}, 'selector': {'metadata': 'Entity.Effective Ownership'}},   # 56: the header on one line
@@ -820,28 +824,28 @@ def page_bva():
     for i, t in enumerate(tiles):
         full(p, f'k{i}', 16 + i * (w + 10), 124, w, 118, *t)
     # 23 Dec 2026: the entity variance runs the full height, because it carries the story and a scrollbar hid the largest shortfall
-    combo(p, 'trend', 406, 250, 424, 200, '=Title BvA Trend', 'Sub Monthly')
+    combo(p, 'trend', 406, 250, 424, 188, '=Title BvA Trend', 'Sub Monthly')
     obj = p.axes({'dataPoint': [{'properties': {'fill': solid(SERIES['actual'])}, 'selector': {'metadata': '_Measures.Metric Cumulative Actual'}},
                                 {'properties': {'fill': solid(SERIES['outlook'])}, 'selector': {'metadata': '_Measures.Metric Cumulative Outlook'}},
                                 {'properties': {'fill': solid(SERIES['budget'])}, 'selector': {'metadata': '_Measures.Metric Cumulative Budget'}}],
                   'lineStyles': [{'properties': {'lineStyle': L('dashed')}, 'selector': {'metadata': '_Measures.Metric Cumulative Outlook'}},
                                  {'properties': {'lineStyle': L('dotted')}, 'selector': {'metadata': '_Measures.Metric Cumulative Budget'}},
                                  {'properties': {'strokeWidth': L(3)}, 'selector': {'metadata': '_Measures.Metric Cumulative Actual'}}]})
-    p.add('cum', 'lineChart', 840, 250, 424, 200,
+    p.add('cum', 'lineChart', 840, 250, 424, 188,
           roles={'Category': ['Date[Month Name]'],
                  'Y': [('Metric Cumulative Actual', 'Actual YTD'), ('Metric Cumulative Outlook', 'Outlook'), ('Metric Cumulative Budget', 'Budget')]},
           objects=obj, title='=Title BvA Outlook', subtitle='Sub Cumulative', sort=[('Date[Month Name]', 'Ascending')])
     p.bars('by_entity', 16, 250, 380, 454, 'Entity[EntityName]', 'Metric Var vs Budget', 'Metric Var Entity Color', '=Title Variance by Entity', 'Sub Entity Variance')
     # top-5 variance table moved here from the Executive page (review 16 Dec 2026)
     fields = ['Exception Rank Shown', 'Entity[EntityName]', 'Report Line[LineName]', 'Exception Actual', 'Exception Var', 'Exception Var %']
-    p.add('exceptions', 'tableEx', 406, 458, 468, 246,
+    p.add('exceptions', 'tableEx', 406, 446, 468, 258,
           roles={'Values': [('Exception Rank Shown', '#'), ('Entity[EntityName]', 'Entity'), ('Report Line[LineName]', 'P&L line'), ('Exception Actual', 'Actual (K)'),
                             ('Exception Var', 'Var (K)'), ('Exception Var %', 'Var %')]},
           objects=p.table_objects(fields, colours={'_Measures.Exception Var': 'Exception Color', '_Measures.Exception Var %': 'Exception Color'}),
           title='=VT Exceptions', subtitle='Sub Exceptions', sort=[('Exception Rank Shown', 'Ascending')],
           filters=[cat_filter(hexid(p.pid, 'exceptions', 'f'), 'Report Line', 'LineType', ['Detail']),
                    cat_filter(hexid(p.pid, 'exceptions', 'g'), 'Report Line', 'Statement', ['Income Statement'])])
-    p.bars('by_dept', 884, 458, 380, 246, 'Department[DepartmentName]', 'Operating Expenses Var vs Budget', 'Operating Expenses Var Color',
+    p.bars('by_dept', 884, 446, 380, 258, 'Department[DepartmentName]', 'Operating Expenses Var vs Budget', 'Operating Expenses Var Color',
            '=Title Variance by Department', 'Sub Department', sort_desc=False)
     return p
 

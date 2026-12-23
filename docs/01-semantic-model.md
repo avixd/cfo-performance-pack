@@ -3982,7 +3982,7 @@ Insight subtitle: one sentence computed from the data behind the visual; rewrite
 VAR t = ADDCOLUMNS ( CALCULATETABLE ( VALUES ( 'Report Line'[LineKey] ), REMOVEFILTERS ( 'Report Line' ), 'Report Line'[LineType] = "Detail", 'Report Line'[Statement] = "Balance Sheet" ),
     "@v", [Line Balance Change], "@n", LOOKUPVALUE ( 'Report Line'[LineName], 'Report Line'[LineKey], 'Report Line'[LineKey] ) )
 VAR top3 = TOPN ( 3, t, ABS ( [@v] ), DESC )
-RETURN "Largest moves since year end: " & CONCATENATEX ( top3, [@n] & " " & Fmt.MoneySigned ( [@v] ), ", ", ABS ( [@v] ), DESC ) & "."
+RETURN "Largest moves: " & CONCATENATEX ( top3, [@n] & " " & Fmt.MoneySigned ( [@v] ), ", ", ABS ( [@v] ), DESC ) & "."
 ```
 
 **Sub Cash**  
@@ -4311,19 +4311,19 @@ DIVIDE ( CALCULATE ( [Prior Year-End Balance], Line.Accounts ( 111 ) ) + CALCULA
 **DIO Change Text**  
 Change in DIO (days) since the previous fiscal year end.
 ```dax
-VAR d = [DIO (days)] - [DIO (year end)] RETURN IF ( NOT ISBLANK ( [DIO (year end)] ), FORMAT ( d, "▲ #,0;▼ #,0;#,0" ) & " days vs " & [Year-End Label] )
+VAR d = [DIO (days)] - [DIO (year end)] RETURN IF ( NOT ISBLANK ( [DIO (year end)] ), FORMAT ( d, "▲ #,0;▼ #,0;#,0" ) & " vs " & [Year-End Label] )
 ```
 
 **DPO Change Text**  
 Change in DPO (days) since the previous fiscal year end.
 ```dax
-VAR d = [DPO (days)] - [DPO (year end)] RETURN IF ( NOT ISBLANK ( [DPO (year end)] ), FORMAT ( d, "▲ #,0;▼ #,0;#,0" ) & " days vs " & [Year-End Label] )
+VAR d = [DPO (days)] - [DPO (year end)] RETURN IF ( NOT ISBLANK ( [DPO (year end)] ), FORMAT ( d, "▲ #,0;▼ #,0;#,0" ) & " vs " & [Year-End Label] )
 ```
 
 **CCC Change Text**  
 Change in Cash Conversion Cycle (days) since the previous fiscal year end.
 ```dax
-VAR d = [Cash Conversion Cycle (days)] - [Cash Conversion Cycle (year end)] RETURN IF ( NOT ISBLANK ( [Cash Conversion Cycle (year end)] ), FORMAT ( d, "▲ #,0;▼ #,0;#,0" ) & " days vs " & [Year-End Label] )
+VAR d = [Cash Conversion Cycle (days)] - [Cash Conversion Cycle (year end)] RETURN IF ( NOT ISBLANK ( [Cash Conversion Cycle (year end)] ), FORMAT ( d, "▲ #,0;▼ #,0;#,0" ) & " vs " & [Year-End Label] )
 ```
 
 **Current Ratio Change Text**  
@@ -4353,7 +4353,7 @@ VAR d = [DSO (days)] - [DSO Target (days)] RETURN IF ( d > 0, d / 365 * [Revenue
 **DSO Target Text**  
 Card text: receivable-days target and the cash that reaching it would release.
 ```dax
-VAR c = [Cash to Release at DSO Target] RETURN IF ( NOT ISBLANK ( c ), Fmt.Money ( c ) & " above " & [DSO Target (days)] & "-day target", "Within " & [DSO Target (days)] & "-day target" )
+VAR c = [Cash to Release at DSO Target] RETURN IF ( NOT ISBLANK ( c ), Fmt.Money ( c ) & " over " & [DSO Target (days)] & " days", "Within " & [DSO Target (days)] & " days" )
 ```
 
 ### 3 KPIs\Currency effect

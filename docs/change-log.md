@@ -7,7 +7,7 @@
 | Area | Before | After |
 |---|---|---|
 | Budget credibility | "Actual within twice the budget". In a single-month view it called Southwest (2.3x that month) weak and France (1.1x) credible | "Not built on the entity's start-up year": uses only facts known when the budget was set, so the label never moves with the period, the currency or the result. Year-to-date figures are unchanged ([04](04-methodology.md)) |
-| Repeated DAX | The amount-to-text block, the fiscal-year formula and the account lookup were pasted about 390 times | Nine DAX user-defined functions (generally available since June 2026; model compatibility level 1702). DAX text is 29% shorter; 523 measures became 504 |
+| Repeated DAX | The amount-to-text block, the fiscal-year formula and the account lookup were pasted about 390 times | Nine DAX user-defined functions (generally available since June 2026; model compatibility level 1702). DAX text is 29% shorter; 504 measures, down from 523 |
 | Currency translation | Calculated columns with `LOOKUPVALUE` | Done once per row in Power Query, visible in the ledger drillthrough |
 | Intercompany eliminations | Account keys hard-coded in Power Query | Read from `data/reference/EliminationMap.csv` |
 | Overview | A regional amount chart that made seven months of FY2027 look like a fall; commentary on two topics | Share of revenue by region and year; the commentary answers the page's four questions in order. The constant-currency effect, a stated requirement that no page showed after 16 Dec, is back |

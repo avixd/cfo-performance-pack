@@ -5,7 +5,7 @@
     "x": 872.2,
     "y": 206.0,
     "z": 33000,
-    "height": 278.7,
+    "height": 262.4,
     "width": 395.8,
     "tabOrder": 23000
   },
@@ -485,7 +485,7 @@
             "rowPadding": {
               "expr": {
                 "Literal": {
-                  "Value": "3D"
+                  "Value": "2D"
                 }
               }
             },

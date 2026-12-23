@@ -96,17 +96,17 @@
                 }
               }
             },
-            "innerPadding": {
+            "preferredCategoryWidth": {
               "expr": {
                 "Literal": {
-                  "Value": "25D"
+                  "Value": "20D"
                 }
               }
             },
-            "maxMarginFactor": {
+            "innerPadding": {
               "expr": {
                 "Literal": {
-                  "Value": "45D"
+                  "Value": "15D"
                 }
               }
             }
