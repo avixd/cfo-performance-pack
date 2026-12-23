@@ -3,7 +3,7 @@
 April to October 2026 (7 of 12 months) · CAD, consolidated after intercompany eliminations · prepared from the CFO Performance Pack.
 One-page PDF: [`CFO-Executive-Brief.pdf`](CFO-Executive-Brief.pdf).
 
-> **Revenue is 21.9% above budget, but 95% of the beat came from outside North America, where budgets are weak or missing.
+> **Revenue is 21.9% above budget, but 95% of the beat came from entities outside North America with weak or no budgets.
 > On credible budgets revenue is on plan (+1.1%) while costs are not: North America is CAD 0.87M short on EBITDA.**
 
 ## 1. The beat is perimeter, not performance
@@ -46,7 +46,7 @@ How the methods were tested: [methodology](04-methodology.md).
 
 The same five actions, most material first, are on the Executive page with their owners and dates.
 
-1. Explain the CAD 8.4M that left equity other than through profit; it is larger than year-to-date net income (Group Controller, before the January 2027 board pack).
+1. Explain the CAD 8.4M that left equity other than through profit; Southwest, Canada and Central account for CAD 7.3M (Group Controller, before the January 2027 board pack).
 2. Review North American operating expenses: Corporate and Research and Development are 97% of the CAD 0.81M overrun (heads of Corporate and R&D, December 2026 close).
 3. Rebase Europe's FY2028 budget on its run rate (Regional CFO Europe, FY2028 budget cycle, January 2027).
 4. Set a first budget for Australia (Country GM Australia, January 2027).

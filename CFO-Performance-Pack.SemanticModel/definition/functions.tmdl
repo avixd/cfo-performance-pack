@@ -149,3 +149,18 @@ function 'Forecast.Backtest' =
 		    RETURN
 		        IF ( NOT ISBLANK ( actualFY ), IF ( absolute, AVERAGEX ( errs, ABS ( [@e] ) ), AVERAGEX ( errs, [@e] ) ) )
 	lineageTag: df30d23a-6237-5e27-8dc1-df6ff7499d79
+
+/// Entities whose remaining months count as zero in an outlook, as "Australia has" or "France and Germany have". Blank at the fiscal year end (no months remain) and for entities that had not joined yet.
+function 'Budget.MissingAhead' =
+		( cutoff : ANYVAL ) =>
+		    VAR ents =
+		        FILTER (
+		            CALCULATETABLE ( VALUES ( Entity[EntityName] ), KEEPFILTERS ( Entity[Region] <> "Eliminations" ) ),
+		            [Entity Budget Status] = "No budget" && [Entity First Month] <= cutoff
+		        )
+		    RETURN
+		        IF (
+		            MONTH ( cutoff ) <> 3 && NOT ISEMPTY ( ents ),
+		            CONCATENATEX ( ents, Entity[EntityName], " and ", Entity[EntityName], ASC ) & IF ( COUNTROWS ( ents ) = 1, " has", " have" )
+		        )
+	lineageTag: 407338bc-a14f-534b-869e-b7139677efc7

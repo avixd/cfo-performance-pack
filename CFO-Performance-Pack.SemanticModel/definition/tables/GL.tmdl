@@ -1,4 +1,4 @@
-/// General ledger fact in local currency: actuals one file per month, budgets one file per fiscal year. Grain: month x entity x department x account x scenario.
+/// General ledger fact in local currency: actuals one file per month, budgets one file per fiscal year. Grain: one ledger line; several lines can share month, entity, department, account and scenario. Elimination lines also carry the selling entity (SellerKey).
 table GL
 	lineageTag: b23f94e1-9ba8-5689-a2ff-f6a4f3156d70
 
@@ -150,7 +150,7 @@ table GL
 		mode: import
 		queryGroup: Facts
 		source =
-				// General ledger fact in local currency: actuals one file per month, budgets one file per fiscal year. Grain: month x entity x department x account x scenario.
+				// General ledger fact in local currency: actuals one file per month, budgets one file per fiscal year. Grain: one ledger line; several lines can share month, entity, department, account and scenario. Elimination lines also carry the selling entity (SellerKey).
 				let
 				    // One file per month in actuals\, one file per fiscal year in budget\.
 				    Actuals = fnLoadLedgerFolder("actuals", "Actual"),

@@ -45,10 +45,10 @@ def style(ax):
 def chart_regions(path):
     fig, axes = plt.subplots(1, 2, figsize=(5.2, 2.4), dpi=300, sharey=True)
     names = list(REGION_REV_VAR)[::-1]
+    lim = max(abs(v) for v in REGION_REV_VAR.values()) * 1.45        # one scale for both panels, so bar lengths compare
     for ax, data, title in ((axes[0], REGION_REV_VAR, 'Revenue vs budget'), (axes[1], REGION_EBITDA_VAR, 'EBITDA vs budget')):
         vals = [data[n] for n in names]
         ax.barh(names, vals, height=0.55, color=[FAV if v >= 0 else UNFAV for v in vals])
-        lim = max(abs(v) for v in vals) * 1.55
         ax.set_xlim(-lim, lim)
         ax.axvline(0, color=MUTED, linewidth=0.8)
         for y, v in enumerate(vals):
@@ -110,8 +110,8 @@ FINDINGS = [
      'brief-3-cash.png'),
 ]
 ACTIONS = [
-    'Explain the CAD 8.4M that left equity other than through profit; it is larger than year-to-date net income (Group '
-    'Controller, before the January 2027 board pack).',
+    'Explain the CAD 8.4M that left equity other than through profit; Southwest, Canada and Central account for CAD 7.3M '
+    '(Group Controller, before the January 2027 board pack).',
     'Review North American operating expenses: Corporate and Research and Development are 97% of the CAD 0.81M overrun '
     '(heads of Corporate and R&amp;D, December 2026 close).',
     "Rebase Europe's FY2028 budget on its run rate (Regional CFO Europe, FY2028 budget cycle, January 2027).",
@@ -143,8 +143,8 @@ def build_pdf():
         Paragraph('April to October 2026 (7 of 12 months) · CAD, consolidated after intercompany eliminations · '
                   'prepared from the CFO Performance Pack', sub),
         Spacer(1, 7),
-        Paragraph('Revenue is 21.9% above budget, but 95% of the beat came from outside North America, where budgets are weak '
-                  'or missing. On credible budgets revenue is on plan (+1.1%) while costs are not: North America is CAD 0.87M short on EBITDA.', lead),
+        Paragraph('Revenue is 21.9% above budget, but 95% of the beat came from entities outside North America with weak or no '
+                  'budgets. On credible budgets revenue is on plan (+1.1%) while costs are not: North America is CAD 0.87M short on EBITDA.', lead),
         Spacer(1, 6),
     ]
     rows = []
