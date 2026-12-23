@@ -45,17 +45,23 @@ Two independent agent reviews (a sceptical CFO and a Power BI architect, labelle
 | Static tests do not parse DAX | New check: brackets and parentheses balance in every measure |
 | Visual counts in docs/08, entity counts in docs/11, the `Sub RF Matrix` description | Explained or corrected |
 
+### Owner's decisions after the reviews (22 Dec 2026)
+
+| Question | Decision |
+|---|---|
+| Eliminations inside the credible-budget variance (-0.2%) or excluded (+1.3%) | Keep -0.2%; the bridge shows eliminations as their own step |
+| Consolidation of the 25-50% holdings | State control: Notes policy and docs/00 now say the group controls every entity through board majority and operating agreements (fictional assumption), so full consolidation applies |
+| Larger refactors (DAX shared functions, currency in Power Query, elimination mapping table) | Not now; kept as open items |
+
 ### Open items (not fixed in this pass)
 
 | Item | Why it is open |
 |---|---|
-| Credible-budget variance includes intercompany eliminations (-0.2%; +1.3% without them) | A definition for the owner to confirm; the bridge shows eliminations as a separate step so the figure ties either way |
 | Notes page scrolls | 22 policies do not fit one page at 9 pt without cutting content |
 | Pages whose layout changed are not re-measured | Performance Analyzer timings for Overview, Executive, Budget vs Actual, Data Quality and Rolling Forecast are from the 16 Dec layout |
 | RLS enforcement in the Power BI service | Role filters were checked with DAX; a "Test as role" check in the service is still to do |
 | Service copy and portfolio site | The published report and the portfolio tile still show the 16 Dec version until this branch is approved and merged |
 | Bar charts on Budget vs Actual scroll | They list every entity and department; they are charts, not commentary |
-| Consolidation method for the 25-50% stakes (Germany 25%, Australia 37.5%, France 50%) | All are fully consolidated with non-controlling interests, which assumes the group controls them; under IFRS 10/11 a joint venture or associate would be equity-accounted, and the "no budget" revenue would leave consolidated revenue. A policy decision for the owner |
 | DAX duplication (the amount-to-text block repeated across fifty text measures, repeated format strings and thresholds) | Fix is DAX user-defined functions, a preview feature; or parameter measures for the thresholds |
 | Currency translation in six calculated columns with LOOKUPVALUE; elimination keys hard-coded in Power Query | Move translation into Power Query (or a lakehouse view) and drive eliminations from a mapping table |
 | A two-region user's view includes intercompany sales between their regions | Documented in docs/11; production fix is counterparty-tagged eliminations |
