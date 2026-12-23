@@ -40,7 +40,7 @@ How to repeat: `python -I tests/slicer_reference.py`, run `tests/slicer_checks.d
 | Every ledger row has an FX rate | 0 | ✓ |
 | Every ledger account is in the chart of accounts | 0 | ✓ |
 | Required per month × months left = target − actual to date | -0.0002 | ✓ |
-| KPI attainment = revenue / budget (YTD and MTD) | 0 | ✓ |
+| Cash-flow statement check row = 0 | 0 | ✓ |
 | Privacy mode off in the shared file | 0 | ✓ |
 
 The pandas EDA (`docs/eda`) also checks the balance sheet entity by entity: 231 entity-months, largest |assets − (liabilities + equity)| below 0.000001 in local currency.

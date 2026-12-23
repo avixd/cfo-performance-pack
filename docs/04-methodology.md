@@ -119,7 +119,7 @@ The statement explorer (H2) uses the second flavour: the *Thousand / Absolute* s
 - Not available on a live connection to a remote model (report-level measures have no format string expression).
 - Measures plotted against a value axis (the monthly and cumulative trend charts on pages 3 and 5) keep a fixed format: an axis has no single value to choose a format from, and with a dynamic format it printed `$0MK`.
 
-**"n.m." above 999%.** A variance against a tiny base is noise (a new entity with a token budget showed +2,597%). The 23 variance, growth, attainment and progress percentages therefore carry `IF ( ABS ( SELECTEDMEASURE () ) > 9.99, """n.m.""", "0.0%;-0.0%;-" )`: the value is unchanged, only its display becomes the literal *n.m.* The same rule wraps every percentage that appears inside a sentence or card text. Trade-off: the size of an extreme variance is no longer visible on the page; it is still in the measure and in any export.
+**"n.m." above 999%.** A variance against a tiny base is noise (a new entity with a token budget showed +2,597%). The 14 variance and growth percentages therefore use the shared function `Fmt.PctFormat`, which returns `"n.m."` above 999% and `0.0%;-0.0%;-` otherwise: the value is unchanged, only its display becomes the literal *n.m.* The same rule wraps every percentage that appears inside a sentence or card text. Trade-off: the size of an extreme variance is no longer visible on the page; it is still in the measure and in any export.
 
 **Legend.** Footer note 2 on every page spells out the short forms: n.m. = not meaningful, K = thousands, M = millions, pts = percentage points, bps = basis points, x = times.
 
