@@ -28,7 +28,7 @@
               },
               "queryRef": "_Measures.Salary Cost per Head",
               "nativeQueryRef": "Salary Cost per Head",
-              "displayName": "Salary cost per head"
+              "displayName": "Salary per head, year to date"
             }
           ]
         }

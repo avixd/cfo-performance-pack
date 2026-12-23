@@ -39,7 +39,7 @@ The pack is built to answer four questions, in order:
 
 ## What the EDA already tells us (FY2027 year to date, Apr-Oct 2026, CAD at monthly average rates)
 
-- Revenue is up **29.5%** on the same seven months of FY2026 (consolidated, after intercompany eliminations); **like-for-like growth is 22.4%**. Australia adds CAD 1.9M with no budget behind it.
+- Revenue is up **29.5%** on the same seven months of FY2026 (consolidated, after intercompany eliminations); **like-for-like growth is 22.4%**, and **North America alone grew 7.5%** (like-for-like still compares France and Germany with their start-up year). Australia adds CAD 1.9M with no budget behind it.
 - Cost of sales tracks revenue almost one-for-one, so gross margin is structurally stable; the profit story is decided below gross profit.
 - Monthly group revenue is normally distributed. Ledger line amounts are heavily skewed, so anomaly detection uses robust (median and MAD) statistics.
 - Revenue is seasonal: in FY2026, May, June, August and February ran about 20-50% above an average month; October and December ran 30-40% below.
@@ -49,8 +49,8 @@ The pack is built to answer four questions, in order:
 | Tab | Question | Primary view |
 |---|---|---|
 | 1 · Overview | Who are we and what changed? | Group story, perimeter table with ownership and budget status, headline KPIs (Q1) |
-| 2 · Executive | Are we on plan, and is the headline as good as it looks? | KPI cards vs budget and prior year, revenue growth and EBITDA bridges, top variances (Q1, Q2) |
-| 3 · Budget vs Actual | Where are the variances, and where will the year land? | Monthly actual / outlook / budget, full-year outlook, variance by entity and department (Q2, Q3) |
+| 2 · Executive | Are we on plan, and is the headline as good as it looks? | One-sentence answer, five KPI tiles judged on credible budgets or the core region, revenue bridge by budget credibility, North America EBITDA bridge, decisions (Q1, Q2) |
+| 3 · Budget vs Actual | Where are the variances, and where will the year land? | Monthly actual / outlook / budget, full-year outlook, variance by entity and department, top five variances (Q2, Q3) |
 | 4 · P&L | How did each line perform? | Management P&L with variance, growth and % of revenue (Q2) |
 | 5 · Balance Sheet | Is growth turning into cash? | Closing balances, working-capital days, leverage, cash waterfall (Q4) |
 | 6 · Cash Flow | How much cash did we generate? | Indirect cash-flow statement, working-capital drivers (Q4) |

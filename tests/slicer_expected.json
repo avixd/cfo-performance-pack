@@ -10,6 +10,10 @@
   "Revenue Budget FY": 45832133.6923,
   "Revenue Outlook FY": 51995476.8829,
   "Cash": 3702215.4331,
+  "Revenue Var Credible": 294685.4078999981,
+  "EBITDA Var Core": -869996.9583999999,
+  "Cash from Operations": 8387484.497700004,
+  "Equity Roll-forward Gap": -8357811.892500004,
   "Selected Month": "2026-10"
  },
  "FY2027": {
@@ -23,6 +27,10 @@
   "Revenue Budget FY": 45832133.6923,
   "Revenue Outlook FY": 51995476.8829,
   "Cash": 3702215.4331,
+  "Revenue Var Credible": 294685.4078999981,
+  "EBITDA Var Core": -869996.9583999999,
+  "Cash from Operations": 8387484.497700004,
+  "Equity Roll-forward Gap": -8357811.892500004,
   "Selected Month": "2026-10"
  },
  "FY2026 (closed year)": {
@@ -36,6 +44,10 @@
   "Revenue Budget FY": 28608724.1719,
   "Revenue Outlook FY": 43169057.13779999,
   "Cash": 4919076.748199999,
+  "Revenue Var Credible": 11716332.3994,
+  "EBITDA Var Core": 3929874.6659000013,
+  "Cash from Operations": 7871236.524899997,
+  "Equity Roll-forward Gap": -4182503.129899998,
   "Selected Month": "2026-03"
  },
  "FY2025": {
@@ -49,6 +61,10 @@
   "Revenue Budget FY": 29078253.84,
   "Revenue Outlook FY": 26946561.136,
   "Cash": 1769093.6688,
+  "Revenue Var Credible": -2131692.704,
+  "EBITDA Var Core": -2447871.5179000013,
+  "Cash from Operations": null,
+  "Equity Roll-forward Gap": null,
   "Selected Month": "2025-03"
  },
  "FY2027 + Jun": {
@@ -62,6 +78,10 @@
   "Revenue Budget FY": 45832133.6923,
   "Revenue Outlook FY": 48386648.414299995,
   "Cash": 9153729.688000001,
+  "Revenue Var Credible": -148259.92700000107,
+  "EBITDA Var Core": -570282.573400001,
+  "Cash from Operations": -1593968.6048999997,
+  "Equity Roll-forward Gap": 5540460.8634,
   "Selected Month": "2026-06"
  },
  "FY2026 + Dec": {
@@ -75,6 +95,10 @@
   "Revenue Budget FY": 28608724.1719,
   "Revenue Outlook FY": 39921336.682900004,
   "Cash": 3573816.7402,
+  "Revenue Var Credible": 9121595.613500003,
+  "EBITDA Var Core": 2518935.7863,
+  "Cash from Operations": 7897548.485499999,
+  "Equity Roll-forward Gap": -5472524.529999997,
   "Selected Month": "2025-12"
  },
  "FY2027 + Apr,May (multi)": {
@@ -88,6 +112,10 @@
   "Revenue Budget FY": 45832133.6923,
   "Revenue Outlook FY": 46832757.7232,
   "Cash": 10198393.451399999,
+  "Revenue Var Credible": -834821.3645999981,
+  "EBITDA Var Core": -826054.4933000007,
+  "Cash from Operations": -2537710.4290999984,
+  "Equity Roll-forward Gap": 7442795.069000001,
   "Selected Month": "2026-05"
  },
  "Jun only (no year)": {
@@ -101,6 +129,10 @@
   "Revenue Budget FY": 45832133.6923,
   "Revenue Outlook FY": 48386648.414299995,
   "Cash": 9153729.688000001,
+  "Revenue Var Credible": -148259.92700000107,
+  "EBITDA Var Core": -570282.573400001,
+  "Cash from Operations": -1593968.6048999997,
+  "Equity Roll-forward Gap": 5540460.8634,
   "Selected Month": "2026-06"
  },
  "Nov only (after close in FY2027)": {
@@ -114,6 +146,10 @@
   "Revenue Budget FY": 28608724.1719,
   "Revenue Outlook FY": 40069014.153699994,
   "Cash": 5642487.2785,
+  "Revenue Var Credible": 9392878.573399998,
+  "EBITDA Var Core": 3156591.577799998,
+  "Cash from Operations": 6242377.968299998,
+  "Equity Roll-forward Gap": -2151666.7728999974,
   "Selected Month": "2025-11"
  },
  "QTD": {
@@ -127,6 +163,10 @@
   "Revenue Budget FY": 45832133.6923,
   "Revenue Outlook FY": 51995476.8829,
   "Cash": 3702215.4331,
+  "Revenue Var Credible": 58288.86860000016,
+  "EBITDA Var Core": -112241.36120000019,
+  "Cash from Operations": 8387484.497700004,
+  "Equity Roll-forward Gap": -8357811.892500004,
   "Selected Month": "2026-10"
  },
  "MTD": {
@@ -140,6 +180,10 @@
   "Revenue Budget FY": 45832133.6923,
   "Revenue Outlook FY": 51995476.8829,
   "Cash": 3702215.4331,
+  "Revenue Var Credible": 58288.86860000016,
+  "EBITDA Var Core": -112241.36120000019,
+  "Cash from Operations": 8387484.497700004,
+  "Equity Roll-forward Gap": -8357811.892500004,
   "Selected Month": "2026-10"
  },
  "FY2026 + Dec + QTD": {
@@ -153,6 +197,10 @@
   "Revenue Budget FY": 28608724.1719,
   "Revenue Outlook FY": 39921336.682900004,
   "Cash": 3573816.7402,
+  "Revenue Var Credible": 589617.7895000009,
+  "EBITDA Var Core": -780395.6393000002,
+  "Cash from Operations": 7897548.485499999,
+  "Equity Roll-forward Gap": -5472524.529999997,
   "Selected Month": "2025-12"
  },
  "USD": {
@@ -166,6 +214,10 @@
   "Revenue Budget FY": 33163627.852399997,
   "Revenue Outlook FY": 37441024.4555,
   "Cash": 2652016.7859000005,
+  "Revenue Var Credible": 62803.00969999656,
+  "EBITDA Var Core": -671292.0365999993,
+  "Cash from Operations": 6047024.765400001,
+  "Equity Roll-forward Gap": -6031266.072100001,
   "Selected Month": "2026-10"
  },
  "USD + FY2026 + MTD": {
@@ -179,6 +231,10 @@
   "Revenue Budget FY": 20559629.301,
   "Revenue Outlook FY": 31250677.4326,
   "Cash": 3529002.6173,
+  "Revenue Var Credible": 826449.1688999999,
+  "EBITDA Var Core": 638439.4220999999,
+  "Cash from Operations": 5600461.1217,
+  "Equity Roll-forward Gap": -2904765.9606999997,
   "Selected Month": "2026-03"
  },
  "Region Europe": {
@@ -192,6 +248,10 @@
   "Revenue Budget FY": 3202310.1785,
   "Revenue Outlook FY": 7537632.3396000005,
   "Cash": 386618.88560000004,
+  "Revenue Var Credible": null,
+  "EBITDA Var Core": null,
+  "Cash from Operations": 134381.46469999908,
+  "Equity Roll-forward Gap": 127386.90050000045,
   "Selected Month": "2026-10"
  },
  "Region Pacific": {
@@ -205,6 +265,10 @@
   "Revenue Budget FY": 0.0,
   "Revenue Outlook FY": 1882828.1832000003,
   "Cash": 135941.3535,
+  "Revenue Var Credible": null,
+  "EBITDA Var Core": null,
+  "Cash from Operations": -406566.8434,
+  "Equity Roll-forward Gap": 643480.5525000001,
   "Selected Month": "2026-10"
  },
  "Region North America + USD": {
@@ -218,6 +282,10 @@
   "Revenue Budget FY": 32503282.0643,
   "Revenue Outlook FY": 32600406.8627,
   "Cash": 2277689.967,
+  "Revenue Var Credible": 97124.79839999974,
+  "EBITDA Var Core": -671292.0365999984,
+  "Cash from Operations": 6227538.8096,
+  "Equity Roll-forward Gap": -6568493.789599999,
   "Selected Month": "2026-10"
  },
  "Entity France": {
@@ -231,6 +299,10 @@
   "Revenue Budget FY": 3079656.1564999996,
   "Revenue Outlook FY": 5078396.8673,
   "Cash": 120571.6462,
+  "Revenue Var Credible": null,
+  "EBITDA Var Core": null,
+  "Cash from Operations": 336380.0288,
+  "Equity Roll-forward Gap": -388491.316,
   "Selected Month": "2026-10"
  },
  "Entities Canadian Division, Central Division": {
@@ -244,6 +316,10 @@
   "Revenue Budget FY": 18082182.7971,
   "Revenue Outlook FY": 17530410.5293,
   "Cash": 937320.422,
+  "Revenue Var Credible": -551772.2678000014,
+  "EBITDA Var Core": -767638.3123999992,
+  "Cash from Operations": 3777444.9618000006,
+  "Equity Roll-forward Gap": -4458092.4143,
   "Selected Month": "2026-10"
  },
  "Region Europe + Entity Germany": {
@@ -257,6 +333,10 @@
   "Revenue Budget FY": 122654.022,
   "Revenue Outlook FY": 2459235.4723000005,
   "Cash": 266047.2394,
+  "Revenue Var Credible": null,
+  "EBITDA Var Core": null,
+  "Cash from Operations": -201998.56409999996,
+  "Equity Roll-forward Gap": 515878.21649999975,
   "Selected Month": "2026-10"
  },
  "Region Europe + Entity Canadian Division (empty)": {
@@ -270,6 +350,10 @@
   "Revenue Budget FY": 0.0,
   "Revenue Outlook FY": 0.0,
   "Cash": 0.0,
+  "Revenue Var Credible": null,
+  "EBITDA Var Core": null,
+  "Cash from Operations": 0.0,
+  "Equity Roll-forward Gap": 0.0,
   "Selected Month": "2026-10"
  },
  "Department Corporate": {

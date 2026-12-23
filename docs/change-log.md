@@ -7,7 +7,7 @@
 | Area | Before | After |
 |---|---|---|
 | Budget credibility | "Actual within twice the budget". In a single-month view it called Southwest (2.3x that month) weak and France (1.1x) credible | "Not built on the entity's start-up year": uses only facts known when the budget was set, so the label never moves with the period, the currency or the result. Year-to-date figures are unchanged ([04](04-methodology.md)) |
-| Repeated DAX | The amount-to-text block, the fiscal-year formula and the account lookup were pasted about 390 times | Nine DAX user-defined functions (generally available since June 2026; model compatibility level 1702). DAX text is 29% shorter; 503 measures, down from 523 |
+| Repeated DAX | The amount-to-text block, the fiscal-year formula and the account lookup were pasted about 390 times | Shared DAX user-defined functions (generally available since June 2026; model compatibility level 1702). DAX text is 29% shorter; 505 measures, down from 523 |
 | Currency translation | Calculated columns with `LOOKUPVALUE` | Done once per row in Power Query, visible in the ledger drillthrough |
 | Intercompany eliminations | Account keys hard-coded in Power Query | Read from `data/reference/EliminationMap.csv` |
 | Overview | A regional amount chart that made seven months of FY2027 look like a fall; commentary on two topics | Share of revenue by region and year; the commentary answers the page's four questions in order. The constant-currency effect, a stated requirement that no page showed after 16 Dec, is back |
@@ -18,7 +18,30 @@
 | Notes page | 22 policies, scrolled | 14 that a reader needs before quoting a number; the full list is in [04](04-methodology.md) |
 | Images, PDF, GIF, video | Captured with a warm screen tint | Captured again in true colours; the walkthrough is recorded in the Power BI service |
 
-**Checks.** 50,687 ledger rows, as before. DAX against the independent pandas recalculation: 251 of 251 values, largest difference CAD 0.0044. Ten live integrity checks pass. Every narrative sentence and headline number compared before and after the refactor, in two filter contexts: only the intended wording changed. Best Practice Analyzer: 0 findings, and two exemptions fewer than before.
+### What two independent reviews then found (23 Dec 2026, labelled self-reviews)
+
+A sceptical CFO and a Power BI architect (separate AI reviewers, not told the author's scores) recomputed the headline figures from the source files and traced the DAX. The arithmetic tied everywhere; the interpretation did not. Each claim was checked against the ledger before anything was changed.
+
+| Finding | Correction |
+|---|---|
+| **"-0.2% on credible budgets" was wrong.** Every intercompany elimination was charged to the credible entities, but 86% of that variance comes from sales by France, Germany and Australia | Eliminations now follow the seller (`GL[SellerKey]`): **+1.1%** (CAD +295K). 95%, not 94%, of the beat came from outside North America. The owner chose the corrected figure |
+| **"The source never closes the year into retained earnings" was false.** Current-year retained earnings equal net income in all 231 entity-months | Texts corrected. The real question is that CAD 8.4M left equity other than through profit. It is one financing line on the cash-flow statement (it was split into an inflow and a balancing item), and decision 1 asks for it |
+| "Growth is being financed through customer credit" | Operations generated CAD 8.4M after absorbing receivables; equity movements and capex used it. Sentence replaced everywhere |
+| The EBITDA bridge and decision 2 judged costs against budgets the pack itself calls weak | The bridge shows the core region (North America: EBITDA -CAD 870K); decision 2 points at its overrun |
+| 22.4% organic growth counted entities against their start-up year | North America's 7.5% is shown beside it |
+| The outlook did not say what it leaves out | Entities without a budget are named; the outlook tile follows the same colour rule as the others |
+| FY2025 cash flows treated a missing opening balance as zero | Left blank with the reason; trailing-twelve-month days need twelve months |
+| Pacific (no budget) showed variances against nothing; the headline could say "186% of the beat"; a department filter turned every bar amber; the trend title ignored the selected month | Guards and wording fixed |
+| The user mapping table was readable under every role; decision texts showed group figures to regional roles | The table is filtered in every role; the texts carry no figures |
+| A renamed required column in a ledger file would have loaded as blanks | The refresh stops and names the file and the column |
+| The account lookup, the year-end change and the forecast formula were still pasted in many measures | Four more shared functions (13 in all) |
+| Statements in eight documents were stale | Corrected |
+
+**Why the tests had not caught the headline:** the independent recalculation covered revenue, budget and profit, but not the credible-budget variance. It now covers that figure, core EBITDA, operating cash flow and equity movements in every slicer scenario: 335 values instead of 251.
+
+**Not changed, with reasons.** Days for an entity in its first year are overstated (Australia: seven months of revenue in a twelve-month denominator; without it group receivable days would be 54.6, not 55.9): documented in the README. Headcount has no budget, so the calculation group's Budget item does not apply to it; no visual asks for it.
+
+**Checks.** 50,687 ledger rows, as before. DAX against the independent pandas recalculation: 335 of 335 values. Ten live integrity checks pass. Best Practice Analyzer: 0 findings, and two exemptions fewer than before.
 
 ## 17 Dec 2026 · The 10-second CFO pass (branch `improve/cfo-10-seconds`)
 

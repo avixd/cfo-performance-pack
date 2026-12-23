@@ -56,7 +56,6 @@ Every page uses one card style (Power BI's new card visual, one visual per row o
 | Value | The measure, with the report's number format ($ one decimal M, whole K, brackets for negatives) |
 | Accent bar (left edge) | Green favourable, red unfavourable, grey neutral |
 | Line 1 | Comparison: vs budget and/or prior year, in the accent colour |
-| Line 2 (headline cards) | **Target** for the selected period (= budget) and **% of target** reached, e.g. "Target $28.2M · 122% of target" |
 
 ## Privacy mode and fictitious data
 
@@ -71,10 +70,10 @@ All company data is fictitious (Microsoft's AdventureWorksDW sample, seeded synt
 
 ## 2 · Executive
 **Purpose.** The ten-second page: the answer, why, and what to do, for the board.
-**On the page.** One-sentence answer written by DAX; five KPI tiles (net revenue, EBITDA, net income, full-year net income outlook, cash), each line giving the reported variance beside the variance on credible budgets or for the core region, and the tile coloured by the latter; revenue variance bridge by budget credibility (credible budgets, intercompany eliminations, weak budgets, no budget, total = reported variance); EBITDA variance bridge by driver; "The answer" table (what happened, why, what to do); "Decisions needed" (five decisions, each with an owning role and a date).
-**How to read it.** *Reported* variance counts every entity; *credible-budget* variance counts only entities whose budget was not built on their start-up year (intercompany eliminations included). Red means unfavourable on the credible or core figure, whatever the reported one says; every coloured value also carries an arrow or a sign.
-**Walkthrough.** 1) Read the answer: +21.9% reported, but 94% of the beat is from outside North America; -0.2% on credible budgets. 2) The revenue bridge shows the split: credible +$352K, eliminations -$406K, weak budgets +$4.3M, no budget +$1.9M. 3) The EBITDA bridge: costs absorbed 89% of the beat. 4) Read the five decisions. 5) Pick Europe, then Australia, in the Entity filter: the answer, the tiles and "what to do" switch to "no credible budget" and "no budget" wording. 6) Toggle Dark.
-**Key measures.** `Headline`, `Revenue Var Credible`, `Revenue Var Weak Budget`, `Revenue Var No Budget`, `Revenue Var Eliminations`, `Revenue Bridge Value`, `Exec What Happened`, `Exec Why`, `Exec What To Do`.
+**On the page.** One-sentence answer written by DAX; five KPI tiles (net revenue, EBITDA, net income, full-year net income outlook, cash), each line giving the reported variance beside the variance on credible budgets or for the core region, and the tile coloured by the latter; revenue variance bridge by budget credibility (credible, weak, no budget; total = reported variance), each entity net of its own intercompany sales; EBITDA variance bridge by driver for the core region, because its budgets are the ones worth judging (the whole selection when the core region is filtered out); "The answer" table (what happened, why, what to do); "Decisions needed" (five decisions, each with an owning role and a date).
+**How to read it.** *Reported* variance counts every entity; *credible-budget* variance counts only entities whose budget was not built on their start-up year, each net of its own intercompany sales. Red means unfavourable on the credible or core figure, whatever the reported one says; every coloured value also carries an arrow or a sign.
+**Walkthrough.** 1) Read the answer: +21.9% reported, but 95% of the beat is from outside North America; +1.1% on credible budgets. 2) The revenue bridge shows the split: credible +$295K, weak budgets +$4.1M, no budget +$1.8M. 3) The EBITDA bridge, North America: revenue +$295K, cost of sales -$357K, opex -$808K, EBITDA -$870K. 4) Read the five decisions. 5) Pick Europe, then Australia, in the Entity filter: the answer, the tiles and "what to do" switch to "no credible budget" and "no budget" wording. 6) Toggle Dark.
+**Key measures.** `Headline`, `Revenue Var Credible`, `Revenue Var Weak Budget`, `Revenue Var No Budget`, `EBITDA Var Core`, `Revenue Bridge Value`, `Exec What Happened`, `Exec Why`, `Exec What To Do`.
 **Moved here from elsewhere / moved away.** The top-five variance table and the revenue variance by entity are now on 3 Budget vs Actual (16 Dec 2026 review: the executive page carries at most five KPIs, two charts and three sentences).
 
 ## 3 · Budget vs Actual
@@ -95,21 +94,21 @@ All company data is fictitious (Microsoft's AdventureWorksDW sample, seeded synt
 **Purpose.** Liquidity, working capital and where the cash went.
 **On the page.** Balance sheet at the close vs the March year end; eight tiles with change since year end (cash, current ratio, debt to equity, cash cycle, receivable, inventory and payable days, balance check); cash bridge; cash and trade working capital by month.
 **How to read it.** In the cash bridge, green is a source of cash and red a use; the steps add up exactly to the change in cash.
-**Walkthrough.** 1) Cash is down while profit is up. 2) The bridge shows receivables as the largest use. 3) Receivable days confirm it.
+**Walkthrough.** 1) Cash is down while profit is up: the subtitle says why (operations, equity movements, capex). 2) In the bridge, receivables are the largest working-capital use; the Equity step is profit less what left. 3) Receivable days confirm the first point.
 **Key measures.** `Cash Bridge Value`, `DSO (days)`, `Current Ratio`, `Balance Check Text`.
 
 ## 6 · Cash Flow
 **Purpose.** How much cash the business generated, where it went, and whether working capital is getting better or worse.
-**On the page.** Cash-flow statement (indirect method), fiscal year to date to the selected month, next to the prior year to date. Four tiles: cash from operations, free cash flow, cash conversion (operating cash / EBITDA) and cash at month end with its change since the year end. The equity movement that profit does not explain stays as its own statement line, so the statement still ties to the balance sheet; the check itself and its cause are on 7 Data Quality. A working-capital bridge, and a drivers table with days at the year end, days now and the cash effect.
+**On the page.** Cash-flow statement (indirect method), fiscal year to date to the selected month, next to the prior year to date. Four tiles: cash from operations, free cash flow, cash conversion (operating cash / EBITDA) and cash at month end with its change since the year end. Equity movements other than profit are one financing line, so the statement ties to the balance sheet without a balancing item; FY2025 is blank, because the ledger has no March 2024 balance. A working-capital bridge, and a drivers table with days at the year end, days now and the cash effect.
 **How to read it.** The statement starts from net income, adds back D&A, then adds each balance-sheet movement by its cash effect. The last row checks the result against the balance-sheet change in cash and must show 0 (green). The bridge splits each trade balance's change into **activity** (sales or cost growth at the year-end days) and **days** (collection, stock and payment speed). Green releases cash and red ties it up. The steps add up exactly to the balance changes.
-**Walkthrough.** 1) Operating cash is about 80% of EBITDA, which is healthy. 2) Inventory days fell sharply and released cash. Receivable days rose and tied some up again. 3) A large equity movement is not explained by profit. It is shown on its own row, not hidden in financing, and the Data Quality page flags the same figure.
+**Walkthrough.** 1) Operating cash is about 80% of EBITDA, which is healthy. 2) Inventory days fell sharply and released cash. Receivable days rose and tied some up again. 3) The answer to "where did the cash go?": operations brought in 8.4M and equity movements other than profit took 8.4M out. The Data Quality page flags the same figure and the first decision asks for the explanation.
 **Limits.** This is not a statutory statement. Balances use month-end FX rates, so the movements include translation. Capex is derived (change in net PP&E + D&A) because the source has no fixed-asset register.
 **Key measures.** `CF Value`, `Cash from Operations`, `Free Cash Flow`, `Cash Conversion %`, `WC Bridge Value`.
 
 ## 7 · Data Quality
 **Purpose.** Evidence that the numbers can be trusted.
 **On the page.** Eight tiles (ledger files loaded, duplicates removed, blank departments fixed, and five integrity checks: equity roll-forward, balance-sheet difference, rows missing an FX rate, unknown accounts, intercompany difference); injected vs detected issues; per-file profile with schema drift; findings from the independent analysis.
-**Walkthrough.** 1) Every injected issue is detected: 30/30, 30/30, 1/1. 2) Three of the five checks pass; equity roll-forward and intercompany difference are flagged, because the source never closes the year and AR and AP disagree. The "Open checks" note under the tiles gives the cause, the impact (the balance sheet still balances and the cash-flow check is 0) and the owner (group controller, fix in the ERP close). 3) 75% of budget rows are synthetic, stated openly.
+**Walkthrough.** 1) Every injected issue is detected: 30/30, 30/30, 1/1. 2) Three of the five checks pass. Two are flagged: equity moved by CAD 8.4M other than through profit, and intercompany receivables and payables disagree. The "Open checks" note under the tiles says what is known, the impact (the balance sheet still balances and the cash-flow check is 0) and the owner (group controller). 3) 75% of budget rows are synthetic, stated openly.
 **Key measures.** `DQ Duplicates Removed`, `DQ Balance Sheet Difference`, `DQ Synthetic Budget Share`.
 
 ## 8 · Data Dictionary

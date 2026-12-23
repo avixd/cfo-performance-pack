@@ -23,6 +23,15 @@ table GL
 		summarizeBy: none
 		sourceColumn: EntityKey
 
+	/// Entity that booked the row. On elimination rows it is the seller, while EntityKey is Group Eliminations (99).
+	column SellerKey
+		isAvailableInMdx: false
+		dataType: int64
+		isHidden
+		lineageTag: 71fcfeb5-8274-518b-b634-282baa0f8596
+		summarizeBy: none
+		sourceColumn: SellerKey
+
 	/// Department; 0 when blank in the source.
 	column DepartmentKey
 		isAvailableInMdx: false
@@ -154,7 +163,7 @@ table GL
 				    Typed = Table.TransformColumnTypes(Source, {{"Month", type date}, {"EntityKey", Int64.Type}, {"DepartmentKey", Int64.Type}, {"AccountKey", Int64.Type}, {"AmountLC", Currency.Type}, {"BudgetSource", type text}, {"SourceFile", type text}}, "en-US"),
 				    // Privacy mode: every amount x MaskScale (ratios, % and trends unchanged).
 				    Scaled = if MaskData then Table.TransformColumns(Typed, {{"AmountLC", each if _ = null then null else _ * MaskScale, Currency.Type}}) else Typed,
-				    // Consolidation: intercompany eliminations as rows of the Group Eliminations entity, in the seller's currency.
+				    // Consolidation: intercompany eliminations as rows of the Group Eliminations entity, in the seller's currency. SellerKey keeps the entity that booked the sale, so a variance can be shown net of an entity's own intercompany sales.
 				    Currencies = Table.SelectColumns(Entity, {"EntityKey", "CurrencyCode"}),
 				    WithCcy = Table.ExpandTableColumn(Table.NestedJoin(Scaled, {"EntityKey"}, Currencies, {"EntityKey"}, "E", JoinKind.LeftOuter), "E", {"CurrencyCode"}),
 				    // data/reference/EliminationMap.csv says which accounts are eliminated, against which account and with which sign.
@@ -162,8 +171,8 @@ table GL
 				    ToEliminate = Table.ExpandTableColumn(Table.NestedJoin(WithCcy, {"AccountKey"}, EliminationMap, {"SourceAccountKey"}, "M", JoinKind.Inner), "M", {"EliminationAccountKey", "EliminationSign"}),
 				    Signed = Table.AddColumn(ToEliminate, "EliminationAmount", each [AmountLC] * [EliminationSign], Currency.Type),
 				    Mapped = Table.RenameColumns(Table.RemoveColumns(Signed, {"AccountKey", "AmountLC", "EliminationSign"}), {{"EliminationAccountKey", "AccountKey"}, {"EliminationAmount", "AmountLC"}}),
-				    Elims = Table.TransformColumns(Table.AddColumn(Mapped, "Layer", each "Elimination", type text), {{"EntityKey", each 99, Int64.Type}, {"SourceFile", each "Eliminations (generated)", type text}}),
-				    Consolidated = Table.Combine({Table.AddColumn(WithCcy, "Layer", each "Entity", type text), Elims}),
+				    Elims = Table.TransformColumns(Table.AddColumn(Table.DuplicateColumn(Mapped, "EntityKey", "SellerKey", Int64.Type), "Layer", each "Elimination", type text), {{"EntityKey", each 99, Int64.Type}, {"SourceFile", each "Eliminations (generated)", type text}}),
+				    Consolidated = Table.Combine({Table.AddColumn(Table.DuplicateColumn(WithCcy, "EntityKey", "SellerKey", Int64.Type), "Layer", each "Entity", type text), Elims}),
 				    Keys = Table.TransformColumnTypes(Consolidated, {{"AccountKey", Int64.Type}, {"EntityKey", Int64.Type}}),
 				    // Currency translation, once per row at load: balance sheet at the month-end rate, budget at the prior-year average, P&L actuals at the monthly average.
 				    AccountInfo = Table.Buffer(Table.SelectColumns(Account, {"AccountKey", "Statement", "Sign"})),

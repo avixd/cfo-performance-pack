@@ -862,7 +862,7 @@ def page_income():
     tiles = [('Gross Profit Margin %', 'Gross margin', 'Gross Margin Text', 'Gross Margin Var Color'),
              ('EBITDA Margin %', 'EBITDA margin', 'EBITDA Margin Text', 'EBITDA Margin Var Color'),
              ('OpEx % of Revenue', 'Opex % of revenue', 'OpEx Ratio Text', 'OpEx Ratio Var Color'),
-             ('Salary Cost per Head', 'Salary cost per head', 'Salary per Head Text', 'Salary per Head Color'),
+             ('Salary Cost per Head', 'Salary per head, year to date', 'Salary per Head Text', 'Salary per Head Color'),
              ('Net Income Attributable to Group', 'Net income attributable to the group', 'NCI Text', None)]
     # five tiles at the standard 110 height (at 98 the second line was clipped); the P&L's "what the numbers say" box moved off
     # this page because it no longer fits: the statement subtitle carries the largest lines, and the Executive page the story.
@@ -964,7 +964,7 @@ def page_dq():
     # v13: the last two tiles are consolidation reconciliations (schema drift stays in the injection table on the left;
     # the synthetic-budget share is on the Notes page)
     tiles = [('DQ Files Loaded', 'Files loaded', None, None), ('DQ Duplicates Removed', 'Duplicates', None, None),
-             ('DQ Blank Departments Fixed', 'Blank depts', None, None), ('Equity Roll-forward Gap', 'Equity gap', 'Equity Check Text', 'Equity Check Color'),
+             ('DQ Blank Departments Fixed', 'Blank depts', None, None), ('Equity Roll-forward Gap', 'Other equity', 'Equity Check Text', 'Equity Check Color'),
              ('DQ Balance Sheet Difference', 'BS difference', 'Balance Check Text', 'Balance Check Color'),
              ('DQ Rows Missing FX Rate', 'Missing FX', 'FX Check Text', 'FX Check Color'),
              ('DQ Accounts Missing From Chart', 'Unknown accounts', 'Chart Check Text', 'Chart Check Color'), ('Intercompany Difference', 'IC difference', 'IC Check Text', 'IC Check Color')]

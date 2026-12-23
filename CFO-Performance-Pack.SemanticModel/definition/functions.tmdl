@@ -83,3 +83,69 @@ function 'Fmt.PctFormat' =
 		( p : NUMERIC, pattern : STRING ) =>
 		    IF ( ABS ( p ) > 9.99, """n.m.""", pattern )
 	lineageTag: a9201b5c-0906-5208-8955-bf56159e0f16
+
+/// Filter for CALCULATE: the accounts of the report lines on the current row of a statement table.
+function 'Line.InContext' =
+		() =>
+		    TREATAS (
+		        CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), TREATAS ( VALUES ( 'Report Line'[LineKey] ), 'Report Line Map'[LineKey] ) ),
+		        Account[AccountKey]
+		    )
+	lineageTag: 45a2da74-db73-5877-957c-f90a435b89bb
+
+/// Change in a balance-sheet line since the previous fiscal year end. Blank when the ledger holds no opening balance (before the first March in the data), so a closing balance is never reported as a movement.
+function 'Line.Change' =
+		( lineKey : INT64 ) =>
+		    IF (
+		        [Has Opening Balance],
+		        CALCULATE ( [Closing Balance], Line.Accounts ( lineKey ) ) - CALCULATE ( [Prior Year-End Balance], Line.Accounts ( lineKey ) )
+		    )
+	lineageTag: b44e58b7-ad43-5102-adaf-18d98e16ed58
+
+/// Full-year forecast of one entity by method: 1 budget only, 2 actual + remaining budget, 3 budget-phased run rate, 4 prior-year seasonal, 5 average month. Methods 3 and 4 fall back to the average month when the base has another sign.
+function 'Forecast.Method' =
+		( method : INT64, months : INT64, actualToDate : NUMERIC, budgetToDate : NUMERIC, priorToDate : NUMERIC, budgetRest : NUMERIC, priorRest : NUMERIC ) =>
+		    VAR averageRest = DIVIDE ( actualToDate, months ) * ( 12 - months )
+		    RETURN
+		        SWITCH (
+		            method,
+		            1, budgetToDate + budgetRest,
+		            2, actualToDate + budgetRest,
+		            3, IF ( actualToDate * budgetToDate > 0, actualToDate + budgetRest * DIVIDE ( actualToDate, budgetToDate ), actualToDate + averageRest ),
+		            4, IF ( actualToDate * priorToDate > 0 && priorRest <> 0, actualToDate + priorRest * DIVIDE ( actualToDate, priorToDate ), actualToDate + averageRest ),
+		            5, actualToDate + averageRest
+		        )
+	lineageTag: 98f6c606-de41-5db8-b201-ec2fe098c778
+
+/// Average error of a forecast method when it is replayed at each of the 11 month-end cut-offs of the last complete fiscal year: absolute = TRUE gives the MAPE, FALSE the bias.
+function 'Forecast.Backtest' =
+		( method : INT64, absolute : BOOLEAN ) =>
+		    VAR cut = [RF Cutoff]
+		    VAR fy = Fiscal.Year ( cut ) - 1      -- backtest year: the last complete fiscal year before the cut-off's year
+		    VAR t =
+		        ADDCOLUMNS (
+		            ADDCOLUMNS ( CROSSJOIN ( VALUES ( Entity[EntityKey] ), SELECTCOLUMNS ( GENERATESERIES ( 1, 12, 1 ), "@m", [Value] ) ), "@d", DATE ( fy - 1, 3 + [@m], 1 ) ),
+		            "@a", VAR d = [@d] RETURN CALCULATE ( [Metric Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = d ),
+		            "@b", VAR d = [@d] RETURN CALCULATE ( [Metric Budget (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = d ),
+		            "@p", VAR d = EDATE ( [@d], -12 ) RETURN CALCULATE ( [Metric Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = d )
+		        )
+		    VAR actualFY = SUMX ( t, [@a] )
+		    VAR errs =
+		        ADDCOLUMNS (
+		            SELECTCOLUMNS ( GENERATESERIES ( 1, 11, 1 ), "@k", [Value] ),
+		            "@e",
+		                VAR k = [@k]
+		                VAR forecast =
+		                    SUMX (
+		                        DISTINCT ( SELECTCOLUMNS ( t, "@ent", Entity[EntityKey] ) ),
+		                        VAR e = [@ent]
+		                        VAR te = FILTER ( t, Entity[EntityKey] = e )
+		                        VAR done = FILTER ( te, [@m] <= k )
+		                        VAR rest = FILTER ( te, [@m] > k )
+		                        RETURN Forecast.Method ( method, k, SUMX ( done, [@a] ), SUMX ( done, [@b] ), SUMX ( done, [@p] ), SUMX ( rest, [@b] ), SUMX ( rest, [@p] ) )
+		                    )
+		                RETURN DIVIDE ( forecast - actualFY, ABS ( actualFY ) )
+		        )
+		    RETURN
+		        IF ( NOT ISBLANK ( actualFY ), IF ( absolute, AVERAGEX ( errs, ABS ( [@e] ) ), AVERAGEX ( errs, [@e] ) ) )
+	lineageTag: df30d23a-6237-5e27-8dc1-df6ff7499d79

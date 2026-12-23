@@ -3,3 +3,4 @@ role 'North America'
 
 	tablePermission Entity = Entity[Region] = "North America"
 
+	tablePermission 'User Access' = FALSE ()

@@ -3,53 +3,57 @@
 April to October 2026 (7 of 12 months) · CAD, consolidated after intercompany eliminations · prepared from the CFO Performance Pack.
 One-page PDF: [`CFO-Executive-Brief.pdf`](CFO-Executive-Brief.pdf).
 
-> **Revenue is 21.9% above budget, but 94% of the beat came from outside North America, where budgets are weak or missing.
-> On credible budgets revenue is 0.2% below budget, and North America is CAD 0.87M short on EBITDA.**
+> **Revenue is 21.9% above budget, but 95% of the beat came from outside North America, where budgets are weak or missing.
+> On credible budgets revenue is on plan (+1.1%) while costs are not: North America is CAD 0.87M short on EBITDA.**
 
 ## 1. The beat is perimeter, not performance
 
 ![Revenue and EBITDA variance to budget by region](images/brief-1-regions.png)
 
-Revenue is CAD 6.2M (+21.9%) above budget. North America, about four-fifths of revenue, contributes CAD 0.35M of it (+1.3%)
-and is **CAD 0.87M (-9.2%) below budget on EBITDA**. The other 94% comes from outside North America: Europe was budgeted before it was integrated (Germany: CAD 0.09M budget,
-2.43M actual) and Australia has no budget. Reported growth is 29.5%; like-for-like, 22.4%.
+Revenue is CAD 6.2M (+21.9%) above budget, but 95% of the beat came from outside North America, where budgets were built
+on a start-up year (France, Germany) or do not exist (Australia). Where budgets are credible, the six North American
+divisions, revenue is CAD 0.29M (+1.1%) ahead: on plan, no more. Revenue grew 29.5% on last year, 22.4% like for like,
+but 7.5% in North America.
 
-## 2. Costs absorbed 89% of the revenue beat
+## 2. North American costs outran the plan
 
-![Bridge from revenue variance to EBITDA variance](images/brief-2-bridge.png)
+![North America: bridge from revenue variance to EBITDA variance](images/brief-2-bridge.png)
 
-Cost of sales took CAD 2.2M and operating expenses ran CAD 3.3M (29%) over budget, so EBITDA is only CAD 0.68M (+6.9%) ahead.
-EBITDA margin is 30.5% against 34.8% budgeted. In North America, Northwest opex is 61% over budget and Northeast revenue is 27% under.
+In North America costs ran CAD 1.16M over budget against CAD 0.29M of extra revenue, so EBITDA is **CAD 0.87M (-9.2%)
+short**. Corporate and Research and Development are 97% of the operating-expense overrun. Group EBITDA is CAD 0.68M
+(+6.9%) ahead only because of the entities without a credible budget.
 
-## 3. Operations made cash, yet cash fell
+## 3. Operations made cash; equity movements used it
 
-![Working-capital days, March 2026 and October 2026](images/brief-3-working-capital.png)
+![What moved cash since March 2026](images/brief-3-cash.png)
 
-Operations generated CAD 8.4M (80% of EBITDA) and inventory days fell from 123 to 84, yet cash is down CAD 1.2M since March.
-Receivables absorbed CAD 1.7M (days 52 to 56, against a 45-day target), and a CAD 9.3M equity movement that net income does not
-explain (retained earnings fell only CAD 1.5M) outweighs the rest.
+Operations generated CAD 8.4M (80% of EBITDA), after receivables absorbed CAD 1.7M (days 52 to 56, against a 45-day
+target) and inventory released CAD 0.7M. Cash still fell CAD 1.2M: CAD 8.4M left through equity movements other than
+profit, more than the net income of the year to date, and CAD 1.2M went into capex.
 
 ## Outlook
 
-Plan FY2027 revenue on CAD 52.0M (actuals to October plus the remaining budget) against a CAD 45.8M target; CAD 58.9M is the
-upside from the method with the lowest backtest error (average month, 10.0%). The planning method came in 11.6% low in the FY2026
-backtest, so it is the conservative case; one backtest year cannot separate the methods with confidence ([methodology](04-methodology.md)).
-Only 2 of the 6 entities with a credible budget are on track, and October alone was weak (EBITDA CAD -0.09M on revenue of CAD 2.7M),
-so treat the upside with care. Net income is heading for CAD 11.1M against a CAD 10.5M budget. Judge performance on credible budgets
-and on North America, not on "+22% vs budget".
+Plan FY2027 revenue on CAD 52.0M (actuals to October plus the remaining budget) against a CAD 45.8M target; CAD 58.9M is
+the upside from the method with the lowest backtest error (average month, 10.0%). The planning method came in 11.6% low
+in the FY2026 backtest, so it is the conservative case; one backtest year cannot separate the methods with confidence.
+It counts nothing for Australia after October (no budget) and CAD 0.03M for Germany, which is running at CAD 0.35M a
+month. Net income is heading for CAD 11.1M against a CAD 10.5M budget, but North America is CAD 0.45M behind. Only 2 of
+the 6 entities with a credible budget are on track, and October alone was weak (EBITDA CAD -0.09M on revenue of CAD
+2.7M).
+How the methods were tested: [methodology](04-methodology.md).
 
 ## Recommended actions
 
 The same five actions, most material first, are on the Executive page with their owners and dates.
 
-1. Explain the CAD 9.3M equity movement that net income does not explain; it is larger than year-to-date net income (Group Controller, before the December 2026 board pack).
-2. Review the opex overrun where it sits: Research and Development and Corporate are 77% of the CAD 3.3M (department heads, November 2026 close).
+1. Explain the CAD 8.4M that left equity other than through profit; it is larger than year-to-date net income (Group Controller, before the January 2027 board pack).
+2. Review North American operating expenses: Corporate and Research and Development are 97% of the CAD 0.81M overrun (heads of Corporate and R&D, December 2026 close).
 3. Rebase Europe's FY2028 budget on its run rate (Regional CFO Europe, FY2028 budget cycle, January 2027).
 4. Set a first budget for Australia (Country GM Australia, January 2027).
-5. Review the Northeast net-revenue shortfall (CAD -1.27M, 27% under) and flex Northwest's opex budget for its volume (net revenue 60% over, opex 61% over) before judging it (division heads, November 2026 close).
+5. Review the Northeast net-revenue shortfall (CAD -1.27M, 27% under) and flex Northwest's opex budget for its volume (net revenue 60% over, opex 61% over) before judging it (division heads, December 2026 close).
 
 ---
 
 *Fictional company. Data: Microsoft AdventureWorksDW sample (MIT licence), re-dated to a fiscal year ending March 2027; budgets
-generated by a documented script. Figures read from the semantic model with DAX on 17 and 22 December 2026 and typed into
+generated by a documented script. Figures read from the semantic model with DAX on 23 December 2026 and typed into
 `scripts/build_brief.py`, which rebuilds the charts and the PDF (`python -I scripts/build_brief.py`).*

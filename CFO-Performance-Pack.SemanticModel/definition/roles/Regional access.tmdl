@@ -5,3 +5,4 @@ role 'Regional access'
 			VAR allowed = CALCULATETABLE ( VALUES ( 'User Access'[Region] ), 'User Access'[UserPrincipalName] = USERPRINCIPALNAME () )
 			RETURN "All" IN allowed || Entity[Region] IN allowed
 
+	tablePermission 'User Access' = 'User Access'[UserPrincipalName] = USERPRINCIPALNAME ()

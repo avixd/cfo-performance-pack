@@ -93,13 +93,6 @@ table _Measures
 
 		formatStringDefinition = Fmt.MoneyFormat ( SELECTEDMEASURE () )
 
-	/// Budget for the period chosen in the Period slicer (MTD, QTD or YTD) ending at the selected month.
-	measure 'Budget (Period)' = CALCULATE ( [Actual (Period)], Comparison[Comparison] = "Budget" )
-		displayFolder: 1 Period (fiscal)
-		lineageTag: 74920714-7353-5c2f-aba1-b53b4fba5e96
-
-		formatStringDefinition = Fmt.MoneyFormat ( SELECTEDMEASURE () )
-
 	/// Actual for the same period one year earlier (for the period chosen in the Period slicer (MTD, QTD or YTD) ending at the selected month).
 	measure 'Prior Year (Period)' = CALCULATE ( [Actual (Period)], Comparison[Comparison] = "Prior Year" )
 		displayFolder: 1 Period (fiscal)
@@ -126,6 +119,14 @@ table _Measures
 		lineageTag: e021c823-a265-56f9-864e-1b7d8a0b731b
 
 		formatStringDefinition = Fmt.MoneyFormat ( SELECTEDMEASURE () )
+
+	/// TRUE when the ledger holds the previous fiscal year-end balance. The data starts in April 2024, so FY2025 has none and its cash flows cannot be derived.
+	measure 'Has Opening Balance' =
+			VAR ye = DATE ( Fiscal.Year ( [Selected Month] ) - 1, 3, 1 )
+			RETURN ye >= CALCULATE ( MIN ( GL[Month] ), REMOVEFILTERS (), GL[Scenario] = "Actual" )
+		isHidden
+		displayFolder: 1 Period (fiscal)
+		lineageTag: e3a4865c-3458-5d91-873d-b6a8060dc33b
 
 	/// Month-axis charts: actual for each fiscal month of the selected year, up to the selected month. Independent of which years the date slicer shows.
 	measure 'Monthly Actual (Selected FY)' =
@@ -222,8 +223,7 @@ table _Measures
 	measure 'Line Actual' =
 			// Template pattern: the report line (or metric) in context decides which accounts are summed, via TREATAS.
 			IF ( HASONEVALUE ( 'Report Line'[LineKey] ),
-			    VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), TREATAS ( VALUES ( 'Report Line'[LineKey] ), 'Report Line Map'[LineKey] ) )
-			    RETURN CALCULATE ( [Actual (Period)], TREATAS ( accts, Account[AccountKey] ) )
+			    CALCULATE ( [Actual (Period)], Line.InContext () )
 			)
 		formatString: #,0,;(#,0,);-
 		displayFolder: 2 Statement Lines
@@ -284,8 +284,7 @@ table _Measures
 	measure 'Line Closing Balance' =
 			// Template pattern: the report line (or metric) in context decides which accounts are summed, via TREATAS.
 			IF ( HASONEVALUE ( 'Report Line'[LineKey] ),
-			    VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), TREATAS ( VALUES ( 'Report Line'[LineKey] ), 'Report Line Map'[LineKey] ) )
-			    RETURN CALCULATE ( [Closing Balance], TREATAS ( accts, Account[AccountKey] ) )
+			    CALCULATE ( [Closing Balance], Line.InContext () )
 			)
 		formatString: #,0,;(#,0,);-
 		displayFolder: 2 Statement Lines
@@ -295,8 +294,7 @@ table _Measures
 	measure 'Line Prior Year-End Balance' =
 			// Template pattern: the report line (or metric) in context decides which accounts are summed, via TREATAS.
 			IF ( HASONEVALUE ( 'Report Line'[LineKey] ),
-			    VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), TREATAS ( VALUES ( 'Report Line'[LineKey] ), 'Report Line Map'[LineKey] ) )
-			    RETURN CALCULATE ( [Prior Year-End Balance], TREATAS ( accts, Account[AccountKey] ) )
+			    CALCULATE ( [Prior Year-End Balance], Line.InContext () )
 			)
 		formatString: #,0,;(#,0,);-
 		displayFolder: 2 Statement Lines
@@ -542,7 +540,7 @@ table _Measures
 		lineageTag: 966acc4d-26e4-5aa8-9bcd-b545c1213063
 
 	/// Gross Profit margin minus budget margin, in percentage points.
-	measure 'Gross Profit Margin pts vs Budget' = [Gross Profit Margin %] - [Gross Profit Margin % Budget]
+	measure 'Gross Profit Margin pts vs Budget' = IF ( [Has Revenue Budget], [Gross Profit Margin %] - [Gross Profit Margin % Budget] )
 		formatString: +0.0%;-0.0%;-
 		displayFolder: 3 KPIs\Margins
 		lineageTag: e160db93-20db-5500-a96f-a589f5df38e6
@@ -560,7 +558,7 @@ table _Measures
 		lineageTag: 44a326e4-9aaa-526b-ad9a-d10122cb340a
 
 	/// EBITDA margin minus budget margin, in percentage points.
-	measure 'EBITDA Margin pts vs Budget' = [EBITDA Margin %] - [EBITDA Margin % Budget]
+	measure 'EBITDA Margin pts vs Budget' = IF ( [Has Revenue Budget], [EBITDA Margin %] - [EBITDA Margin % Budget] )
 		formatString: +0.0%;-0.0%;-
 		displayFolder: 3 KPIs\Margins
 		lineageTag: 231ac0bb-9aa3-5d86-ad97-78cbf463a4c4
@@ -572,13 +570,13 @@ table _Measures
 		lineageTag: 5cd763cd-6852-5eb4-8df6-a6f81ff0a3f1
 
 	/// Gross margin versus budget margin, in percentage points.
-	measure 'Gross Margin Text' = FORMAT ( [Gross Profit Margin pts vs Budget] * 100, "▲ 0.0;▼ 0.0;0.0" ) & " pts vs budget"
+	measure 'Gross Margin Text' = VAR d = [Gross Profit Margin pts vs Budget] RETURN IF ( ISBLANK ( d ), "No budget", FORMAT ( d * 100, "▲ 0.0;▼ 0.0;0.0" ) & " pts vs budget" )
 		isHidden
 		displayFolder: 3 KPIs\Margins
 		lineageTag: f0ace085-c67d-5f24-bf2b-0481339866d5
 
 	/// Green when gross margin is at or above the budget margin.
-	measure 'Gross Margin Var Color' = IF ( [Gross Profit Margin pts vs Budget] < 0, [Col Bad], [Col Good] )
+	measure 'Gross Margin Var Color' = VAR d = [Gross Profit Margin pts vs Budget] RETURN IF ( ISBLANK ( d ), [Col Muted], IF ( d < 0, [Col Bad], [Col Good] ) )
 		isHidden
 		displayFolder: 8 Formatting
 		lineageTag: 657b2796-adc3-5b75-aebd-08edab8f8aab
@@ -621,21 +619,28 @@ table _Measures
 	measure 'Revenue TTM' =
 			// Date pattern: the date slicers are removed and replaced by an explicit month window built from [Selected Month], so every visual agrees on the period.
 			VAR m = [Selected Month]
-			RETURN CALCULATE ( CALCULATE ( [Actual], Line.Accounts ( 3 ) ), REMOVEFILTERS ( 'Date' ), 'Date'[Month] > EDATE ( m, -12 ) && 'Date'[Month] <= m )
+			VAR complete = EDATE ( m, -11 ) >= CALCULATE ( MIN ( GL[Month] ), REMOVEFILTERS (), GL[Scenario] = "Actual" )   -- all twelve months must exist, or the days would be overstated
+			RETURN IF ( complete, CALCULATE ( CALCULATE ( [Actual], Line.Accounts ( 3 ) ), REMOVEFILTERS ( 'Date' ), 'Date'[Month] > EDATE ( m, -12 ) && 'Date'[Month] <= m ) )
 		displayFolder: 3 KPIs\Perimeter
 		lineageTag: 405aed6c-59cf-537c-bdae-ce831d0d9f97
 
 		formatStringDefinition = Fmt.MoneyFormat ( SELECTEDMEASURE () )
 
 	/// Revenue variance to budget split by budget credibility: credible budgets, eliminations, weak budgets (built on a start-up year) and no budget; the waterfall total is the revenue variance.
-	measure 'Revenue Bridge Value' = SWITCH ( SELECTEDVALUE ( 'Revenue Bridge'[Step] ), "Credible budgets", CALCULATE ( [Revenue Var Credible], KEEPFILTERS ( Entity[Region] <> "Eliminations" ) ), "Eliminations", [Revenue Var Eliminations], "Weak budgets", [Revenue Var Weak Budget], "No budget", [Revenue Var No Budget] )
+	measure 'Revenue Bridge Value' = SWITCH ( SELECTEDVALUE ( 'Revenue Bridge'[Step] ), "Credible budgets", [Revenue Var Credible], "Weak budgets", [Revenue Var Weak Budget], "No budget", [Revenue Var No Budget] )
 		displayFolder: 3 KPIs\Perimeter
 		lineageTag: e91a2c95-14ea-5c31-ad2e-a811c9497bda
 
 		formatStringDefinition = Fmt.MoneyFormat ( [Revenue Var vs Budget] )   // one unit for every bar: the total variance decides it (the waterfall total takes the first bar's format otherwise)
 
-	/// EBITDA variance to budget split by driver; the waterfall total is the EBITDA variance.
-	measure 'EBITDA Bridge Value' = SWITCH ( SELECTEDVALUE ( 'EBITDA Bridge'[Step] ), "Revenue", [Revenue Var vs Budget], "Cost of sales", [Cost of Sales Var vs Budget], "Operating expenses", [Operating Expenses Var vs Budget] )
+	/// EBITDA variance to budget by driver, for the core region (where budgets are credible) when it is in view.
+	measure 'EBITDA Bridge Value' =
+			// The core region when it is in view, because that is where budgets are credible; otherwise the whole selection.
+			VAR core = NOT ISBLANK ( [EBITDA Var Core] )
+			RETURN SWITCH ( SELECTEDVALUE ( 'EBITDA Bridge'[Step] ),
+			    "Revenue", IF ( core, [Revenue Var Core], [Revenue Var vs Budget] ),
+			    "Cost of sales", IF ( core, [Cost of Sales Var Core], [Cost of Sales Var vs Budget] ),
+			    "Operating expenses", IF ( core, [Operating Expenses Var Core], [Operating Expenses Var vs Budget] ) )
 		displayFolder: 3 KPIs\EBITDA
 		lineageTag: 91ee8477-bbc8-519f-afc9-050172f05b9f
 
@@ -658,7 +663,7 @@ table _Measures
 		formatStringDefinition = Fmt.MoneyFormat ( SELECTEDMEASURE () )
 
 	/// First month the entity appears in the actuals ledger.
-	measure 'Entity First Month' = CALCULATE ( MIN ( GL[Month] ), GL[Scenario] = "Actual", REMOVEFILTERS ( 'Date' ) )
+	measure 'Entity First Month' = CALCULATE ( MIN ( GL[Month] ), GL[Scenario] = "Actual", REMOVEFILTERS ( 'Date' ), REMOVEFILTERS ( Department ) )
 		formatString: mmm yyyy
 		displayFolder: 3 KPIs\Perimeter
 		lineageTag: fdc7cf2e-e4b3-5d15-99bf-3b81201d5ba2
@@ -675,13 +680,19 @@ table _Measures
 			// The old test (actual within 2x budget) judged a budget by the actuals it was measured against: in the October month view it called Southwest weak and France credible (found 23 Dec 2026).
 			VAR joined = Fiscal.Year ( [Entity First Month] )
 			VAR ledgerStart = Fiscal.Year ( CALCULATE ( MIN ( 'Date'[Month] ), REMOVEFILTERS ( 'Date' ) ) )
-			RETURN NOT ISBLANK ( [Revenue Budget] ) && ( joined <= ledgerStart || joined < Fiscal.Year ( [Selected Month] ) - 1 )
+			RETURN [Has Revenue Budget] && SELECTEDVALUE ( Entity[Region] ) <> "Eliminations" && ( joined <= ledgerStart || joined < Fiscal.Year ( [Selected Month] ) - 1 )
 		isHidden
 		displayFolder: 3 KPIs\Perimeter
 		lineageTag: 777a1d2c-41fd-537a-8ff5-5aac7c1f5693
 
+	/// TRUE when the selection has a revenue budget. The department filter is ignored: the ledger books all revenue in one department, so filtering another one would make every budget look missing.
+	measure 'Has Revenue Budget' = NOT ISBLANK ( CALCULATE ( [Revenue Budget], REMOVEFILTERS ( Department ) ) )
+		isHidden
+		displayFolder: 3 KPIs\Perimeter
+		lineageTag: 4d511e2d-cc53-5398-9bf2-518ff91a8412
+
 	/// No budget = joined after the budget was set; Weak = the budget was built on the entity's first, start-up year; Credible = every other budget.
-	measure 'Entity Budget Status' = IF ( SELECTEDVALUE ( Entity[Region] ) = "Eliminations", "—", IF ( NOT ISBLANK ( [Entity First Month] ), IF ( ISBLANK ( [Revenue Budget] ), "No budget", IF ( [Budget Is Credible], "Credible", "Weak" ) ) ) )
+	measure 'Entity Budget Status' = IF ( SELECTEDVALUE ( Entity[Region] ) = "Eliminations", "—", IF ( NOT ISBLANK ( [Entity First Month] ), IF ( NOT [Has Revenue Budget], "No budget", IF ( [Budget Is Credible], "Credible", "Weak" ) ) ) )
 		isHidden
 		displayFolder: 3 KPIs\Perimeter
 		lineageTag: db828e70-0bd2-504b-9bb0-2ba83f502e0d
@@ -740,8 +751,7 @@ table _Measures
 	measure 'Metric Actual' =
 			// Template pattern: the report line (or metric) in context decides which accounts are summed, via TREATAS.
 			VAR lk = SELECTEDVALUE ( Metric[LineKey], 3 )
-			VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = lk )
-			RETURN CALCULATE ( [Actual (Period)], TREATAS ( accts, Account[AccountKey] ) )
+			RETURN CALCULATE ( [Actual (Period)], Line.Accounts ( lk ) )
 		displayFolder: 5 Metric Selector
 		lineageTag: 72d5f0cb-ee7d-51f7-a551-c0496a1be14c
 
@@ -800,8 +810,7 @@ table _Measures
 	measure 'Metric Monthly Actual' =
 			// Template pattern: the report line (or metric) in context decides which accounts are summed, via TREATAS.
 			VAR lk = SELECTEDVALUE ( Metric[LineKey], 3 )
-			VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = lk )
-			RETURN CALCULATE ( [Monthly Actual (Selected FY)], TREATAS ( accts, Account[AccountKey] ) )
+			RETURN CALCULATE ( [Monthly Actual (Selected FY)], Line.Accounts ( lk ) )
 		formatString: $#,0;($#,0);$0
 		displayFolder: 5 Metric Selector
 		lineageTag: 01265a22-5445-5735-b2ed-3082c5ddd0ad
@@ -810,8 +819,7 @@ table _Measures
 	measure 'Metric Monthly Budget' =
 			// Template pattern: the report line (or metric) in context decides which accounts are summed, via TREATAS.
 			VAR lk = SELECTEDVALUE ( Metric[LineKey], 3 )
-			VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = lk )
-			RETURN CALCULATE ( [Monthly Budget (Selected FY)], TREATAS ( accts, Account[AccountKey] ) )
+			RETURN CALCULATE ( [Monthly Budget (Selected FY)], Line.Accounts ( lk ) )
 		formatString: $#,0;($#,0);$0
 		displayFolder: 5 Metric Selector
 		lineageTag: 55c3efbc-6d04-56a2-859a-62f591648aca
@@ -820,8 +828,7 @@ table _Measures
 	measure 'Metric Monthly Outlook' =
 			// Template pattern: the report line (or metric) in context decides which accounts are summed, via TREATAS.
 			VAR lk = SELECTEDVALUE ( Metric[LineKey], 3 )
-			VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = lk )
-			RETURN CALCULATE ( [Monthly Outlook (Selected FY)], TREATAS ( accts, Account[AccountKey] ) )
+			RETURN CALCULATE ( [Monthly Outlook (Selected FY)], Line.Accounts ( lk ) )
 		formatString: $#,0;($#,0);$0
 		displayFolder: 5 Metric Selector
 		lineageTag: 7659de5a-f85b-581a-b731-89574db84062
@@ -830,8 +837,7 @@ table _Measures
 	measure 'Metric Monthly Prior Year' =
 			// Template pattern: the report line (or metric) in context decides which accounts are summed, via TREATAS.
 			VAR lk = SELECTEDVALUE ( Metric[LineKey], 3 )
-			VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = lk )
-			RETURN CALCULATE ( [Monthly Prior Year (Selected FY)], TREATAS ( accts, Account[AccountKey] ) )
+			RETURN CALCULATE ( [Monthly Prior Year (Selected FY)], Line.Accounts ( lk ) )
 		formatString: $#,0;($#,0);$0
 		displayFolder: 5 Metric Selector
 		lineageTag: 72af7ad3-420b-514a-ac5f-a64694e6208d
@@ -840,8 +846,7 @@ table _Measures
 	measure 'Metric Cumulative Actual' =
 			// Template pattern: the report line (or metric) in context decides which accounts are summed, via TREATAS.
 			VAR lk = SELECTEDVALUE ( Metric[LineKey], 3 )
-			VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = lk )
-			RETURN CALCULATE ( [Cumulative Actual (Selected FY)], TREATAS ( accts, Account[AccountKey] ) )
+			RETURN CALCULATE ( [Cumulative Actual (Selected FY)], Line.Accounts ( lk ) )
 		formatString: $#,0;($#,0);$0
 		displayFolder: 5 Metric Selector
 		lineageTag: f35fa356-a3a4-522b-8e67-664504b92e00
@@ -850,8 +855,7 @@ table _Measures
 	measure 'Metric Cumulative Outlook' =
 			// Template pattern: the report line (or metric) in context decides which accounts are summed, via TREATAS.
 			VAR lk = SELECTEDVALUE ( Metric[LineKey], 3 )
-			VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = lk )
-			RETURN CALCULATE ( [Cumulative Outlook (Selected FY)], TREATAS ( accts, Account[AccountKey] ) )
+			RETURN CALCULATE ( [Cumulative Outlook (Selected FY)], Line.Accounts ( lk ) )
 		formatString: $#,0;($#,0);$0
 		displayFolder: 5 Metric Selector
 		lineageTag: 5285cd21-2598-5e1c-9334-4a6713ca3de8
@@ -860,8 +864,7 @@ table _Measures
 	measure 'Metric Cumulative Budget' =
 			// Template pattern: the report line (or metric) in context decides which accounts are summed, via TREATAS.
 			VAR lk = SELECTEDVALUE ( Metric[LineKey], 3 )
-			VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = lk )
-			RETURN CALCULATE ( [Cumulative Budget (Selected FY)], TREATAS ( accts, Account[AccountKey] ) )
+			RETURN CALCULATE ( [Cumulative Budget (Selected FY)], Line.Accounts ( lk ) )
 		formatString: $#,0;($#,0);$0
 		displayFolder: 5 Metric Selector
 		lineageTag: 395f0724-92c4-54bd-aba9-bbc93f6d6b46
@@ -872,8 +875,8 @@ table _Measures
 		displayFolder: 8 Formatting
 		lineageTag: b6d9db1f-f0f7-511d-a021-7158d760bc8b
 
-	/// Bar colour by entity: amber when the budget is weak or missing (a planning gap), otherwise green or red.
-	measure 'Metric Var Entity Color' = IF ( [Entity Budget Status] IN { "Weak", "No budget" }, [Col Warn], [Metric Var Color] )
+	/// Bar colour by entity: grey for the eliminations layer, amber when the budget is weak or missing, otherwise green or red.
+	measure 'Metric Var Entity Color' = IF ( SELECTEDVALUE ( Entity[Region] ) = "Eliminations", [Col Muted], IF ( [Entity Budget Status] IN { "Weak", "No budget" }, [Col Warn], [Metric Var Color] ) )
 		isHidden
 		displayFolder: 8 Formatting
 		lineageTag: 59bb982d-4487-5cbe-b728-674d22594d81
@@ -943,7 +946,8 @@ table _Measures
 	measure 'Cost of Sales TTM' =
 			// Date pattern: the date slicers are removed and replaced by an explicit month window built from [Selected Month], so every visual agrees on the period.
 			VAR m = [Selected Month]
-			RETURN CALCULATE ( CALCULATE ( [Actual], Line.Accounts ( 4 ) ), REMOVEFILTERS ( 'Date' ), 'Date'[Month] > EDATE ( m, -12 ) && 'Date'[Month] <= m )
+			VAR complete = EDATE ( m, -11 ) >= CALCULATE ( MIN ( GL[Month] ), REMOVEFILTERS (), GL[Scenario] = "Actual" )   -- all twelve months must exist, or the days would be overstated
+			RETURN IF ( complete, CALCULATE ( CALCULATE ( [Actual], Line.Accounts ( 4 ) ), REMOVEFILTERS ( 'Date' ), 'Date'[Month] > EDATE ( m, -12 ) && 'Date'[Month] <= m ) )
 		displayFolder: 4 Balance Sheet KPIs
 		lineageTag: 243ff9fb-50c6-53ea-aafb-5de54f55d563
 
@@ -978,37 +982,52 @@ table _Measures
 
 	/// Executive answer in one sentence: the reported revenue variance, the share of the beat from outside the core region (entities with weak or no budgets), the core region's revenue and EBITDA variance, and revenue on credible budgets.
 	measure Headline =
-			VAR core = [Core Region] VAR rv = [Revenue Var vs Budget] VAR rc = [Revenue Var Core] VAR share = DIVIDE ( rv - rc, rv ) VAR ec = [EBITDA Var Core] VAR pc = [Revenue Var % Core] VAR pt = [Revenue Var % vs Budget] VAR cr = [Revenue Var % Credible] VAR pe = [EBITDA Var % vs Budget] VAR credible = IF ( ISBLANK ( cr ), " No entity in view has a credible budget.", " On credible budgets revenue is " & Fmt.PctSigned ( cr ) & "." ) RETURN IF ( ISBLANK ( [Revenue Budget] ), "No revenue budget in this selection: revenue " & Fmt.Money ( [Revenue] ) & ", EBITDA " & Fmt.Money ( [EBITDA] ) & ".", IF ( NOT ISBLANK ( rc ) && ABS ( rv - rc ) >= 1 && rv > 0 && share > 0.5, "Revenue " & Fmt.PctSigned ( pt ) & " vs budget, but " & FORMAT ( share, "0%" ) & " of the beat came from outside " & core & ", where budgets are weak or missing; " & IF ( ISBLANK ( cr ), "no entity in view has a credible budget.", "on credible budgets revenue is " & Fmt.PctSigned ( cr ) & "." ), "Revenue " & Fmt.PctSigned ( pt ) & " vs budget, EBITDA " & Fmt.PctSigned ( pe ) & "." & credible ) )
+			VAR share = [Beat Outside Core Text] VAR cr = [Revenue Var % Credible]
+			VAR credible = IF ( ISBLANK ( cr ), "no entity in view has a credible budget.", "on credible budgets revenue is " & Fmt.PctSigned ( cr ) & "." )
+			RETURN SWITCH ( TRUE (),
+			    NOT [Has Revenue Budget], "No revenue budget in this selection: revenue " & Fmt.Money ( [Revenue] ) & ", EBITDA " & Fmt.Money ( [EBITDA] ) & ".",
+			    NOT ISBLANK ( share ), "Revenue " & Fmt.PctSigned ( [Revenue Var % vs Budget] ) & " vs budget, but " & share & " came from outside " & [Core Region] & ", where budgets are weak or missing; " & credible,
+			    "Revenue " & Fmt.PctSigned ( [Revenue Var % vs Budget] ) & " vs budget, EBITDA " & Fmt.PctSigned ( [EBITDA Var % vs Budget] ) & "; " & credible )
 		isHidden
 		displayFolder: 6 Narrative
 		lineageTag: f25fa65d-ea2e-538e-810f-79f356ba544a
 
-	/// Narrative: revenue from new entities, revenue without a budget, and the variance on entities with a credible budget.
+	/// "95% of the beat", or "all of the beat (and more)" when the core region is below budget. Blank when the beat does not come from outside the core region.
+	measure 'Beat Outside Core Text' =
+			VAR rv = [Revenue Var vs Budget] VAR rc = [Revenue Var Core]
+			RETURN IF ( NOT ISBLANK ( rc ) && rv > 0 && rv - rc >= 1 && rv - rc > 0.5 * rv, IF ( rc < 0, "all of the beat (and more)", FORMAT ( DIVIDE ( rv - rc, rv ), "0%" ) & " of the beat" ) )
+		isHidden
+		displayFolder: 6 Narrative
+		lineageTag: 2c43e3d1-9043-5b68-872a-49c0c2257a8a
+
+	/// Answer 1, growth: total, like-for-like and core-region growth, unbudgeted revenue and the credible-budget variance.
 	measure 'Insight Perimeter' =
-			VAR nu = [Revenue New Entities] VAR ub = [Revenue Unbudgeted]
-			RETURN IF ( nu > 0 || ub > 0,
-			    "Entities new to the group added " & [Currency Label] & " " & Fmt.Money ( nu ) & "; " & [Currency Label] & " " & Fmt.Money ( ub ) & " of revenue has no budget behind it. On entities with a credible budget, revenue is "
-			        & Fmt.PctSigned ( [Revenue Var % Credible] ) & " vs budget; the rest of the beat is a budgeting gap.",
-			    "No change in the group perimeter versus last year." )
+			VAR nb = [Revenue Unbudgeted] VAR g = [Revenue Growth %] VAR gc = [Revenue Growth Core] VAR cr = [Revenue Var % Credible]
+			RETURN "Revenue grew " & Fmt.PctSigned ( g ) & " on last year, " & Fmt.PctSigned ( [Organic Growth %] ) & " like for like"
+			    & IF ( NOT ISBLANK ( gc ) && ABS ( g - gc ) > 0.0005, " but only " & Fmt.PctSigned ( gc ) & " in " & [Core Region], "" ) & ". "
+			    & IF ( nb > 0, [Currency Label] & " " & Fmt.Money ( nb ) & " has no budget behind it. ", "" )
+			    & IF ( ISBLANK ( cr ), "No entity in view has a credible budget.", "On credible budgets revenue is " & Fmt.PctSigned ( cr ) & " vs budget." )
 		isHidden
 		displayFolder: 6 Narrative
 		lineageTag: 1d0c2e8d-f8fa-5fa8-af9e-617136b3ac5a
 
-	/// Narrative: how much of the revenue beat the cost overrun (cost of sales and operating expenses) absorbed.
+	/// Answer 2, cost: overrun against extra revenue where budgets are credible (the core region), and what that does to EBITDA.
 	measure 'Insight Cost Absorption' =
-			VAR rv = [Revenue Var vs Budget] VAR eb = [EBITDA Var vs Budget] VAR ox = [Operating Expenses Var vs Budget] VAR cs = [Cost of Sales Var vs Budget]
-			RETURN IF ( rv > 0 && eb < rv,
-			    "Costs ran " & [Currency Label] & " " & Fmt.Money ( rv - eb ) & " over budget (operating expenses " & Fmt.Money ( -ox ) & ", cost of sales " & Fmt.Money ( -cs ) & "), absorbing " & FORMAT ( DIVIDE ( rv - eb, rv ), "0%" ) & " of the revenue beat.",
-			    IF ( rv > 0, "Costs are within budget: the revenue beat reaches EBITDA in full.", "Revenue is at or below budget." ) )
+			VAR core = NOT ISBLANK ( [EBITDA Var Core] )
+			VAR rv = IF ( core, [Revenue Var Core], [Revenue Var vs Budget] ) VAR eb = IF ( core, [EBITDA Var Core], [EBITDA Var vs Budget] ) VAR ox = IF ( core, [Operating Expenses Var Core], [Operating Expenses Var vs Budget] ) VAR cost = rv - eb
+			RETURN IF ( NOT [Has Revenue Budget], "No budget for this selection, so there is no overrun to measure.",
+			    IF ( core, "In " & [Core Region] & " costs", "Costs" ) & " ran " & [Currency Label] & " " & Fmt.Money ( ABS ( cost ) ) & IF ( cost >= 0, " over", " under" ) & " budget (opex " & Fmt.MoneySigned ( ox ) & ") against revenue " & Fmt.MoneySigned ( rv ) & ": EBITDA is " & Fmt.MoneySigned ( eb ) & "." )
 		isHidden
 		displayFolder: 6 Narrative
 		lineageTag: 86f1de69-9258-5da9-b268-11277e5ae958
 
-	/// Narrative: full-year net income outlook versus budget.
+	/// Answer 3, outlook: full-year net income against budget, the core region apart, and what the method leaves out.
 	measure 'Insight Outlook' =
-			VAR g = [Net Income Outlook FY] - [Net Income Budget FY]
-			RETURN "Full-year outlook: net income " & [Currency Label] & " " & Fmt.Money ( [Net Income Outlook FY] ) & " vs budget " & Fmt.Money ( [Net Income Budget FY] )
-			    & " (" & Fmt.MoneySigned ( g ) & "), assuming the remaining months land on budget."
+			VAR g = [Net Income Outlook FY] - [Net Income Budget FY] VAR gc = [Net Income Var Core]
+			VAR nb = FILTER ( CALCULATETABLE ( VALUES ( Entity[EntityName] ), KEEPFILTERS ( Entity[Region] <> "Eliminations" ) ), [Entity Budget Status] = "No budget" )
+			RETURN IF ( ISBLANK ( [Net Income Budget FY] ), "No full-year budget for this selection.",
+			    "Net income is heading for " & [Currency Label] & " " & Fmt.Money ( [Net Income Outlook FY] ) & " vs budget " & Fmt.Money ( [Net Income Budget FY] ) & " (" & Fmt.MoneySigned ( g ) & IF ( ISBLANK ( gc ), "", "; " & [Core Region] & " " & Fmt.MoneySigned ( gc ) ) & "), if the remaining months land on budget"
+			        & IF ( ISEMPTY ( nb ), ".", "; " & CONCATENATEX ( nb, Entity[EntityName], ", " ) & " has none, so its later months count as zero." ) )
 		isHidden
 		displayFolder: 6 Narrative
 		lineageTag: c03ec82c-69bf-5300-9391-cb020134b121
@@ -1020,7 +1039,7 @@ table _Measures
 		lineageTag: 0d12a3fb-1ec7-5261-875b-3eed66af936c
 
 	/// Title of the monthly actual / outlook / budget chart.
-	measure 'Title BvA Trend' = [Metric Name] & " by month, " & [Selected Fiscal Year] & ": actual to " & FORMAT ( [As Of Month], "mmm" ) & ", then budget"
+	measure 'Title BvA Trend' = VAR m = [Selected Month] RETURN [Metric Name] & " by month, " & [Selected Fiscal Year] & IF ( MONTH ( m ) = 3, ": actual, full year", ": actual to " & FORMAT ( m, "mmm" ) & ", then budget" )
 		isHidden
 		displayFolder: 6 Narrative
 		lineageTag: d7ad63fe-c0fb-5cce-8a7d-25b45956ee7b
@@ -1116,8 +1135,7 @@ table _Measures
 		lineageTag: f86a93e8-49ed-5fac-9859-530eb2001665
 
 	/// Title of the EBITDA variance bridge.
-	measure 'Title EBITDA Bridge' =
-			"EBITDA vs budget: " & Fmt.MoneySigned ( [EBITDA Var vs Budget] ) & ", by driver"
+	measure 'Title EBITDA Bridge' = IF ( ISBLANK ( [EBITDA Var Core] ), "EBITDA vs budget: " & Fmt.MoneySigned ( [EBITDA Var vs Budget] ), [Core Region] & " EBITDA vs budget: " & Fmt.MoneySigned ( [EBITDA Var Core] ) ) & ", by driver"
 		isHidden
 		displayFolder: 6 Narrative
 		lineageTag: 00b8c171-9ba0-57c0-a588-bb7dcef307d7
@@ -1134,22 +1152,20 @@ table _Measures
 		displayFolder: 8 Formatting
 		lineageTag: 76243574-ceef-5703-82e3-a09c1547c840
 
-	/// Card text: full-year net income outlook minus budget.
-	measure 'Net Income Outlook Gap Text' =
-			IF ( ISBLANK ( [Net Income Budget FY] ), "No FY budget", Fmt.MoneyArrow ( ( [Net Income Outlook FY] - [Net Income Budget FY] ) ) & " vs FY budget" )
+	/// Card text: the core region's part of the full-year gap (remaining months are at budget, so it equals its year-to-date variance), by the same rule as the other tiles.
+	measure 'Net Income Outlook Gap Text' = IF ( ISBLANK ( [Net Income Budget FY] ), "No FY budget", IF ( ISBLANK ( [Net Income Var Core] ), Fmt.MoneyArrow ( [Net Income Outlook FY] - [Net Income Budget FY] ), [Core Region] & " " & Fmt.MoneySigned ( [Net Income Var Core] ) ) & " vs FY budget" )
 		isHidden
 		displayFolder: 6 Narrative
 		lineageTag: 4cbf7621-e565-5a2c-9769-798b1981eba4
 
-	/// Green when the full-year net income outlook is at or above the full-year budget.
-	measure 'Net Income Outlook Gap Color' = IF ( ISBLANK ( [Net Income Budget FY] ), [Col Muted], IF ( [Net Income Outlook FY] < [Net Income Budget FY], [Col Bad], [Col Good] ) )
+	/// Green or red by the core region when it is in view, like the other Executive tiles.
+	measure 'Net Income Outlook Gap Color' = VAR g = COALESCE ( [Net Income Var Core], [Net Income Outlook FY] - [Net Income Budget FY] ) RETURN IF ( ISBLANK ( [Net Income Budget FY] ), [Col Muted], IF ( g < 0, [Col Bad], [Col Good] ) )
 		isHidden
 		displayFolder: 8 Formatting
 		lineageTag: 6a88aa11-f863-5c53-8583-5144dd179a30
 
 	/// Card text: change in cash since the previous fiscal year end.
-	measure 'Cash Change Text' =
-			VAR c = [Cash] - CALCULATE ( [Prior Year-End Balance], Line.Accounts ( 101 ) ) RETURN Fmt.MoneyArrow ( c ) & " vs " & [Year-End Label]
+	measure 'Cash Change Text' = VAR c = Line.Change ( 101 ) RETURN IF ( ISBLANK ( c ), "No opening balance", Fmt.MoneyArrow ( c ) & " vs " & [Year-End Label] )
 		isHidden
 		displayFolder: 6 Narrative
 		lineageTag: 4ff6b89b-93cf-5261-ae80-d814407db6f8
@@ -1157,7 +1173,7 @@ table _Measures
 	/// Green when cash is at or above the previous year-end balance, red when it fell.
 	measure 'Cash Change Color' =
 			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			IF ( [Cash] < CALCULATE ( [Prior Year-End Balance], Line.Accounts ( 101 ) ), [Col Bad], [Col Good] )
+			VAR c = Line.Change ( 101 ) RETURN IF ( ISBLANK ( c ), [Col Muted], IF ( c < 0, [Col Bad], [Col Good] ) )
 		isHidden
 		displayFolder: 8 Formatting
 		lineageTag: 880d1dc2-fcf3-5301-a3fa-8a44bcd12557
@@ -1348,19 +1364,44 @@ table _Measures
 		displayFolder: 3 KPIs\Perimeter
 		lineageTag: cf9faa52-479b-561b-ab84-75fb4d3df675
 
-	/// Revenue variance to budget for the core region only.
-	measure 'Revenue Var Core' = VAR r = [Core Region] RETURN CALCULATE ( [Revenue Var vs Budget], KEEPFILTERS ( Entity[Region] = r ) )
+	/// Revenue variance to budget of the core region, net of its own intercompany sales.
+	measure 'Revenue Var Core' =
+			VAR r = [Core Region]
+			VAR ents = CALCULATETABLE ( VALUES ( Entity[EntityKey] ), KEEPFILTERS ( Entity[Region] = r ) )
+			VAR own = CALCULATE ( [Revenue Var vs Budget], KEEPFILTERS ( Entity[Region] = r ) )
+			RETURN IF ( NOT ISBLANK ( own ), own + CALCULATE ( [Revenue Var vs Budget], KEEPFILTERS ( Entity[Region] = "Eliminations" ), TREATAS ( ents, GL[SellerKey] ) ) )
 		displayFolder: 3 KPIs\Perimeter
 		lineageTag: 09e9d7e3-c479-516b-bafc-5d269e216c7a
 
 		formatStringDefinition = Fmt.MoneyFormat ( SELECTEDMEASURE () )
 
-	/// Revenue variance % to budget for the core region only.
-	measure 'Revenue Var % Core' = VAR r = [Core Region] RETURN CALCULATE ( [Revenue Var % vs Budget], KEEPFILTERS ( Entity[Region] = r ) )
+	/// Revenue growth on last year of the core region alone. Like-for-like growth still counts entities that were in their start-up year last year; this does not.
+	measure 'Revenue Growth Core' = VAR r = [Core Region] RETURN CALCULATE ( [Revenue Growth %], KEEPFILTERS ( Entity[Region] = r ) )
+		isHidden
 		displayFolder: 3 KPIs\Perimeter
-		lineageTag: b71eda3b-0aec-5a62-86d1-772bf0cbc27a
+		lineageTag: 0f00bc98-cd09-59dc-87be-d2f6515415b1
 
-		formatStringDefinition = Fmt.PctFormat ( SELECTEDMEASURE (), "+0.0%;-0.0%;-" )
+		formatStringDefinition = Fmt.PctFormat ( SELECTEDMEASURE (), "0.0%;-0.0%;-" )
+
+	/// Operating expense variance to budget of the core region (negative = over budget).
+	measure 'Operating Expenses Var Core' = VAR r = [Core Region] RETURN CALCULATE ( [Operating Expenses Var vs Budget], KEEPFILTERS ( Entity[Region] = r ) )
+		isHidden
+		displayFolder: 3 KPIs\Perimeter
+		lineageTag: 27c9d750-522c-5607-9956-250b34d1aa3b
+
+		formatStringDefinition = Fmt.MoneyFormat ( SELECTEDMEASURE () )
+
+	/// Cost of sales variance to budget of the core region, net of its own intercompany sales (negative = over budget).
+	measure 'Cost of Sales Var Core' =
+			VAR r = [Core Region]
+			VAR ents = CALCULATETABLE ( VALUES ( Entity[EntityKey] ), KEEPFILTERS ( Entity[Region] = r ) )
+			VAR own = CALCULATE ( [Cost of Sales Var vs Budget], KEEPFILTERS ( Entity[Region] = r ) )
+			RETURN IF ( NOT ISBLANK ( own ), own + CALCULATE ( [Cost of Sales Var vs Budget], KEEPFILTERS ( Entity[Region] = "Eliminations" ), TREATAS ( ents, GL[SellerKey] ) ) )
+		isHidden
+		displayFolder: 3 KPIs\Perimeter
+		lineageTag: 2f84ee2d-b819-56f2-9cd1-f8cd415ca7fd
+
+		formatStringDefinition = Fmt.MoneyFormat ( SELECTEDMEASURE () )
 
 	/// EBITDA variance to budget for the core region only.
 	measure 'EBITDA Var Core' = VAR r = [Core Region] RETURN CALCULATE ( [EBITDA Var vs Budget], KEEPFILTERS ( Entity[Region] = r ) )
@@ -1369,35 +1410,37 @@ table _Measures
 
 		formatStringDefinition = Fmt.MoneyFormat ( SELECTEDMEASURE () )
 
-	/// Revenue variance from entities whose budget is weak (built on their start-up year); intercompany eliminations excluded.
+	/// Revenue variance of the entities whose budget was built on their start-up year, net of their own intercompany sales: a planning gap, not outperformance.
 	measure 'Revenue Var Weak Budget' =
-			// Per-entity pattern: evaluated entity by entity and then summed, because the rule applies to each entity separately.
-			CALCULATE ( SUMX ( VALUES ( Entity[EntityKey] ), IF ( NOT ISBLANK ( [Revenue Budget] ) && NOT [Budget Is Credible], [Revenue Var vs Budget] ) ), KEEPFILTERS ( Entity[Region] <> "Eliminations" ) )
+			// Intercompany eliminations follow the seller (GL[SellerKey]): an entity's variance is net of its own intercompany sales (found in review, 23 Dec 2026: charging every elimination to the credible entities understated them by CAD 349K).
+			VAR ents = FILTER ( VALUES ( Entity[EntityKey] ), CALCULATE ( SELECTEDVALUE ( Entity[Region] ) ) <> "Eliminations" && [Has Revenue Budget] && NOT [Budget Is Credible] )
+			VAR own = CALCULATE ( [Revenue Var vs Budget], ents )
+			VAR eliminated = CALCULATE ( [Revenue Var vs Budget], KEEPFILTERS ( Entity[Region] = "Eliminations" ), TREATAS ( ents, GL[SellerKey] ) )
+			RETURN IF ( NOT ISEMPTY ( ents ), own + eliminated )
 		displayFolder: 3 KPIs\Perimeter
 		lineageTag: 824cc2e5-14d8-5f21-aefb-bb4e934470f8
 
 		formatStringDefinition = Fmt.MoneyFormat ( SELECTEDMEASURE () )
 
-	/// Revenue variance from entities with no revenue budget (all of their revenue); intercompany eliminations excluded.
+	/// Revenue of the entities that have no budget, net of their own intercompany sales.
 	measure 'Revenue Var No Budget' =
-			// Per-entity pattern: evaluated entity by entity and then summed, because the rule applies to each entity separately.
-			CALCULATE ( SUMX ( VALUES ( Entity[EntityKey] ), IF ( ISBLANK ( [Revenue Budget] ), [Revenue Var vs Budget] ) ), KEEPFILTERS ( Entity[Region] <> "Eliminations" ) )
+			// Intercompany eliminations follow the seller (GL[SellerKey]): an entity's variance is net of its own intercompany sales (found in review, 23 Dec 2026: charging every elimination to the credible entities understated them by CAD 349K).
+			VAR ents = FILTER ( VALUES ( Entity[EntityKey] ), CALCULATE ( SELECTEDVALUE ( Entity[Region] ) ) <> "Eliminations" && NOT ISBLANK ( [Entity First Month] ) && NOT [Has Revenue Budget] )
+			VAR own = CALCULATE ( [Revenue Var vs Budget], ents )
+			VAR eliminated = CALCULATE ( [Revenue Var vs Budget], KEEPFILTERS ( Entity[Region] = "Eliminations" ), TREATAS ( ents, GL[SellerKey] ) )
+			RETURN IF ( NOT ISEMPTY ( ents ), own + eliminated )
 		displayFolder: 3 KPIs\Perimeter
 		lineageTag: cf103137-78cc-5d5c-9716-5444bc4c3af7
 
 		formatStringDefinition = Fmt.MoneyFormat ( SELECTEDMEASURE () )
 
-	/// Revenue variance on intercompany eliminations (counted inside the credible-budget variance, shown as its own bridge step).
-	measure 'Revenue Var Eliminations' = CALCULATE ( [Revenue Var vs Budget], KEEPFILTERS ( Entity[Region] = "Eliminations" ) )
-		displayFolder: 3 KPIs\Perimeter
-		lineageTag: 53cb9616-1d8a-5c16-a841-6748f9a78134
-
-		formatStringDefinition = Fmt.MoneyFormat ( SELECTEDMEASURE () )
-
-	/// Revenue variance from entities with a credible budget (not built on their start-up year), including intercompany eliminations.
+	/// Revenue variance to budget of the entities with a credible budget, net of their own intercompany sales. The figure this pack judges revenue on.
 	measure 'Revenue Var Credible' =
-			// Per-entity pattern: evaluated entity by entity and then summed, because the rule applies to each entity separately.
-			SUMX ( VALUES ( Entity[EntityKey] ), IF ( [Budget Is Credible], [Revenue Var vs Budget] ) )
+			// Intercompany eliminations follow the seller (GL[SellerKey]): an entity's variance is net of its own intercompany sales (found in review, 23 Dec 2026: charging every elimination to the credible entities understated them by CAD 349K).
+			VAR ents = FILTER ( VALUES ( Entity[EntityKey] ), [Budget Is Credible] )
+			VAR own = CALCULATE ( [Revenue Var vs Budget], ents )
+			VAR eliminated = CALCULATE ( [Revenue Var vs Budget], KEEPFILTERS ( Entity[Region] = "Eliminations" ), TREATAS ( ents, GL[SellerKey] ) )
+			RETURN IF ( NOT ISEMPTY ( ents ), own + eliminated )
 		displayFolder: 3 KPIs\Perimeter
 		lineageTag: 8e50f408-2de5-533f-8cf5-2d4bd65c3219
 
@@ -1405,8 +1448,9 @@ table _Measures
 
 	/// Revenue variance % to budget for entities with a credible budget: the like-for-like budget performance.
 	measure 'Revenue Var % Credible' =
-			// Per-entity pattern: the same rule as Revenue Var Credible, applied to the budget so numerator and denominator cover the same entities.
-			DIVIDE ( [Revenue Var Credible], ABS ( SUMX ( VALUES ( Entity[EntityKey] ), IF ( [Budget Is Credible], [Revenue Budget] ) ) ) )
+			VAR ents = FILTER ( VALUES ( Entity[EntityKey] ), [Budget Is Credible] )
+			VAR base = CALCULATE ( [Revenue Budget], ents ) + CALCULATE ( [Revenue Budget], KEEPFILTERS ( Entity[Region] = "Eliminations" ), TREATAS ( ents, GL[SellerKey] ) )
+			RETURN DIVIDE ( [Revenue Var Credible], ABS ( base ) )
 		displayFolder: 3 KPIs\Perimeter
 		lineageTag: 18297827-f8e8-5718-9eee-8cbe95d3d213
 
@@ -1469,14 +1513,6 @@ table _Measures
 		formatString: #,0
 		displayFolder: 3 KPIs\People
 		lineageTag: 8cbba16c-e7cf-5cea-a387-7d7e92bde8ac
-
-	/// Salaries and benefits: actual minus budget (negative = over budget).
-	measure 'Salaries Var vs Budget' =
-			CALCULATE ( [Actual (Period)], Line.Accounts ( 6 ) ) - CALCULATE ( [Budget (Period)], Line.Accounts ( 6 ) )
-		displayFolder: 3 KPIs\People
-		lineageTag: 3dc573d2-7f21-5dd4-9484-47d39bc5e63c
-
-		formatStringDefinition = Fmt.MoneyFormat ( SELECTEDMEASURE () )
 
 	/// Salaries & benefits for the period / closing headcount.
 	measure 'Salary Cost per Head' =
@@ -1591,22 +1627,22 @@ table _Measures
 
 	/// Insight subtitle: one sentence computed from the data behind the visual; rewrites itself with every filter.
 	measure 'Sub Revenue Bridge' =
-			// Share of the beat outside credible budgets (net of eliminations) ties to the answer sentence (review 22 Dec 2026).
-			VAR tot = [Revenue Var vs Budget] VAR ce = CALCULATE ( [Revenue Var Credible], KEEPFILTERS ( Entity[Region] <> "Eliminations" ) ) VAR el = [Revenue Var Eliminations]
-			VAR rule = ". Weak = built on the entity's start-up year; neutral colours: composition, not performance."
-			RETURN IF ( tot > 0 && NOT ISBLANK ( [Revenue Budget] ),
-			    IF ( ce < 0, "All of the beat (and more)", FORMAT ( DIVIDE ( tot - ce, tot ), "0%" ) & " of the beat" ) & " is weak or missing budgets net of eliminations; credible budgets " & Fmt.MoneySigned ( ce + 0 ) & rule,
-			    "Weak and missing budgets " & Fmt.MoneySigned ( [Revenue Var Weak Budget] + [Revenue Var No Budget] + 0 ) & " · credible " & Fmt.MoneySigned ( ce + 0 ) & " · eliminations " & Fmt.MoneySigned ( el + 0 ) & rule )
+			IF ( NOT [Has Revenue Budget], "No budget to compare with.",
+			    "Credible " & Fmt.MoneySigned ( [Revenue Var Credible] + 0 ) & "; weak or missing budgets " & Fmt.MoneySigned ( [Revenue Var Weak Budget] + [Revenue Var No Budget] + 0 ) & ". Each entity is net of its own intercompany sales; neutral colours: composition, not performance." )
 		isHidden
 		displayFolder: 6 Narrative\Subtitles
 		lineageTag: 31b75a08-c5e3-5860-9294-59fb687b373e
 
 	/// Insight subtitle: one sentence computed from the data behind the visual; rewrites itself with every filter.
 	measure 'Sub EBITDA Bridge' =
-			VAR r = [Revenue Var vs Budget] VAR c = [Cost of Sales Var vs Budget] VAR o = [Operating Expenses Var vs Budget]
-			VAR worst = MIN ( r, MIN ( c, o ) )
-			VAR nm = IF ( worst = o, "Operating expenses are", IF ( worst = c, "Cost of sales is", "Revenue is" ) )
-			RETURN IF ( worst < 0, nm & " the largest drag (" & Fmt.MoneySigned ( worst ) & ")" & IF ( worst = o && [Salaries Var vs Budget] < 0, "; salaries are " & FORMAT ( DIVIDE ( [Salaries Var vs Budget], o ), "0%" ) & " of it.", "." ), "Every driver is favourable to budget." )
+			VAR core = NOT ISBLANK ( [EBITDA Var Core] ) VAR r = IF ( core, [Revenue Var Core], [Revenue Var vs Budget] )
+			VAR k = IF ( core, [Cost of Sales Var Core], [Cost of Sales Var vs Budget] )
+			VAR o = IF ( core, [Operating Expenses Var Core], [Operating Expenses Var vs Budget] ) 
+			VAR reg = [Core Region]
+			VAR dep = IF ( core && o < 0, TOPN ( 2, FILTER ( ADDCOLUMNS ( VALUES ( Department[DepartmentName] ), "@v", [Operating Expenses Var Core] ), [@v] < 0 ), [@v], ASC ) )
+			RETURN IF ( NOT [Has Revenue Budget], "No budget to compare with.",
+			    IF ( core, "The budgets worth judging: ", "" ) & "revenue " & Fmt.MoneySigned ( r ) & ", costs " & Fmt.MoneySigned ( k + o ) & "."
+			        & IF ( core && o < 0, " " & FORMAT ( DIVIDE ( SUMX ( dep, [@v] ), o ), "0%" ) & " of the opex overrun: " & CONCATENATEX ( dep, Department[DepartmentName], ", ", [@v], ASC ) & ".", "" ) )
 		isHidden
 		displayFolder: 6 Narrative\Subtitles
 		lineageTag: 40910aaa-4560-5750-8433-e8ab9e50cf3a
@@ -1625,8 +1661,7 @@ table _Measures
 	measure 'Metric Actual (in context)' =
 			// Template pattern: the report line (or metric) in context decides which accounts are summed, via TREATAS.
 			VAR lk = SELECTEDVALUE ( Metric[LineKey], 3 )
-			VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = lk )
-			RETURN CALCULATE ( [Actual], TREATAS ( accts, Account[AccountKey] ) )
+			RETURN CALCULATE ( [Actual], Line.Accounts ( lk ) )
 		displayFolder: 5 Metric Selector
 		lineageTag: f83deecd-192c-592c-b742-2fb96a11b29b
 
@@ -1636,8 +1671,7 @@ table _Measures
 	measure 'Metric Budget (in context)' =
 			// Template pattern: the report line (or metric) in context decides which accounts are summed, via TREATAS.
 			VAR lk = SELECTEDVALUE ( Metric[LineKey], 3 )
-			VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = lk )
-			RETURN CALCULATE ( [Budget], TREATAS ( accts, Account[AccountKey] ) )
+			RETURN CALCULATE ( [Budget], Line.Accounts ( lk ) )
 		displayFolder: 5 Metric Selector
 		lineageTag: 8653f4f0-6818-514f-8ce4-18abdddc567a
 
@@ -1651,15 +1685,17 @@ table _Measures
 			VAR t = ADDCOLUMNS ( ms, "@d", VAR m = [@m] RETURN CALCULATE ( [Metric Actual (in context)] - [Metric Budget (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = m ) )
 			VAR beat = COUNTROWS ( FILTER ( t, [@d] > 0 ) ) + 0
 			VAR best = TOPN ( 1, t, [@d], DESC )
-			RETURN "Better than budget in " & beat & " of " & COUNTROWS ( t ) & " months; best " & FORMAT ( MAXX ( best, [@m] ), "mmm yyyy" ) & " (" & Fmt.MoneySigned ( MAXX ( best, [@d] ) ) & ")."
+			RETURN IF ( ISBLANK ( [Metric Budget FY] ), "No budget for this selection.", "Better than budget in " & beat & " of " & COUNTROWS ( t ) & " months; best " & FORMAT ( MAXX ( best, [@m] ), "mmm yyyy" ) & " (" & Fmt.MoneySigned ( MAXX ( best, [@d] ) ) & ")." )
 		isHidden
 		displayFolder: 6 Narrative\Subtitles
 		lineageTag: f997fc4e-d079-5c83-91d4-270aa7c18c04
 
-	/// Insight subtitle: one sentence computed from the data behind the visual; rewrites itself with every filter.
+	/// Gap to the full-year budget and the entities the outlook leaves out because they have no budget.
 	measure 'Sub Cumulative' =
 			VAR g = [Metric Outlook Gap]
-			RETURN FORMAT ( DIVIDE ( g, ABS ( [Metric Budget FY] ) ), "+0.0%;-0.0%" ) & " vs full-year budget. Upside case: Rolling Forecast."
+			VAR nb = FILTER ( CALCULATETABLE ( VALUES ( Entity[EntityName] ), KEEPFILTERS ( Entity[Region] <> "Eliminations" ) ), [Entity Budget Status] = "No budget" )
+			RETURN IF ( ISBLANK ( [Metric Budget FY] ), "No full-year budget for this selection.",
+			    FORMAT ( DIVIDE ( g, ABS ( [Metric Budget FY] ) ), "+0.0%;-0.0%" ) & " vs full-year budget" & IF ( ISEMPTY ( nb ), ".", "; nothing after the close for " & CONCATENATEX ( nb, Entity[EntityName], ", " ) & " (no budget)." ) )
 		isHidden
 		displayFolder: 6 Narrative\Subtitles
 		lineageTag: f62b7458-62bc-57de-a653-8f4abbd3e1d6
@@ -1702,10 +1738,11 @@ table _Measures
 		displayFolder: 6 Narrative\Subtitles
 		lineageTag: 792a143d-e026-572a-8db6-62269c315094
 
-	/// Insight subtitle: one sentence computed from the data behind the visual; rewrites itself with every filter.
+	/// The funding answer: what operations generated, what equity movements and capital expenditure used, and what that did to cash.
 	measure 'Sub Cash' =
-			VAR c = CALCULATE ( [Closing Balance], Line.Accounts ( 101 ) ) - CALCULATE ( [Prior Year-End Balance], Line.Accounts ( 101 ) ) VAR r = CALCULATE ( [Closing Balance], Line.Accounts ( 102 ) ) - CALCULATE ( [Prior Year-End Balance], Line.Accounts ( 102 ) )
-			RETURN "Since the March year end, cash " & Fmt.MoneySigned ( c ) & " and receivables " & Fmt.MoneySigned ( r ) & IF ( c < 0 && r >= -0.5 * c && [Revenue Growth %] > 0, ": growth is being financed through customer credit.", "." )
+			VAR cfo = [Cash from Operations] VAR eq = [Equity Roll-forward Gap] VAR cx = [Capital Expenditure] VAR c = [Cash Change YTD]
+			RETURN IF ( NOT [Has Opening Balance], "No opening balance before the ledger starts (" & FORMAT ( CALCULATE ( MIN ( GL[Month] ), REMOVEFILTERS (), GL[Scenario] = "Actual" ), "mmm yyyy" ) & "), so cash movements are not shown.",
+			    "Since " & [Year-End Label] & " operations " & IF ( cfo >= 0, "generated ", "used " ) & Fmt.Money ( ABS ( cfo ) ) & "; equity movements other than profit " & IF ( eq < 0, "took ", "added " ) & Fmt.Money ( ABS ( eq ) ) & " and capex " & Fmt.Money ( ABS ( cx ) ) & ", so cash moved " & Fmt.MoneySigned ( c ) & "." )
 		isHidden
 		displayFolder: 6 Narrative\Subtitles
 		lineageTag: f5caa0f5-2252-5cd0-9fdb-d589dc98c2e2
@@ -1726,7 +1763,7 @@ table _Measures
 		lineageTag: 2ea5f0af-0a59-5af6-bd26-fcc1a2b3b35d
 
 	/// Insight subtitle: one sentence computed from the data behind the visual; rewrites itself with every filter.
-	measure 'Sub EDA' = "Independent pandas analysis (docs/eda); a separate recalculation matches the model within $1 on 251 values (docs/11)."
+	measure 'Sub EDA' = "Independent pandas analysis (docs/eda); a separate recalculation matches the model within $1 on 335 values (docs/11)."
 		isHidden
 		displayFolder: 6 Narrative\Subtitles
 		lineageTag: 1688cde7-ddba-57dc-a38a-ba0be37e5120
@@ -1756,7 +1793,7 @@ table _Measures
 		lineageTag: e6179a93-8f3d-5951-9430-5df46de6b866
 
 	/// Page subtitle of the P&L page: the key figures in one line.
-	measure 'PS IS' = "Gross margin " & IF ( ABS ( [Gross Profit Margin %] ) > 9.99, "n.m.", FORMAT ( [Gross Profit Margin %], "0.0%" ) ) & " (" & FORMAT ( [Gross Profit Margin pts vs Budget] * 100, "+0.0;-0.0" ) & " pts vs budget) · EBITDA margin " & IF ( ABS ( [EBITDA Margin %] ) > 9.99, "n.m.", FORMAT ( [EBITDA Margin %], "0.0%" ) ) & " · opex " & IF ( ABS ( [OpEx % of Revenue] ) > 9.99, "n.m.", FORMAT ( [OpEx % of Revenue], "0.0%" ) ) & " of revenue."
+	measure 'PS IS' = "Gross margin " & IF ( ABS ( [Gross Profit Margin %] ) > 9.99, "n.m.", FORMAT ( [Gross Profit Margin %], "0.0%" ) ) & IF ( [Has Revenue Budget], " (" & FORMAT ( [Gross Profit Margin pts vs Budget] * 100, "+0.0;-0.0" ) & " pts vs budget)", " (no budget)" ) & " · EBITDA margin " & IF ( ABS ( [EBITDA Margin %] ) > 9.99, "n.m.", FORMAT ( [EBITDA Margin %], "0.0%" ) ) & " · opex " & IF ( ABS ( [OpEx % of Revenue] ) > 9.99, "n.m.", FORMAT ( [OpEx % of Revenue], "0.0%" ) ) & " of revenue."
 		isHidden
 		displayFolder: 6 Narrative\Page headers
 		lineageTag: 9f9ef4ca-24d0-554c-b5c9-177995cf6a76
@@ -1781,7 +1818,7 @@ table _Measures
 
 	/// Page subtitle of the Executive page: the key figures in one line.
 	measure 'PS Executive' =
-			"Revenue " & Fmt.PctSigned ( [Revenue Var % vs Budget] ) & " vs budget · EBITDA " & Fmt.PctSigned ( [EBITDA Var % vs Budget] ) & " · net income outlook " & Fmt.MoneySigned ( [Net Income Outlook FY] - [Net Income Budget FY] ) & " vs FY budget"
+			IF ( NOT [Has Revenue Budget], "No budget for this selection · revenue " & Fmt.Money ( [Revenue] ) & " · EBITDA " & Fmt.Money ( [EBITDA] ), "Revenue " & Fmt.PctSigned ( [Revenue Var % vs Budget] ) & " vs budget · EBITDA " & Fmt.PctSigned ( [EBITDA Var % vs Budget] ) & " · net income outlook " & Fmt.MoneySigned ( [Net Income Outlook FY] - [Net Income Budget FY] ) & " vs FY budget" )
 		isHidden
 		displayFolder: 6 Narrative\Page headers
 		lineageTag: d5f50349-82ea-5ad0-a2b7-0ab13ed0e3cb
@@ -1877,32 +1914,36 @@ table _Measures
 		lineageTag: 5ebb3f79-9f1e-5395-8fd3-439d9ee89bbe
 
 	/// Value-axis end for the revenue bridge: highest running total plus 18% of the range, so the labels above the bars have room.
-	measure 'Axis Max Revenue Bridge' = VAR a = CALCULATE ( [Revenue Var Credible], KEEPFILTERS ( Entity[Region] <> "Eliminations" ) ) VAR b = a + [Revenue Var Eliminations] VAR c = b + [Revenue Var Weak Budget] VAR d = c + [Revenue Var No Budget] VAR hi = MAX ( 0, MAX ( MAX ( a, b ), MAX ( c, d ) ) ) VAR lo = MIN ( 0, MIN ( MIN ( a, b ), MIN ( c, d ) ) ) RETURN hi + 0.18 * ( hi - lo )
+	measure 'Axis Max Revenue Bridge' = VAR a = [Revenue Var Credible] VAR b = a + [Revenue Var Weak Budget] VAR c = b + [Revenue Var No Budget] VAR hi = MAX ( 0, MAX ( a, MAX ( b, c ) ) ) VAR lo = MIN ( 0, MIN ( a, MIN ( b, c ) ) ) RETURN hi + 0.18 * ( hi - lo )
 		isHidden
 		displayFolder: 10 Layout
 		lineageTag: e3b84817-49df-5b77-b050-3abd399832ae
 
 	/// Value-axis start for the revenue bridge: lowest running total minus 12% of the range, so labels below falling bars have room.
-	measure 'Axis Min Revenue Bridge' = VAR a = CALCULATE ( [Revenue Var Credible], KEEPFILTERS ( Entity[Region] <> "Eliminations" ) ) VAR b = a + [Revenue Var Eliminations] VAR c = b + [Revenue Var Weak Budget] VAR d = c + [Revenue Var No Budget] VAR hi = MAX ( 0, MAX ( MAX ( a, b ), MAX ( c, d ) ) ) VAR lo = MIN ( 0, MIN ( MIN ( a, b ), MIN ( c, d ) ) ) RETURN lo - 0.12 * ( hi - lo )
+	measure 'Axis Min Revenue Bridge' = VAR a = [Revenue Var Credible] VAR b = a + [Revenue Var Weak Budget] VAR c = b + [Revenue Var No Budget] VAR hi = MAX ( 0, MAX ( a, MAX ( b, c ) ) ) VAR lo = MIN ( 0, MIN ( a, MIN ( b, c ) ) ) RETURN lo - 0.12 * ( hi - lo )
 		isHidden
 		displayFolder: 10 Layout
 		lineageTag: 94d51d54-5755-563d-b5ce-c148bec47f16
 
 	/// Value-axis end for the EBITDA bridge: highest running total plus 18% of the range, so the labels above the bars have room.
-	measure 'Axis Max EBITDA Bridge' = VAR r = [Revenue Var vs Budget] VAR c = r + [Cost of Sales Var vs Budget] VAR t = c + [Operating Expenses Var vs Budget] VAR hi = MAX ( 0, MAX ( r, MAX ( c, t ) ) ) VAR lo = MIN ( 0, MIN ( r, MIN ( c, t ) ) ) RETURN hi + 0.18 * ( hi - lo )
+	measure 'Axis Max EBITDA Bridge' = VAR core = NOT ISBLANK ( [EBITDA Var Core] ) VAR r = IF ( core, [Revenue Var Core], [Revenue Var vs Budget] ) VAR k = IF ( core, [Cost of Sales Var Core], [Cost of Sales Var vs Budget] ) VAR o = IF ( core, [Operating Expenses Var Core], [Operating Expenses Var vs Budget] ) VAR c = r + k VAR t = c + o VAR hi = MAX ( 0, MAX ( r, MAX ( c, t ) ) ) VAR lo = MIN ( 0, MIN ( r, MIN ( c, t ) ) ) RETURN hi + 0.18 * ( hi - lo )
 		isHidden
 		displayFolder: 10 Layout
 		lineageTag: d54474b3-4ba9-510c-9d55-5d1180ff64f2
 
 	/// Value-axis start for the EBITDA bridge: lowest running total minus 12% of the range, so labels below falling bars have room.
-	measure 'Axis Min EBITDA Bridge' = VAR r = [Revenue Var vs Budget] VAR c = r + [Cost of Sales Var vs Budget] VAR t = c + [Operating Expenses Var vs Budget] VAR hi = MAX ( 0, MAX ( r, MAX ( c, t ) ) ) VAR lo = MIN ( 0, MIN ( r, MIN ( c, t ) ) ) RETURN lo - 0.12 * ( hi - lo )
+	measure 'Axis Min EBITDA Bridge' = VAR core = NOT ISBLANK ( [EBITDA Var Core] ) VAR r = IF ( core, [Revenue Var Core], [Revenue Var vs Budget] ) VAR k = IF ( core, [Cost of Sales Var Core], [Cost of Sales Var vs Budget] ) VAR o = IF ( core, [Operating Expenses Var Core], [Operating Expenses Var vs Budget] ) VAR c = r + k VAR t = c + o VAR hi = MAX ( 0, MAX ( r, MAX ( c, t ) ) ) VAR lo = MIN ( 0, MIN ( r, MIN ( c, t ) ) ) RETURN lo - 0.12 * ( hi - lo )
 		isHidden
 		displayFolder: 10 Layout
 		lineageTag: c51fe50a-6600-55ab-a359-12101d096444
 
 	/// Overview subtitle: the finding in one line (share of the revenue beat from outside the core region, and revenue on credible budgets).
 	measure 'Answer Short' =
-			VAR core = [Core Region] VAR rv = [Revenue Var vs Budget] VAR rc = [Revenue Var Core] VAR share = DIVIDE ( rv - rc, rv ) VAR pt = [Revenue Var % vs Budget] VAR cr = [Revenue Var % Credible] RETURN IF ( NOT ISBLANK ( rc ) && ABS ( rv - rc ) >= 1 && rv > 0 && share > 0.5, FORMAT ( share, "0%" ) & " of the " & Fmt.PctSigned ( pt ) & " revenue beat came from outside " & core & "; on credible budgets revenue is " & Fmt.PctSigned ( cr ) & ".", "Revenue " & Fmt.PctSigned ( pt ) & " vs budget; on credible budgets " & Fmt.PctSigned ( cr ) & "." )
+			VAR share = [Beat Outside Core Text] VAR cr = [Revenue Var % Credible]
+			RETURN SWITCH ( TRUE (),
+			    NOT [Has Revenue Budget], "No budget for this selection: compare with last year instead.",
+			    NOT ISBLANK ( share ), "Revenue " & Fmt.PctSigned ( [Revenue Var % vs Budget] ) & " vs budget, but " & share & " came from outside " & [Core Region] & "; on credible budgets " & Fmt.PctSigned ( cr ) & ".",
+			    "Revenue " & Fmt.PctSigned ( [Revenue Var % vs Budget] ) & " vs budget" & IF ( ISBLANK ( cr ), "; no credible budget in view.", "; on credible budgets " & Fmt.PctSigned ( cr ) & "." ) )
 		isHidden
 		displayFolder: 10 Layout
 		lineageTag: e3c8ce99-c7b1-5c2b-9766-cf2c856c5367
@@ -1968,21 +2009,26 @@ table _Measures
 
 	/// Executive sentence 1: what happened (revenue and EBITDA against budget, full-year net income outlook against budget).
 	measure 'Exec What Happened' =
-			IF ( ISBLANK ( [Revenue Budget] ), "Revenue " & Fmt.Money ( [Revenue] ) & " and EBITDA " & Fmt.Money ( [EBITDA] ) & " with no budget for this selection; full-year net income is heading for " & Fmt.Money ( [Net Income Outlook FY] ) & ".", "Revenue " & Fmt.Money ( [Revenue] ) & " is " & Fmt.PctSigned ( [Revenue Var % vs Budget] ) & " vs budget and EBITDA " & Fmt.Money ( [EBITDA] ) & " is " & Fmt.PctSigned ( [EBITDA Var % vs Budget] ) & "; full-year net income is heading for " & Fmt.Money ( [Net Income Outlook FY] ) & " against a " & Fmt.Money ( [Net Income Budget FY] ) & " budget." )
+			IF ( NOT [Has Revenue Budget], "Revenue " & Fmt.Money ( [Revenue] ) & " and EBITDA " & Fmt.Money ( [EBITDA] ) & " with no budget for this selection; full-year net income is heading for " & Fmt.Money ( [Net Income Outlook FY] ) & ".", "Revenue " & Fmt.Money ( [Revenue] ) & " is " & Fmt.PctSigned ( [Revenue Var % vs Budget] ) & " vs budget and EBITDA " & Fmt.Money ( [EBITDA] ) & " is " & Fmt.PctSigned ( [EBITDA Var % vs Budget] ) & "; full-year net income is heading for " & Fmt.Money ( [Net Income Outlook FY] ) & " against a " & Fmt.Money ( [Net Income Budget FY] ) & " budget." )
 		isHidden
 		displayFolder: 6 Narrative
 		lineageTag: 107a485d-4e38-5bb5-aa12-2c8733db3e33
 
 	/// Executive sentence 2: why (share of the beat from entities with weak or no budgets, and how much of the beat costs absorbed).
 	measure 'Exec Why' =
-			VAR rv = [Revenue Var vs Budget] VAR rc = [Revenue Var Core] VAR eb = [EBITDA Var vs Budget] VAR share = DIVIDE ( rv - rc, rv ) VAR absorb = DIVIDE ( rv - eb, rv ) VAR costs = IF ( rv - eb >= 0, "costs ran " & Fmt.Money ( rv - eb ) & " over budget", "costs came in " & Fmt.Money ( eb - rv ) & " under budget" ) RETURN SWITCH ( TRUE (), ISBLANK ( [Revenue Budget] ), "There is no budget to explain a variance against in this selection.", rv > 0 && NOT ISBLANK ( rc ) && share > 0.5, "The beat is perimeter, not performance: " & FORMAT ( share, "0%" ) & " of it came from entities outside " & [Core Region] & " with weak or no budgets, and " & costs & IF ( absorb > 1, ", more than the whole revenue beat.", IF ( absorb > 0, ", absorbing " & FORMAT ( absorb, "0%" ) & " of the revenue beat.", "." ) ), rv > 0, "Revenue beat budget by " & Fmt.Money ( rv ) & " and " & costs & ", so EBITDA is " & Fmt.MoneySigned ( eb ) & " vs budget.", "Revenue is " & Fmt.MoneySigned ( rv ) & " vs budget and " & costs & ", so EBITDA is " & Fmt.MoneySigned ( eb ) & " vs budget." )
+			VAR share = [Beat Outside Core Text] VAR rv = [Revenue Var vs Budget] VAR eb = [EBITDA Var vs Budget]
+			VAR rc = [Revenue Var Core] VAR ec = [EBITDA Var Core] VAR cc = ec - rc
+			RETURN SWITCH ( TRUE (),
+			    NOT [Has Revenue Budget], "There is no budget to explain a variance against in this selection.",
+			    NOT ISBLANK ( share ), "The beat is perimeter, not performance: " & share & " came from entities with weak or no budgets. In " & [Core Region] & ", where budgets are credible, revenue is " & Fmt.MoneySigned ( rc ) & " but costs ran " & Fmt.Money ( ABS ( cc ) ) & IF ( cc < 0, " over", " under" ) & ", so EBITDA is " & Fmt.MoneySigned ( ec ) & ".",
+			    "Revenue is " & Fmt.MoneySigned ( rv ) & " vs budget and costs ran " & Fmt.Money ( ABS ( eb - rv ) ) & IF ( eb < rv, " over", " under" ) & ", so EBITDA is " & Fmt.MoneySigned ( eb ) & "." )
 		isHidden
 		displayFolder: 6 Narrative
 		lineageTag: 1f3b4b2b-9b0b-5c3e-95e6-1b31e5bd8894
 
 	/// Executive sentence 3: what to do (judge on credible budgets and the core region, rebase budgets, plan on the budget-based outlook).
 	measure 'Exec What To Do' =
-			IF ( ISBLANK ( [Revenue Budget] ), "Set a budget for this selection before judging its performance; until then compare it with the prior year and with the plan for the year.", IF ( ISBLANK ( [Revenue Var % Credible] ) || ISBLANK ( [EBITDA Var Core] ), "No entity in this selection has a credible budget (each was built on a start-up year): rebase them before using the variances, and plan the year on the budget-based outlook.", "Judge performance on credible budgets (revenue " & Fmt.PctSigned ( [Revenue Var % Credible] ) & ") and on " & [Core Region] & " (EBITDA " & Fmt.MoneySigned ( [EBITDA Var Core] ) & "); rebase the newer entities' budgets; plan the year on the budget-based outlook and treat the run-rate view as upside." ) )
+			IF ( NOT [Has Revenue Budget], "Set a budget for this selection before judging its performance; until then compare it with the prior year and with the plan for the year.", IF ( ISBLANK ( [Revenue Var % Credible] ) || ISBLANK ( [EBITDA Var Core] ), "No entity in this selection has a credible budget (each was built on a start-up year): rebase them before using the variances, and plan the year on the budget-based outlook.", "Judge performance on credible budgets (revenue " & Fmt.PctSigned ( [Revenue Var % Credible] ) & ") and on " & [Core Region] & " (EBITDA " & Fmt.MoneySigned ( [EBITDA Var Core] ) & "); rebase the newer entities' budgets; plan the year on the budget-based outlook and treat the run-rate view as upside." ) )
 		isHidden
 		displayFolder: 6 Narrative
 		lineageTag: a890a414-2ac9-5196-b9e8-1fccb3e878bc
@@ -2023,8 +2069,8 @@ table _Measures
 		displayFolder: 11 KPI Cards
 		lineageTag: 59675677-fe2c-514e-8cc1-a4295b8b0fdc
 
-	/// Card text: total revenue growth versus last year.
-	measure 'Revenue Growth Short' = "Total growth " & Fmt.PctSigned ( [Revenue Growth %] ) & " vs PY"
+	/// Card text: growth of the core region, because like-for-like still includes entities that were starting up last year.
+	measure 'Revenue Growth Short' = IF ( ISBLANK ( [Revenue Growth Core] ), "Total " & Fmt.PctSigned ( [Revenue Growth %] ), [Core Region] & " " & Fmt.PctSigned ( [Revenue Growth Core] ) ) & " vs PY"
 		isHidden
 		displayFolder: 11 KPI Cards
 		lineageTag: 29fe8f84-f7e8-514f-8da7-0ad7317e3659
@@ -2046,7 +2092,7 @@ table _Measures
 		lineageTag: fcb3ff20-7ade-5e07-a9a8-489b98a0a26a
 
 	/// EBITDA margin versus budget margin, in percentage points.
-	measure 'EBITDA Margin Text' = FORMAT ( [EBITDA Margin pts vs Budget] * 100, "▲ 0.0;▼ 0.0;0.0" ) & " pts vs budget"
+	measure 'EBITDA Margin Text' = VAR d = [EBITDA Margin pts vs Budget] RETURN IF ( ISBLANK ( d ), "No budget", FORMAT ( d * 100, "▲ 0.0;▼ 0.0;0.0" ) & " pts vs budget" )
 		isHidden
 		displayFolder: 3 KPIs\Margins
 		lineageTag: d160d12d-0ff6-52fd-b854-a46a1b16257c
@@ -2066,7 +2112,7 @@ table _Measures
 		lineageTag: c1d1e839-c028-554f-b265-cb86762f0474
 
 	/// Operating-expense ratio versus the budget ratio, in percentage points (a rise is unfavourable).
-	measure 'OpEx Ratio Text' = FORMAT ( ( [OpEx % of Revenue] - [OpEx % of Revenue Budget] ) * 100, "▲ 0.0;▼ 0.0;0.0" ) & " pts vs budget"
+	measure 'OpEx Ratio Text' = IF ( NOT [Has Revenue Budget], "No budget", FORMAT ( ( [OpEx % of Revenue] - [OpEx % of Revenue Budget] ) * 100, "▲ 0.0;▼ 0.0;0.0" ) & " pts vs budget" )
 		isHidden
 		displayFolder: 3 KPIs\Margins
 		lineageTag: 4539c87d-f566-5278-b723-8c470a8efd79
@@ -2074,7 +2120,7 @@ table _Measures
 	/// Green when operating expenses take a smaller share of revenue than budgeted.
 	measure 'OpEx Ratio Var Color' =
 			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR ok = NOT ISBLANK ( [OpEx % of Revenue Budget] ) VAR g = [OpEx % of Revenue] <= [OpEx % of Revenue Budget] RETURN IF ( NOT ok, [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+			VAR ok = [Has Revenue Budget] VAR g = [OpEx % of Revenue] <= [OpEx % of Revenue Budget] RETURN IF ( NOT ok, [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
 		isHidden
 		displayFolder: 8 Formatting
 		lineageTag: b5b67f8f-30c2-55fc-930b-489539bd94a5
@@ -2103,7 +2149,8 @@ table _Measures
 	measure 'Revenue TTM (year end)' =
 			// Date pattern: the date slicers are removed and replaced by an explicit month window built from [Selected Month], so every visual agrees on the period.
 			VAR ye = DATE ( Fiscal.Year ( [Selected Month] ) - 1, 3, 1 )
-			RETURN CALCULATE ( CALCULATE ( [Actual], Line.Accounts ( 3 ) ), REMOVEFILTERS ( 'Date' ), 'Date'[Month] > EDATE ( ye, -12 ) && 'Date'[Month] <= ye )
+			VAR complete = EDATE ( ye, -11 ) >= CALCULATE ( MIN ( GL[Month] ), REMOVEFILTERS (), GL[Scenario] = "Actual" )
+			RETURN IF ( complete, CALCULATE ( CALCULATE ( [Actual], Line.Accounts ( 3 ) ), REMOVEFILTERS ( 'Date' ), 'Date'[Month] > EDATE ( ye, -12 ) && 'Date'[Month] <= ye ) )
 		displayFolder: 4 Balance Sheet KPIs\Year-end comparatives
 		lineageTag: ff249abd-b74a-5ccd-9592-68df5849a1f5
 
@@ -2113,7 +2160,8 @@ table _Measures
 	measure 'Cost of Sales TTM (year end)' =
 			// Date pattern: the date slicers are removed and replaced by an explicit month window built from [Selected Month], so every visual agrees on the period.
 			VAR ye = DATE ( Fiscal.Year ( [Selected Month] ) - 1, 3, 1 )
-			RETURN CALCULATE ( CALCULATE ( [Actual], Line.Accounts ( 4 ) ), REMOVEFILTERS ( 'Date' ), 'Date'[Month] > EDATE ( ye, -12 ) && 'Date'[Month] <= ye )
+			VAR complete = EDATE ( ye, -11 ) >= CALCULATE ( MIN ( GL[Month] ), REMOVEFILTERS (), GL[Scenario] = "Actual" )
+			RETURN IF ( complete, CALCULATE ( CALCULATE ( [Actual], Line.Accounts ( 4 ) ), REMOVEFILTERS ( 'Date' ), 'Date'[Month] > EDATE ( ye, -12 ) && 'Date'[Month] <= ye ) )
 		displayFolder: 4 Balance Sheet KPIs\Year-end comparatives
 		lineageTag: 933c4b7c-ab35-5b70-953d-d170d8eacfa1
 
@@ -2200,10 +2248,10 @@ table _Measures
 		displayFolder: 4 Balance Sheet KPIs\Year-end comparatives
 		lineageTag: bf387786-9751-51b4-b369-e80453cce705
 
-	/// Green when Current Ratio moved in the favourable direction since the year end.
+	/// Green when the ratio rose, red when it fell below 1.5x, neutral otherwise.
 	measure 'Current Ratio Change Color' =
-			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR ok = NOT ISBLANK ( [Current Ratio (year end)] ) VAR g = [Current Ratio] >= [Current Ratio (year end)] RETURN IF ( NOT ok, [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+			// Red only when liquidity is actually thin: a fall from 4.7x to 3.6x is not a warning.
+			VAR r = [Current Ratio] VAR o = [Current Ratio (year end)] RETURN SWITCH ( TRUE (), ISBLANK ( o ), [Col Muted], r < 1.5 && r < o, [Col Bad], r >= o, [Col Good], [Col Muted] )
 		isHidden
 		displayFolder: 8 Formatting
 		lineageTag: 531db48d-9317-5597-9434-115b25bcaa13
@@ -2214,10 +2262,10 @@ table _Measures
 		displayFolder: 4 Balance Sheet KPIs\Year-end comparatives
 		lineageTag: 6431a133-c05f-5ae9-b4d6-30e119ef3ff8
 
-	/// Green when Debt to Equity moved in the favourable direction since the year end.
+	/// Red or green only when leverage moved by at least 0.05x.
 	measure 'Debt to Equity Change Color' =
-			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			VAR ok = NOT ISBLANK ( [Debt to Equity (year end)] ) VAR g = [Debt to Equity] <= [Debt to Equity (year end)] RETURN IF ( NOT ok, [Col Muted], IF ( g, [Col Good], [Col Bad] ) )
+			// A move under 0.05x is neutral.
+			VAR d = [Debt to Equity] - [Debt to Equity (year end)] RETURN SWITCH ( TRUE (), ISBLANK ( [Debt to Equity (year end)] ), [Col Muted], d >= 0.05, [Col Bad], d <= -0.05, [Col Good], [Col Muted] )
 		isHidden
 		displayFolder: 8 Formatting
 		lineageTag: 3077e09f-24f5-5af1-a02d-5d491f159b15
@@ -2268,14 +2316,14 @@ table _Measures
 	measure 'Cash Bridge Value' =
 			SWITCH ( SELECTEDVALUE ( 'Cash Bridge'[Step] ),
 			    -- assets: an increase ties up cash, so the sign is reversed
-			    "Receivables", - ( ( CALCULATE ( [Closing Balance], Line.Accounts ( 102 ) ) - CALCULATE ( [Prior Year-End Balance], Line.Accounts ( 102 ) ) ) ),
-			    "Inventory", - ( ( CALCULATE ( [Closing Balance], Line.Accounts ( 103 ) ) - CALCULATE ( [Prior Year-End Balance], Line.Accounts ( 103 ) ) ) ),
-			    "Other assets", - ( ( CALCULATE ( [Closing Balance], Line.Accounts ( 104 ) ) - CALCULATE ( [Prior Year-End Balance], Line.Accounts ( 104 ) ) ) + ( CALCULATE ( [Closing Balance], Line.Accounts ( 106 ) ) - CALCULATE ( [Prior Year-End Balance], Line.Accounts ( 106 ) ) ) + ( CALCULATE ( [Closing Balance], Line.Accounts ( 107 ) ) - CALCULATE ( [Prior Year-End Balance], Line.Accounts ( 107 ) ) ) ),
+			    "Receivables", - Line.Change ( 102 ),
+			    "Inventory", - Line.Change ( 103 ),
+			    "Other assets", - ( Line.Change ( 104 ) + Line.Change ( 106 ) + Line.Change ( 107 ) ),
 			    -- liabilities and equity: an increase is a source of cash
-			    "Payables", ( CALCULATE ( [Closing Balance], Line.Accounts ( 109 ) ) - CALCULATE ( [Prior Year-End Balance], Line.Accounts ( 109 ) ) ),
-			    "Other liabilities", ( CALCULATE ( [Closing Balance], Line.Accounts ( 110 ) ) - CALCULATE ( [Prior Year-End Balance], Line.Accounts ( 110 ) ) ) + ( CALCULATE ( [Closing Balance], Line.Accounts ( 112 ) ) - CALCULATE ( [Prior Year-End Balance], Line.Accounts ( 112 ) ) ) + ( CALCULATE ( [Closing Balance], Line.Accounts ( 115 ) ) - CALCULATE ( [Prior Year-End Balance], Line.Accounts ( 115 ) ) ),
-			    "Debt", ( CALCULATE ( [Closing Balance], Line.Accounts ( 111 ) ) - CALCULATE ( [Prior Year-End Balance], Line.Accounts ( 111 ) ) ) + ( CALCULATE ( [Closing Balance], Line.Accounts ( 114 ) ) - CALCULATE ( [Prior Year-End Balance], Line.Accounts ( 114 ) ) ),
-			    "Equity", ( CALCULATE ( [Closing Balance], Line.Accounts ( 117 ) ) - CALCULATE ( [Prior Year-End Balance], Line.Accounts ( 117 ) ) ) + ( CALCULATE ( [Closing Balance], Line.Accounts ( 118 ) ) - CALCULATE ( [Prior Year-End Balance], Line.Accounts ( 118 ) ) ) )
+			    "Payables", Line.Change ( 109 ),
+			    "Other liabilities", Line.Change ( 110 ) + Line.Change ( 112 ) + Line.Change ( 115 ),
+			    "Debt", Line.Change ( 111 ) + Line.Change ( 114 ),
+			    "Equity", Line.Change ( 117 ) + Line.Change ( 118 ) )
 		displayFolder: 4 Balance Sheet KPIs
 		lineageTag: b800ea2f-23ba-5cc7-a3f5-d4d3da7aad5a
 
@@ -2283,7 +2331,7 @@ table _Measures
 
 	/// Dynamic visual title: updates with the period, currency and selection.
 	measure 'VT Cash Bridge' =
-			"What moved cash since " & [Year-End Label] & ": " & Fmt.MoneySigned ( [Cash] - CALCULATE ( [Prior Year-End Balance], Line.Accounts ( 101 ) ) ) & " · green = source, red = use"
+			IF ( NOT [Has Opening Balance], "What moved cash: no opening balance for this year", "What moved cash since " & [Year-End Label] & ": " & Fmt.MoneySigned ( Line.Change ( 101 ) ) & " · green = source, red = use" )
 		isHidden
 		displayFolder: 6 Narrative\Visual titles
 		lineageTag: c70ca6e9-8e55-53ba-9d5b-ea9d98432592
@@ -2292,7 +2340,7 @@ table _Measures
 	measure 'Sub Cash Bridge' =
 			VAR t = ADDCOLUMNS ( VALUES ( 'Cash Bridge'[Step] ), "@v", [Cash Bridge Value] )
 			VAR topUse = TOPN ( 1, t, [@v], ASC ) VAR topSrc = TOPN ( 1, t, [@v], DESC )
-			RETURN "Largest use: " & MAXX ( topUse, 'Cash Bridge'[Step] ) & " (" & Fmt.MoneySigned ( MAXX ( topUse, [@v] ) ) & "); largest source: " & MAXX ( topSrc, 'Cash Bridge'[Step] ) & " (" & Fmt.MoneySigned ( MAXX ( topSrc, [@v] ) ) & ")."
+			RETURN IF ( NOT [Has Opening Balance], "The ledger has no balance for the previous March.", "Largest use: " & MAXX ( topUse, 'Cash Bridge'[Step] ) & " (" & Fmt.MoneySigned ( MAXX ( topUse, [@v] ) ) & "); largest source: " & MAXX ( topSrc, 'Cash Bridge'[Step] ) & " (" & Fmt.MoneySigned ( MAXX ( topSrc, [@v] ) ) & ")." )
 		isHidden
 		displayFolder: 6 Narrative\Subtitles
 		lineageTag: 6efc4fef-3ef0-5ff3-8cb7-43f4288f53d6
@@ -2503,8 +2551,7 @@ table _Measures
 	measure 'IS CY' =
 			// Template pattern: the report line (or metric) in context decides which accounts are summed, via TREATAS.
 			IF ( HASONEVALUE ( 'Report Line'[Section] ),
-			    VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), TREATAS ( VALUES ( 'Report Line'[LineKey] ), 'Report Line Map'[LineKey] ) )
-			    RETURN CALCULATE ( [Actual (Period)], TREATAS ( accts, Account[AccountKey] ) )
+			    CALCULATE ( [Actual (Period)], Line.InContext () )
 			)
 		displayFolder: 13 Statement Explorer
 		lineageTag: 7545b6fa-95eb-541b-878c-944e5df625b4
@@ -2515,8 +2562,7 @@ table _Measures
 	measure 'IS PY' =
 			// Template pattern: the report line (or metric) in context decides which accounts are summed, via TREATAS.
 			IF ( HASONEVALUE ( 'Report Line'[Section] ),
-			    VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), TREATAS ( VALUES ( 'Report Line'[LineKey] ), 'Report Line Map'[LineKey] ) )
-			    RETURN CALCULATE ( [Prior Year (Period)], TREATAS ( accts, Account[AccountKey] ) )
+			    CALCULATE ( [Prior Year (Period)], Line.InContext () )
 			)
 		displayFolder: 13 Statement Explorer
 		lineageTag: 8582c869-2866-559d-ad51-1af33852e9c7
@@ -2716,9 +2762,8 @@ table _Measures
 	measure 'Focus Monthly CY' =
 			// Template pattern: the report line (or metric) in context decides which accounts are summed, via TREATAS.
 			VAR lk = SELECTEDVALUE ( 'PL Focus'[LineKey], 3 )
-			VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = lk )
 			VAR flip = IF ( lk = 4, -1, 1 )   -- cost of sales is stored negative; the trend shows its size
-			RETURN flip * CALCULATE ( [Monthly Actual (Selected FY)], TREATAS ( accts, Account[AccountKey] ) )
+			RETURN flip * CALCULATE ( [Monthly Actual (Selected FY)], Line.Accounts ( lk ) )
 		displayFolder: 13 Statement Explorer
 		lineageTag: 1072e62e-2c3d-55d7-addf-14b8bdbd7f9b
 
@@ -2728,9 +2773,8 @@ table _Measures
 	measure 'Focus Monthly PY' =
 			// Template pattern: the report line (or metric) in context decides which accounts are summed, via TREATAS.
 			VAR lk = SELECTEDVALUE ( 'PL Focus'[LineKey], 3 )
-			VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = lk )
 			VAR flip = IF ( lk = 4, -1, 1 )   -- cost of sales is stored negative; the trend shows its size
-			RETURN flip * CALCULATE ( [Monthly Prior Year (Selected FY)], TREATAS ( accts, Account[AccountKey] ) )
+			RETURN flip * CALCULATE ( [Monthly Prior Year (Selected FY)], Line.Accounts ( lk ) )
 		displayFolder: 13 Statement Explorer
 		lineageTag: 78cc5826-924c-5f66-afce-d98b29f37d23
 
@@ -2740,9 +2784,8 @@ table _Measures
 	measure 'Focus Actual (in context)' =
 			// Template pattern: the report line (or metric) in context decides which accounts are summed, via TREATAS.
 			VAR lk = SELECTEDVALUE ( 'PL Focus'[LineKey], 3 )
-			VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = lk )
 			VAR flip = IF ( lk = 4, -1, 1 )   -- cost of sales is stored negative; the trend shows its size
-			RETURN flip * CALCULATE ( [Actual], TREATAS ( accts, Account[AccountKey] ) )
+			RETURN flip * CALCULATE ( [Actual], Line.Accounts ( lk ) )
 		displayFolder: 13 Statement Explorer
 		lineageTag: b55b010a-940b-54be-8e43-42be7741a540
 
@@ -3045,7 +3088,9 @@ table _Measures
 		lineageTag: 0dadcff2-a3b4-5f13-9539-ecdcac642fe4
 
 	/// Fixed subtitle for the rolling-forecast matrix: how to read it and how to replay a month end.
-	measure 'Sub RF Matrix' = "Move the Actuals Until slicer to replay any month end: months up to it show actuals, later months show budget, and Total is the rolling forecast."
+	measure 'Sub RF Matrix' =
+			VAR nb = FILTER ( CALCULATETABLE ( VALUES ( Entity[EntityName] ), KEEPFILTERS ( Entity[Region] <> "Eliminations" ) ), [Entity Budget Status] = "No budget" )
+			RETURN "Actuals up to the month in the Actuals Until slicer (move it to replay any close), budget after it." & IF ( ISEMPTY ( nb ), "", " " & CONCATENATEX ( nb, Entity[EntityName], ", " ) & " has no budget, so the plan leaves its later months out." )
 		isHidden
 		displayFolder: 6 Narrative\Subtitles
 		lineageTag: 10695123-60be-5b84-82ef-bc5818a3a851
@@ -3299,28 +3344,21 @@ table _Measures
 		displayFolder: 8 Formatting
 		lineageTag: ed1e237c-74dc-5964-b939-d3118429e39d
 
-	/// Retained earnings at the selected month minus (prior year-end retained earnings + net income to date). Non-zero: earnings were not closed into retained earnings at year end in the source (includes translation differences).
-	measure 'Equity Roll-forward Gap' =
-			VAR m = [Selected Month]
-			VAR ye = DATE ( Fiscal.Year ( m ) - 1, 3, 1 )
-			VAR re = CALCULATETABLE ( VALUES ( Account[AccountKey] ), Account[AccountKey] IN { 45, 46 } )
-			VAR closing = CALCULATE ( [Actual], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = m, TREATAS ( re, Account[AccountKey] ) )
-			VAR opening = CALCULATE ( [Actual], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = ye, TREATAS ( re, Account[AccountKey] ) )
-			VAR ni = CALCULATE ( CALCULATE ( [Actual YTD], Line.Accounts ( 20 ) ), REMOVEFILTERS ( 'Period View' ) )
-			RETURN closing - ( opening + ni )
+	/// Equity movements since the year end other than profit: change in total equity less net income for the year to date. The source ledger carries profit into retained earnings correctly; what it does not explain is why capital leaves equity during the year.
+	measure 'Equity Roll-forward Gap' = Line.Change ( 117 ) + Line.Change ( 118 ) - CALCULATE ( [CF Net Income YTD], REMOVEFILTERS ( 'Period View' ) )
 		displayFolder: 9 Data Quality
 		lineageTag: 1af043bf-404a-5aa1-a689-041d8911d975
 
 		formatStringDefinition = Fmt.MoneyFormat ( SELECTEDMEASURE () )
 
 	/// Status line under the equity roll-forward tile.
-	measure 'Equity Check Text' = IF ( ROUND ( [Equity Roll-forward Gap], -3 ) = 0, "Reconciled", "Not closed in source" )
+	measure 'Equity Check Text' = IF ( NOT [Has Opening Balance], "No opening balance", IF ( ROUND ( [Equity Roll-forward Gap], -3 ) = 0, "Equity moves with profit", "Not from profit" ) )
 		isHidden
 		displayFolder: 9 Data Quality
 		lineageTag: 89126d2c-20c5-52ec-ad4b-e7380bc9e672
 
 	/// Green when retained earnings roll forward, amber otherwise.
-	measure 'Equity Check Color' = IF ( ROUND ( [Equity Roll-forward Gap], -3 ) = 0, [Col Good], [Col Warn] )
+	measure 'Equity Check Color' = IF ( NOT [Has Opening Balance], [Col Muted], IF ( ROUND ( [Equity Roll-forward Gap], -3 ) = 0, [Col Good], [Col Warn] ) )
 		isHidden
 		displayFolder: 8 Formatting
 		lineageTag: 58114e1e-326a-5293-bc0e-5d8eea2bf70f
@@ -3391,35 +3429,35 @@ table _Measures
 		formatStringDefinition = Fmt.MoneyFormat ( SELECTEDMEASURE () )
 
 	/// Cash effect of operating balance-sheet movements since the year end: an increase in an asset uses cash, an increase in a liability provides it.
-	measure 'CF Operating Working Capital' = - ( ( CALCULATE ( [Closing Balance], Line.Accounts ( 102 ) ) - CALCULATE ( [Prior Year-End Balance], Line.Accounts ( 102 ) ) ) + ( CALCULATE ( [Closing Balance], Line.Accounts ( 103 ) ) - CALCULATE ( [Prior Year-End Balance], Line.Accounts ( 103 ) ) ) + ( CALCULATE ( [Closing Balance], Line.Accounts ( 104 ) ) - CALCULATE ( [Prior Year-End Balance], Line.Accounts ( 104 ) ) ) ) + ( CALCULATE ( [Closing Balance], Line.Accounts ( 109 ) ) - CALCULATE ( [Prior Year-End Balance], Line.Accounts ( 109 ) ) ) + ( CALCULATE ( [Closing Balance], Line.Accounts ( 110 ) ) - CALCULATE ( [Prior Year-End Balance], Line.Accounts ( 110 ) ) ) + ( CALCULATE ( [Closing Balance], Line.Accounts ( 112 ) ) - CALCULATE ( [Prior Year-End Balance], Line.Accounts ( 112 ) ) ) + ( CALCULATE ( [Closing Balance], Line.Accounts ( 115 ) ) - CALCULATE ( [Prior Year-End Balance], Line.Accounts ( 115 ) ) )
+	measure 'CF Operating Working Capital' = - ( Line.Change ( 102 ) + Line.Change ( 103 ) + Line.Change ( 104 ) ) + Line.Change ( 109 ) + Line.Change ( 110 ) + Line.Change ( 112 ) + Line.Change ( 115 )
 		displayFolder: 4 Balance Sheet KPIs\Cash flow
 		lineageTag: ee8a9779-364f-5aa4-bb14-dbcbeca1c964
 
 		formatStringDefinition = Fmt.MoneyFormat ( SELECTEDMEASURE () )
 
 	/// Cash from operating activities (indirect method), fiscal year to date: net income + D&A + operating balance-sheet movements.
-	measure 'Cash from Operations' = [CF Net Income YTD] + [CF D&A YTD] + [CF Operating Working Capital]
+	measure 'Cash from Operations' = IF ( [Has Opening Balance], [CF Net Income YTD] + [CF D&A YTD] + [CF Operating Working Capital] )
 		displayFolder: 4 Balance Sheet KPIs\Cash flow
 		lineageTag: 9c6ab065-786a-5315-9e38-f8af74a29c1f
 
 		formatStringDefinition = Fmt.MoneyFormat ( SELECTEDMEASURE () )
 
 	/// Capital expenditure derived from the balance sheet: change in net PP&E plus D&A (negative = cash spent). The source has no fixed-asset register, so disposals are included.
-	measure 'Capital Expenditure' = - ( ( CALCULATE ( [Closing Balance], Line.Accounts ( 106 ) ) - CALCULATE ( [Prior Year-End Balance], Line.Accounts ( 106 ) ) ) ) - [CF D&A YTD]
+	measure 'Capital Expenditure' = IF ( [Has Opening Balance], - Line.Change ( 106 ) - [CF D&A YTD] )
 		displayFolder: 4 Balance Sheet KPIs\Cash flow
 		lineageTag: 80f51665-1fc9-532a-bfd3-9946cbd19e33
 
 		formatStringDefinition = Fmt.MoneyFormat ( SELECTEDMEASURE () )
 
 	/// Free cash flow: cash from operations less capital expenditure, fiscal year to date.
-	measure 'Free Cash Flow' = [Cash from Operations] + [Capital Expenditure]
+	measure 'Free Cash Flow' = IF ( [Has Opening Balance], [Cash from Operations] + [Capital Expenditure] )
 		displayFolder: 4 Balance Sheet KPIs\Cash flow
 		lineageTag: 16692610-3aaa-5132-9b54-d8c95901972f
 
 		formatStringDefinition = Fmt.MoneyFormat ( SELECTEDMEASURE () )
 
 	/// Change in cash since the previous fiscal year end (balance sheet).
-	measure 'Cash Change YTD' = ( CALCULATE ( [Closing Balance], Line.Accounts ( 101 ) ) - CALCULATE ( [Prior Year-End Balance], Line.Accounts ( 101 ) ) )
+	measure 'Cash Change YTD' = Line.Change ( 101 )
 		displayFolder: 4 Balance Sheet KPIs\Cash flow
 		lineageTag: f46e4692-49b8-52ba-81d2-7258e83fc576
 
@@ -3439,19 +3477,19 @@ table _Measures
 			VAR cfo = ni + da + opWC
 			VAR capex = - ( SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 106 } ), "@a", [@a] ) ), [@c] - [@o] ) ) - da
 			VAR cfi = capex - ( SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 107 } ), "@a", [@a] ) ), [@c] - [@o] ) )
-			VAR cff = SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 111, 114, 117 } ), "@a", [@a] ) ), [@c] - [@o] )
-			VAR unrec = SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 118 } ), "@a", [@a] ) ), [@c] - [@o] ) - ni
+						VAR equity = SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 117, 118 } ), "@a", [@a] ) ), [@c] - [@o] ) - ni   -- equity movements other than this year's profit: capital, distributions, translation
+			VAR cff = SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 111, 114 } ), "@a", [@a] ) ), [@c] - [@o] ) + equity
 			VAR dCash = SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 101 } ), "@a", [@a] ) ), [@c] - [@o] )
-			RETURN SWITCH ( k,
+			RETURN IF ( [Has Opening Balance], SWITCH ( k,
 			    1, ni, 2, da,
 			    3, - ( SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 102 } ), "@a", [@a] ) ), [@c] - [@o] ) ), 4, - ( SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 103 } ), "@a", [@a] ) ), [@c] - [@o] ) ), 5, - ( SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 104 } ), "@a", [@a] ) ), [@c] - [@o] ) ),
 			    6, SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 109 } ), "@a", [@a] ) ), [@c] - [@o] ), 7, SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 110, 112 } ), "@a", [@a] ) ), [@c] - [@o] ), 8, SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 115 } ), "@a", [@a] ) ), [@c] - [@o] ),
 			    9, cfo, 10, capex,
 			    11, - ( SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 107 } ), "@a", [@a] ) ), [@c] - [@o] ) ), 12, cfi,
-			    13, SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 111, 114 } ), "@a", [@a] ) ), [@c] - [@o] ), 14, SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 117 } ), "@a", [@a] ) ), [@c] - [@o] ), 15, cff, 16, unrec,
-			    17, cfo + cfi + cff + unrec,
+			    13, SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 111, 114 } ), "@a", [@a] ) ), [@c] - [@o] ), 14, equity, 15, cff,
+			    17, cfo + cfi + cff,
 			    18, SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 101 } ), "@a", [@a] ) ), [@o] ), 19, SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 101 } ), "@a", [@a] ) ), [@c] ),
-			    20, ROUND ( cfo + cfi + cff + unrec - dCash, 0 ) )
+			    20, ROUND ( cfo + cfi + cff - dCash, 0 ) ) )
 		formatString: #,0;(#,0);-
 		displayFolder: 4 Balance Sheet KPIs\Cash flow
 		lineageTag: 46384dfc-b857-5503-9fb2-c31e1f922829
@@ -3463,7 +3501,7 @@ table _Measures
 		lineageTag: 195c1f7c-13d6-56b6-9141-1e6184412dc7
 
 	/// Year-to-date cash-flow row minus the prior year to date (not shown for memo rows).
-	measure 'CF Value Change' = IF ( SELECTEDVALUE ( 'Cash Flow Line'[Section] ) <> "Memo", [CF Value] - [CF Value Prior Year] )
+	measure 'CF Value Change' = IF ( SELECTEDVALUE ( 'Cash Flow Line'[Section] ) <> "Memo", IF ( NOT ISBLANK ( [CF Value] ) && NOT ISBLANK ( [CF Value Prior Year] ), [CF Value] - [CF Value Prior Year] ) )
 		formatString: #,0;(#,0);-
 		displayFolder: 4 Balance Sheet KPIs\Cash flow
 		lineageTag: d5a56294-e512-5401-b86c-47bcf182005c
@@ -3487,7 +3525,7 @@ table _Measures
 		lineageTag: 9477fe22-8e38-576a-a95c-af4467f74993
 
 	/// Card text: cash from operations minus the prior year to date.
-	measure 'CFO vs PY Text' = VAR p = CALCULATE ( [Cash from Operations], Comparison[Comparison] = "Prior Year" ) RETURN IF ( NOT ISBLANK ( p ), Fmt.MoneyArrow ( [Cash from Operations] - p ) & " vs prior YTD" )
+	measure 'CFO vs PY Text' = VAR p = CALCULATE ( [Cash from Operations], Comparison[Comparison] = "Prior Year" ) RETURN IF ( ISBLANK ( p ), "No prior-year base", Fmt.MoneyArrow ( [Cash from Operations] - p ) & " vs prior YTD" )
 		isHidden
 		displayFolder: 11 KPI Cards
 		lineageTag: f39c61d2-466a-5f22-a851-80f7f6f340d6
@@ -3511,7 +3549,7 @@ table _Measures
 		lineageTag: a7b7871e-02bd-58a0-bf39-7457cd0510c6
 
 	/// Card text: capital expenditure and free cash flow as a share of net income.
-	measure 'FCF Text' = "Capex " & Fmt.Money ( - [Capital Expenditure] )
+	measure 'FCF Text' = IF ( ISBLANK ( [Capital Expenditure] ), "No opening balance", "Capex " & Fmt.Money ( - [Capital Expenditure] ) )
 		isHidden
 		displayFolder: 11 KPI Cards
 		lineageTag: 7c3bcbd9-5f0e-5e0e-87f1-18930e41c94f
@@ -3552,7 +3590,7 @@ table _Measures
 		lineageTag: 35cba846-5fd9-5022-b827-5663d50ae395
 
 	/// Subtitle of the cash-flow statement: operating cash, cash conversion and free cash flow.
-	measure 'Sub Cash Flow' = "Signs show the cash effect (positive = cash in). Operating cash " & Fmt.Money ( [Cash from Operations] ) & " (" & FORMAT ( [Cash Conversion %], "0%" ) & " of EBITDA); the check row ties to the balance-sheet change in cash."
+	measure 'Sub Cash Flow' = IF ( NOT [Has Opening Balance], "The ledger starts in " & FORMAT ( CALCULATE ( MIN ( GL[Month] ), REMOVEFILTERS (), GL[Scenario] = "Actual" ), "mmm yyyy" ) & ", so the year before has no closing balance and this statement is left blank.", "Signs show the cash effect (positive = cash in). Operating cash " & Fmt.Money ( [Cash from Operations] ) & " (" & FORMAT ( [Cash Conversion %], "0%" ) & " of EBITDA); the check row ties to the balance-sheet change in cash." )
 		isHidden
 		displayFolder: 6 Narrative\Subtitles
 		lineageTag: 15e1de22-62a1-5f5b-9723-ae86b36f7473
@@ -3588,7 +3626,7 @@ table _Measures
 		lineageTag: 930c716a-a237-59eb-a924-1998fad595d7
 
 	/// Page subtitle of the Cash Flow page: operating cash, free cash flow and the change in cash.
-	measure 'PS CF' = "Cash from operations " & Fmt.Money ( [Cash from Operations] ) & " · free cash flow " & Fmt.Money ( [Free Cash Flow] ) & " · cash " & Fmt.MoneySigned ( [Cash Change YTD] ) & " since " & [Year-End Label]
+	measure 'PS CF' = IF ( NOT [Has Opening Balance], "No opening balance for this year: cash flows cannot be derived.", "Cash from operations " & Fmt.Money ( [Cash from Operations] ) & " · free cash flow " & Fmt.Money ( [Free Cash Flow] ) & " · cash " & Fmt.MoneySigned ( [Cash Change YTD] ) & " since " & [Year-End Label] )
 		isHidden
 		displayFolder: 6 Narrative\Page headers
 		lineageTag: 0266f38d-3690-5edc-9e4e-0dd43dc2bc47
@@ -3621,15 +3659,9 @@ table _Measures
 			        "@a", VAR d = [@d] RETURN CALCULATE ( [Metric Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = d ),
 			        "@b", VAR d = [@d] RETURN CALCULATE ( [Metric Budget (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = d ),
 			        "@p", VAR d = EDATE ( [@d], -12 ) RETURN CALCULATE ( [Metric Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = d ) )
-			RETURN SUMX ( DISTINCT ( SELECTCOLUMNS ( t, "@ent", Entity[EntityKey] ) ), VAR e = [@ent] VAR te = FILTER ( t, Entity[EntityKey] = e )
-			        VAR ak = SUMX ( FILTER ( te, [@m] <= k ), [@a] ) VAR bk = SUMX ( FILTER ( te, [@m] <= k ), [@b] ) VAR pk = SUMX ( FILTER ( te, [@m] <= k ), [@p] )
-			        VAR br = SUMX ( FILTER ( te, [@m] > k ), [@b] ) VAR pr = SUMX ( FILTER ( te, [@m] > k ), [@p] ) VAR avgRest = DIVIDE ( ak, k ) * ( 12 - k )
-			        RETURN SWITCH ( method,
-			            1, bk + br,
-			            2, ak + br,
-			            3, IF ( ak * bk > 0, ak + br * DIVIDE ( ak, bk ), ak + avgRest ),
-			            4, IF ( ak * pk > 0 && pr <> 0, ak + pr * DIVIDE ( ak, pk ), ak + avgRest ),
-			            5, ak + avgRest ) )
+			RETURN SUMX ( DISTINCT ( SELECTCOLUMNS ( t, "@ent", Entity[EntityKey] ) ),
+			    VAR e = [@ent] VAR te = FILTER ( t, Entity[EntityKey] = e ) VAR done = FILTER ( te, [@m] <= k ) VAR rest = FILTER ( te, [@m] > k )
+			    RETURN Forecast.Method ( method, k, SUMX ( done, [@a] ), SUMX ( done, [@b] ), SUMX ( done, [@p] ), SUMX ( rest, [@b] ), SUMX ( rest, [@p] ) ) )
 		displayFolder: 14 Rolling Forecast
 		lineageTag: 203f8802-0ef5-5114-ad9b-ff454a6566d2
 
@@ -3643,49 +3675,13 @@ table _Measures
 		formatStringDefinition = Fmt.MoneyFormat ( SELECTEDMEASURE () )
 
 	/// Backtest: mean absolute % error of the method's full-year forecast over the 11 month-end cut-offs of the previous fiscal year, against that year's actual. Lower is better.
-	measure 'FC Backtest MAPE' =
-			VAR cut = [RF Cutoff] VAR fy = Fiscal.Year ( cut ) - 1      -- backtest year: the last complete fiscal year before the cut-off's year
-			VAR method = SELECTEDVALUE ( 'Forecast Method'[MethodKey] )
-			VAR t = ADDCOLUMNS ( ADDCOLUMNS ( CROSSJOIN ( VALUES ( Entity[EntityKey] ), SELECTCOLUMNS ( GENERATESERIES ( 1, 12, 1 ), "@m", [Value] ) ), "@d", DATE ( fy - 1, 3 + [@m], 1 ) ),
-			        "@a", VAR d = [@d] RETURN CALCULATE ( [Metric Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = d ),
-			        "@b", VAR d = [@d] RETURN CALCULATE ( [Metric Budget (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = d ),
-			        "@p", VAR d = EDATE ( [@d], -12 ) RETURN CALCULATE ( [Metric Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = d ) )
-			VAR actualFY = SUMX ( t, [@a] )
-			VAR errs = ADDCOLUMNS ( SELECTCOLUMNS ( GENERATESERIES ( 1, 11, 1 ), "@k", [Value] ), "@e", VAR k = [@k] VAR f = SUMX ( DISTINCT ( SELECTCOLUMNS ( t, "@ent", Entity[EntityKey] ) ), VAR e = [@ent] VAR te = FILTER ( t, Entity[EntityKey] = e )
-			            VAR ak = SUMX ( FILTER ( te, [@m] <= k ), [@a] ) VAR bk = SUMX ( FILTER ( te, [@m] <= k ), [@b] ) VAR pk = SUMX ( FILTER ( te, [@m] <= k ), [@p] )
-			            VAR br = SUMX ( FILTER ( te, [@m] > k ), [@b] ) VAR pr = SUMX ( FILTER ( te, [@m] > k ), [@p] ) VAR avgRest = DIVIDE ( ak, k ) * ( 12 - k )
-			            RETURN SWITCH ( method,
-			                1, bk + br,
-			                2, ak + br,
-			                3, IF ( ak * bk > 0, ak + br * DIVIDE ( ak, bk ), ak + avgRest ),
-			                4, IF ( ak * pk > 0 && pr <> 0, ak + pr * DIVIDE ( ak, pk ), ak + avgRest ),
-			                5, ak + avgRest ) )
-			    RETURN DIVIDE ( f - actualFY, ABS ( actualFY ) ) )
-			RETURN IF ( NOT ISBLANK ( method ) && NOT ISBLANK ( actualFY ), AVERAGEX ( errs, ABS ( [@e] ) ) )
+	measure 'FC Backtest MAPE' = VAR method = SELECTEDVALUE ( 'Forecast Method'[MethodKey] ) RETURN IF ( NOT ISBLANK ( method ), Forecast.Backtest ( method, TRUE () ) )
 		formatString: 0.0%;-0.0%;-
 		displayFolder: 14 Rolling Forecast
 		lineageTag: 07d7a56b-db06-56b3-b7ab-263b58ef03dc
 
 	/// Backtest: mean signed % error of the method (negative = its forecasts were too low, positive = too high).
-	measure 'FC Backtest Bias' =
-			VAR cut = [RF Cutoff] VAR fy = Fiscal.Year ( cut ) - 1      -- backtest year: the last complete fiscal year before the cut-off's year
-			VAR method = SELECTEDVALUE ( 'Forecast Method'[MethodKey] )
-			VAR t = ADDCOLUMNS ( ADDCOLUMNS ( CROSSJOIN ( VALUES ( Entity[EntityKey] ), SELECTCOLUMNS ( GENERATESERIES ( 1, 12, 1 ), "@m", [Value] ) ), "@d", DATE ( fy - 1, 3 + [@m], 1 ) ),
-			        "@a", VAR d = [@d] RETURN CALCULATE ( [Metric Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = d ),
-			        "@b", VAR d = [@d] RETURN CALCULATE ( [Metric Budget (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = d ),
-			        "@p", VAR d = EDATE ( [@d], -12 ) RETURN CALCULATE ( [Metric Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = d ) )
-			VAR actualFY = SUMX ( t, [@a] )
-			VAR errs = ADDCOLUMNS ( SELECTCOLUMNS ( GENERATESERIES ( 1, 11, 1 ), "@k", [Value] ), "@e", VAR k = [@k] VAR f = SUMX ( DISTINCT ( SELECTCOLUMNS ( t, "@ent", Entity[EntityKey] ) ), VAR e = [@ent] VAR te = FILTER ( t, Entity[EntityKey] = e )
-			            VAR ak = SUMX ( FILTER ( te, [@m] <= k ), [@a] ) VAR bk = SUMX ( FILTER ( te, [@m] <= k ), [@b] ) VAR pk = SUMX ( FILTER ( te, [@m] <= k ), [@p] )
-			            VAR br = SUMX ( FILTER ( te, [@m] > k ), [@b] ) VAR pr = SUMX ( FILTER ( te, [@m] > k ), [@p] ) VAR avgRest = DIVIDE ( ak, k ) * ( 12 - k )
-			            RETURN SWITCH ( method,
-			                1, bk + br,
-			                2, ak + br,
-			                3, IF ( ak * bk > 0, ak + br * DIVIDE ( ak, bk ), ak + avgRest ),
-			                4, IF ( ak * pk > 0 && pr <> 0, ak + pr * DIVIDE ( ak, pk ), ak + avgRest ),
-			                5, ak + avgRest ) )
-			    RETURN DIVIDE ( f - actualFY, ABS ( actualFY ) ) )
-			RETURN IF ( NOT ISBLANK ( method ) && NOT ISBLANK ( actualFY ), AVERAGEX ( errs, [@e] ) )
+	measure 'FC Backtest Bias' = VAR method = SELECTEDVALUE ( 'Forecast Method'[MethodKey] ) RETURN IF ( NOT ISBLANK ( method ), Forecast.Backtest ( method, FALSE () ) )
 		formatString: +0.0%;-0.0%;-
 		displayFolder: 14 Rolling Forecast
 		lineageTag: 17ef3e09-95ac-5ff6-bfcd-56ad7f06fdcc
@@ -3757,10 +3753,11 @@ table _Measures
 		displayFolder: 12 Drillthrough
 		lineageTag: df9e09fb-73d1-59c5-80f2-20bf5c138b5f
 
-	/// Ledger detail: number of ledger rows behind the amount.
+	/// Ledger rows behind the number. The table groups rows that share month, entity, account, department and file, so it can show fewer lines than this count.
 	measure 'Drill Rows' =
-			COUNTROWS ( FILTER ( CALCULATETABLE ( SUMMARIZE ( GL, GL[Month], GL[EntityKey], GL[AccountKey], GL[DepartmentKey], GL[SourceFile] ), GL[Scenario] = "Actual", REMOVEFILTERS ( 'Date' ) ),
-			    NOT ISBLANK ( [Drill Amount] ) ) )
+			SUMX (
+			    CALCULATETABLE ( SUMMARIZE ( GL, GL[Month], GL[EntityKey], GL[AccountKey], GL[DepartmentKey], GL[SourceFile] ), GL[Scenario] = "Actual", REMOVEFILTERS ( 'Date' ) ),
+			    IF ( NOT ISBLANK ( [Drill Amount] ), CALCULATE ( COUNTROWS ( GL ), GL[Scenario] = "Actual", REMOVEFILTERS ( 'Date' ) ) ) )
 		formatString: #,0
 		displayFolder: 12 Drillthrough
 		lineageTag: 6fc6c73a-35ca-580d-9b04-c67ddcb66605

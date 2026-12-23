@@ -52,8 +52,8 @@ def card(kind):
         d.text((92, 502), 'Fictional company · Microsoft AdventureWorksDW sample data', font=font(22, False), fill=SOFT)
     elif kind == 'code':
         d.text((90, 96), 'Why the numbers can be trusted', font=font(46), fill='white')
-        rows = [('251 / 251', 'values match an independent pandas recalculation, within $1'),
-                ('503', 'DAX measures and nine shared functions, reviewable as text'),
+        rows = [('335 / 335', 'values match an independent pandas recalculation, within $1'),
+                ('505', 'DAX measures and 13 shared functions, reviewable as text'),
                 ('13', 'report pages generated from Python'),
                 ('CI', 'tests, best-practice rules and a byte-for-byte data rebuild on every push')]
         for i, (k, v) in enumerate(rows):

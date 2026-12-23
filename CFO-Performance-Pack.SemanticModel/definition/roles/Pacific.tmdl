@@ -3,3 +3,4 @@ role Pacific
 
 	tablePermission Entity = Entity[Region] = "Pacific"
 
+	tablePermission 'User Access' = FALSE ()

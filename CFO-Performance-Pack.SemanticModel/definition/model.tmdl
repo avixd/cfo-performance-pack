@@ -44,7 +44,6 @@ ref table Account
 ref table Entity
 ref table Department
 ref table GL
-ref table FX
 ref table 'Report Line'
 ref table 'Report Line Map'
 ref table Date
