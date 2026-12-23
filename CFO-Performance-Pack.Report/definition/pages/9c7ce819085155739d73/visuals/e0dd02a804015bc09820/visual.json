@@ -94,7 +94,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "7D"
+                  "Value": "9D"
                 }
               }
             },
@@ -298,7 +298,7 @@
             "calloutSize": {
               "expr": {
                 "Literal": {
-                  "Value": "46D"
+                  "Value": "53D"
                 }
               }
             }

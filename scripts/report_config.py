@@ -17,13 +17,13 @@ SIDEBAR_COLOURS = {
 
 # Header chips: one per sidebar filter a page has, drawn by an SVG measure (the 'Filter Chips*' measures in the model).
 # (chip label, slicer key in build_report, width in px)
-CHIP_ORDER = [('Period', 's_m', 132), ('Currency', 's_c', 92), ('Region', 's_r', 128), ('Entity', 's_e', 128), ('Department', 's_d', 150)]
+CHIP_ORDER = [('Period', 's_m', 160), ('Currency', 's_c', 100), ('Region', 's_r', 150), ('Entity', 's_e', 150), ('Department', 's_d', 184)]
 CHIP_GAP = 6
 CHIP_MEASURES = {
-    (('Period', 132), ('Currency', 92), ('Region', 128), ('Entity', 128)): 'Filter Chips',
-    (('Period', 132), ('Currency', 92), ('Region', 128), ('Entity', 128), ('Department', 150)): 'Filter Chips BvA',
-    (('As At', 132), ('Currency', 92), ('Region', 128), ('Entity', 128)): 'Filter Chips BS',
-    (('Currency', 92), ('Region', 128), ('Entity', 128)): 'Filter Chips RF',
+    (('Period', 160), ('Currency', 100), ('Region', 150), ('Entity', 150)): 'Filter Chips',
+    (('Period', 160), ('Currency', 100), ('Region', 150), ('Entity', 150), ('Department', 184)): 'Filter Chips BvA',
+    (('As At', 160), ('Currency', 100), ('Region', 150), ('Entity', 150)): 'Filter Chips BS',
+    (('Currency', 100), ('Region', 150), ('Entity', 150)): 'Filter Chips RF',
 }
 
 

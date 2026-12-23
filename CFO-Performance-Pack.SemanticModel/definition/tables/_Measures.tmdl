@@ -86,13 +86,6 @@ table _Measures
 
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
-	/// Budget for the fiscal year (from 1 April) to the selected month. Ignores the date slicer except to find the selected month.
-	measure 'Budget YTD' = CALCULATE ( [Actual YTD], Comparison[Comparison] = "Budget" )
-		displayFolder: 1 Period (fiscal)
-		lineageTag: fcf51821-c2b9-5d89-a40e-c665c4d74061
-
-		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
-
 	/// Actual for the period chosen in the Period slicer (MTD, QTD or YTD) ending at the selected month.
 	measure 'Actual (Period)' = VAR m = [Selected Month] RETURN SWITCH ( [Period Code], "MTD", CALCULATE ( [Actual], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = m ), "QTD", [Actual QTD], "FY", [Actual FY], "OUTLOOK", [Actual YTD] + [Budget Rest of Year], [Actual YTD] )
 		displayFolder: 1 Period (fiscal)
@@ -694,12 +687,12 @@ table _Measures
 
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
-	/// Revenue growth vs prior year split into organic (like-for-like entities) and new entities; the waterfall total is the total growth.
-	measure 'Revenue Bridge Value' = SWITCH ( SELECTEDVALUE ( 'Revenue Bridge'[Step] ), "Organic growth", [Revenue Like-for-Like] - [Revenue PY], "New entities", [Revenue New Entities] )
+	/// Revenue variance to budget split by budget credibility: credible budgets, eliminations, weak budgets (actual > 2x budget) and no budget; the waterfall total is the revenue variance.
+	measure 'Revenue Bridge Value' = SWITCH ( SELECTEDVALUE ( 'Revenue Bridge'[Step] ), "Credible budgets", CALCULATE ( [Revenue Var Credible], KEEPFILTERS ( Entity[Region] <> "Eliminations" ) ), "Eliminations", [Revenue Var Eliminations], "Weak budgets", [Revenue Var Weak Budget], "No budget", [Revenue Var No Budget] )
 		displayFolder: 3 KPIs\Perimeter
 		lineageTag: e91a2c95-14ea-5c31-ad2e-a811c9497bda
 
-		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
+		formatStringDefinition = VAR _x = ABS ( [Revenue Var vs Budget] ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )   // one unit for every bar: the total variance decides it (the waterfall total takes the first bar's format otherwise)
 
 	/// EBITDA variance to budget split by driver; the waterfall total is the EBITDA variance.
 	measure 'EBITDA Bridge Value' = SWITCH ( SELECTEDVALUE ( 'EBITDA Bridge'[Step] ), "Revenue", [Revenue Var vs Budget], "Cost of sales", [Cost of Sales Var vs Budget], "Operating expenses", [Operating Expenses Var vs Budget] )
@@ -1002,18 +995,10 @@ table _Measures
 		displayFolder: 4 Balance Sheet KPIs
 		lineageTag: bc16a9d4-2705-5d1b-84a6-d7f5e5b6fc0f
 
-	/// Executive headline: first the variance against credible budgets (the core region), then the reported total and how much of it newer, unbudgeted entities contribute.
+	/// Executive answer in one sentence: the reported revenue variance, the share of the beat from outside the core region (entities with weak or no budgets), the core region's revenue and EBITDA variance, and revenue on credible budgets.
 	measure Headline =
 			// Money-text pattern: each ( VAR _x = ... ) block returns an amount as text: $ with one decimal in millions, whole thousands below 1M.
-			VAR core = [Core Region] VAR rv = [Revenue Var vs Budget] VAR rc = [Revenue Var Core] VAR share = DIVIDE ( rv - rc, rv ) VAR ec = [EBITDA Var Core]
-			VAR pc = [Revenue Var % Core] VAR pt = [Revenue Var % vs Budget] VAR pe = [EBITDA Var % vs Budget]
-			RETURN [Currency Label] & " " & ( VAR _x = [Revenue] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " revenue: "
-			    & IF ( ISBLANK ( rc ) || ABS ( rv - rc ) < 1, "",                -- one region in view (a filter or a security role): no separate core line
-			        core & " " & IF ( ABS ( pc ) > 9.99, "n.m.", FORMAT ( pc, "+0.0%;-0.0%" ) ) & " vs budget; reported " )
-			    & IF ( ISBLANK ( pt ), "n.m.", IF ( ABS ( pt ) > 9.99, "n.m.", FORMAT ( pt, "+0.0%;-0.0%" ) ) ) & IF ( ISBLANK ( rc ) || ABS ( rv - rc ) < 1, " vs budget", "" )
-			    & IF ( rv > 0 && share > 0.5, ", " & FORMAT ( share, "0%" ) & " from newer regions", "" ) & ". "
-			    & "EBITDA " & IF ( ISBLANK ( pe ), "n.m.", IF ( ABS ( pe ) > 9.99, "n.m.", FORMAT ( pe, "+0.0%;-0.0%" ) ) )
-			    & IF ( ISBLANK ( ec ), ".", ", " & core & " " & ( VAR _x = ec RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M;$0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K;$0\K" ), FORMAT ( _x, "+$#,0;-$#,0;$0" ) ) ) ) & "." )
+			VAR core = [Core Region] VAR rv = [Revenue Var vs Budget] VAR rc = [Revenue Var Core] VAR share = DIVIDE ( rv - rc, rv ) VAR ec = [EBITDA Var Core] VAR pc = [Revenue Var % Core] VAR pt = [Revenue Var % vs Budget] VAR cr = [Revenue Var % Credible] VAR pe = [EBITDA Var % vs Budget] VAR credible = IF ( ISBLANK ( cr ), " No entity in view has a credible budget.", " On credible budgets revenue is " & IF ( ISBLANK ( cr ) || ABS ( cr ) > 9.99, "n.m.", FORMAT ( cr, "+0.0%;-0.0%" ) ) & "." ) RETURN IF ( ISBLANK ( [Revenue Budget] ), "No revenue budget in this selection: revenue " & ( VAR _x = [Revenue] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & ", EBITDA " & ( VAR _x = [EBITDA] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & ".", IF ( NOT ISBLANK ( rc ) && ABS ( rv - rc ) >= 1 && rv > 0 && share > 0.5, "Revenue " & IF ( ISBLANK ( pt ) || ABS ( pt ) > 9.99, "n.m.", FORMAT ( pt, "+0.0%;-0.0%" ) ) & " vs budget, but " & FORMAT ( share, "0%" ) & " of the beat came from outside " & core & ", where budgets are weak or missing; " & IF ( ISBLANK ( cr ), "no entity in view has a credible budget.", "on credible budgets revenue is " & IF ( ABS ( cr ) > 9.99, "n.m.", FORMAT ( cr, "+0.0%;-0.0%" ) ) & "." ), "Revenue " & IF ( ISBLANK ( pt ) || ABS ( pt ) > 9.99, "n.m.", FORMAT ( pt, "+0.0%;-0.0%" ) ) & " vs budget, EBITDA " & IF ( ISBLANK ( pe ) || ABS ( pe ) > 9.99, "n.m.", FORMAT ( pe, "+0.0%;-0.0%" ) ) & "." & credible ) )
 		isHidden
 		displayFolder: 6 Narrative
 		lineageTag: f25fa65d-ea2e-538e-810f-79f356ba544a
@@ -1074,7 +1059,7 @@ table _Measures
 		lineageTag: a10d1423-e11e-5f07-a7cf-40b9c889eeb8
 
 	/// Title of the variance-by-entity bar chart.
-	measure 'Title Variance by Entity' = "Where the " & LOWER ( [Metric Name] ) & " variance comes from: by entity (green = favourable)"
+	measure 'Title Variance by Entity' = [Metric Name] & " variance by entity"
 		isHidden
 		displayFolder: 6 Narrative
 		lineageTag: 9b2e15aa-000c-53be-bae9-8c33ab261e06
@@ -1082,7 +1067,7 @@ table _Measures
 	/// Fixed on operating expenses: in the source ledger all revenue and cost of sales post to one department, so only opex has a meaningful department split.
 	measure 'Title Variance by Department' =
 			// Money-text pattern: each ( VAR _x = ... ) block returns an amount as text: $ with one decimal in millions, whole thousands below 1M.
-			"Where operating expenses landed vs budget, by department: " & ( VAR _x = [Operating Expenses Var vs Budget] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M;$0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K;$0\K" ), FORMAT ( _x, "+$#,0;-$#,0;$0" ) ) ) ) & " in total (red = over budget)"
+			"Opex vs budget by department: " & ( VAR _x = [Operating Expenses Var vs Budget] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M;$0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K;$0\K" ), FORMAT ( _x, "+$#,0;-$#,0;$0" ) ) ) ) & " in total (red = over budget)"
 		isHidden
 		displayFolder: 6 Narrative
 		lineageTag: acddc1b6-12d3-5771-b356-bc2aab3b7d8c
@@ -1159,8 +1144,8 @@ table _Measures
 		displayFolder: 6 Narrative
 		lineageTag: 5aa86697-c963-5237-942c-5fa81737b3af
 
-	/// Title of the revenue growth bridge: total and organic growth.
-	measure 'Title Revenue Bridge' = "Revenue " & IF ( ABS ( [Revenue Growth %] ) > 9.99, "n.m.", FORMAT ( [Revenue Growth %], "+0.0%;-0.0%" ) ) & " vs prior year; organic " & IF ( ABS ( [Organic Growth %] ) > 9.99, "n.m.", FORMAT ( [Organic Growth %], "+0.0%;-0.0%" ) )
+	/// Title of the revenue bridge: variance to budget, and the variance on credible budgets only.
+	measure 'Title Revenue Bridge' = IF ( ISBLANK ( [Revenue Budget] ), "Revenue vs budget: no budget in this selection", "Revenue " & IF ( ABS ( [Revenue Var % vs Budget] ) > 9.99, "n.m.", FORMAT ( [Revenue Var % vs Budget], "+0.0%;-0.0%" ) ) & " vs budget; credible budgets " & IF ( ISBLANK ( [Revenue Var % Credible] ), "none in view", FORMAT ( [Revenue Var % Credible], "+0.0%;-0.0%" ) ) )
 		isHidden
 		displayFolder: 6 Narrative
 		lineageTag: f86a93e8-49ed-5fac-9859-530eb2001665
@@ -1174,7 +1159,7 @@ table _Measures
 		lineageTag: 00b8c171-9ba0-57c0-a588-bb7dcef307d7
 
 	/// Narrative for the topic on the row of an insight table.
-	measure 'Insight Text' = SWITCH ( SELECTEDVALUE ( Insight[Key] ), 1, [Insight Perimeter], 2, [Insight Cost Absorption], 3, [Insight Outlook], 4, [Insight People Cost], 5, [Insight Currency] )
+	measure 'Insight Text' = SWITCH ( SELECTEDVALUE ( Insight[Key] ), 1, [Insight Perimeter], 2, [Insight Cost Absorption], 3, [Insight Outlook], 4, [Insight People Cost], 5, [Insight Currency], 6, [Exec What Happened], 7, [Exec Why], 8, [Exec What To Do] )
 		isHidden
 		displayFolder: 6 Narrative
 		lineageTag: 5743f2f0-129c-5925-92e7-cfc7cf45380c
@@ -1188,13 +1173,13 @@ table _Measures
 	/// Card text: full-year net income outlook minus budget.
 	measure 'Net Income Outlook Gap Text' =
 			// Money-text pattern: each ( VAR _x = ... ) block returns an amount as text: $ with one decimal in millions, whole thousands below 1M.
-			( VAR _x = ( [Net Income Outlook FY] - [Net Income Budget FY] ) RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "▲ $#,0.0\M;▼ $#,0.0\M;$0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "▲ $#,0\K;▼ $#,0\K;$0\K" ), FORMAT ( _x, "▲ $#,0;▼ $#,0;$0" ) ) ) ) & " vs FY budget"
+			IF ( ISBLANK ( [Net Income Budget FY] ), "No FY budget", ( VAR _x = ( [Net Income Outlook FY] - [Net Income Budget FY] ) RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "▲ $#,0.0\M;▼ $#,0.0\M;$0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "▲ $#,0\K;▼ $#,0\K;$0\K" ), FORMAT ( _x, "▲ $#,0;▼ $#,0;$0" ) ) ) ) & " vs FY budget" )
 		isHidden
 		displayFolder: 6 Narrative
 		lineageTag: 4cbf7621-e565-5a2c-9769-798b1981eba4
 
 	/// Green when the full-year net income outlook is at or above the full-year budget.
-	measure 'Net Income Outlook Gap Color' = IF ( [Net Income Outlook FY] < [Net Income Budget FY], [Col Bad], [Col Good] )
+	measure 'Net Income Outlook Gap Color' = IF ( ISBLANK ( [Net Income Budget FY] ), [Col Muted], IF ( [Net Income Outlook FY] < [Net Income Budget FY], [Col Bad], [Col Good] ) )
 		isHidden
 		displayFolder: 8 Formatting
 		lineageTag: 6a88aa11-f863-5c53-8583-5144dd179a30
@@ -1341,8 +1326,8 @@ table _Measures
 		displayFolder: 10 Layout
 		lineageTag: 96dbbabc-218f-50e9-9ca1-819b3d1f1d50
 
-	/// Reporting currency currently in effect.
-	measure 'Ctx Currency' = [Currency Label] & IF ( [Currency Label] = "USD", " (translated via CAD)", "" )
+	/// Reporting currency currently in effect (the USD translation route, via CAD, is explained on the Notes page).
+	measure 'Ctx Currency' = [Currency Label]
 		isHidden
 		displayFolder: 10 Layout
 		lineageTag: 73d45ba0-8ecd-5897-b816-fdb961caf08b
@@ -1427,6 +1412,31 @@ table _Measures
 	measure 'EBITDA Var Core' = VAR r = [Core Region] RETURN CALCULATE ( [EBITDA Var vs Budget], KEEPFILTERS ( Entity[Region] = r ) )
 		displayFolder: 3 KPIs\Perimeter
 		lineageTag: ce04c894-6c52-5372-82ec-209a90145f1f
+
+		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
+
+	/// Revenue variance from entities whose budget is weak (actual more than 2x budget); intercompany eliminations excluded.
+	measure 'Revenue Var Weak Budget' =
+			// Per-entity pattern: evaluated entity by entity and then summed, because the rule applies to each entity separately.
+			CALCULATE ( SUMX ( VALUES ( Entity[EntityKey] ), IF ( NOT ISBLANK ( [Revenue Budget] ) && DIVIDE ( [Revenue], [Revenue Budget] ) > 2, [Revenue Var vs Budget] ) ), KEEPFILTERS ( Entity[Region] <> "Eliminations" ) )
+		displayFolder: 3 KPIs\Perimeter
+		lineageTag: 824cc2e5-14d8-5f21-aefb-bb4e934470f8
+
+		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
+
+	/// Revenue variance from entities with no revenue budget (all of their revenue); intercompany eliminations excluded.
+	measure 'Revenue Var No Budget' =
+			// Per-entity pattern: evaluated entity by entity and then summed, because the rule applies to each entity separately.
+			CALCULATE ( SUMX ( VALUES ( Entity[EntityKey] ), IF ( ISBLANK ( [Revenue Budget] ), [Revenue Var vs Budget] ) ), KEEPFILTERS ( Entity[Region] <> "Eliminations" ) )
+		displayFolder: 3 KPIs\Perimeter
+		lineageTag: cf103137-78cc-5d5c-9716-5444bc4c3af7
+
+		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
+
+	/// Revenue variance on intercompany eliminations (counted inside the credible-budget variance, shown as its own bridge step).
+	measure 'Revenue Var Eliminations' = CALCULATE ( [Revenue Var vs Budget], KEEPFILTERS ( Entity[Region] = "Eliminations" ) )
+		displayFolder: 3 KPIs\Perimeter
+		lineageTag: 53cb9616-1d8a-5c16-a841-6748f9a78134
 
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
@@ -1544,20 +1554,6 @@ table _Measures
 		displayFolder: 6 Narrative
 		lineageTag: 5eefb7ae-5e8a-56d1-b9cb-6b069b88dce5
 
-	/// Outlook if the remaining months beat budget by the same ratio as the year to date.
-	measure 'Metric Outlook Run-Rate' =
-			// Template pattern: the report line (or metric) in context decides which accounts are summed, via TREATAS.
-			VAR a = VAR lk = SELECTEDVALUE ( Metric[LineKey], 3 )
-			VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = lk )
-			RETURN CALCULATE ( [Actual YTD], TREATAS ( accts, Account[AccountKey] ) ) VAR b = VAR lk = SELECTEDVALUE ( Metric[LineKey], 3 )
-			VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = lk )
-			RETURN CALCULATE ( [Budget YTD], TREATAS ( accts, Account[AccountKey] ) )
-			RETURN a + ( [Metric Budget FY] - b ) * DIVIDE ( a, b )
-		displayFolder: 5 Metric Selector
-		lineageTag: 5fef84bd-259b-5427-b435-a33deb66edaa
-
-		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
-
 	/// Dynamic visual title: updates with the period, currency and selection.
 	measure 'VT Story' = [Brand Sub] & " at a glance · " & [Selected Fiscal Year]
 		isHidden
@@ -1583,16 +1579,10 @@ table _Measures
 		lineageTag: 2ccfc505-a0be-5b51-8401-d30003d88ba6
 
 	/// Dynamic visual title: updates with the period, currency and selection.
-	measure 'VT Exceptions' = "Top 5 variances to budget (entity x P&L line) · " & [Period Label]
+	measure 'VT Exceptions' = "Top 5 variances: entity x P&L line"
 		isHidden
 		displayFolder: 6 Narrative\Visual titles
 		lineageTag: d3826ca0-4565-5931-bec0-8376ca70f900
-
-	/// Dynamic visual title: updates with the period, currency and selection.
-	measure 'VT Exec Entity' = "Revenue variance to budget by entity · " & [Period Label]
-		isHidden
-		displayFolder: 6 Narrative\Visual titles
-		lineageTag: 25805490-8528-56ac-adf7-0d73e3c91b4d
 
 	/// Dynamic visual title: updates with the period, currency and selection.
 	measure 'VT PL' = "Management P&L · " & [Period Label] & " · thousands"
@@ -1661,8 +1651,8 @@ table _Measures
 
 	/// Insight subtitle: one sentence computed from the data behind the visual; rewrites itself with every filter.
 	measure 'Sub Revenue Bridge' =
-			VAR o = [Revenue Like-for-Like] - [Revenue PY] VAR nw = [Revenue New Entities]
-			RETURN FORMAT ( DIVIDE ( o, o + nw ), "0%" ) & " organic (entities in both years), " & FORMAT ( DIVIDE ( nw, o + nw ), "0%" ) & " from new entities."
+			// Money-text pattern. Share of the beat outside credible budgets (net of eliminations) ties to the answer sentence (review 22 Dec 2026).
+			VAR tot = [Revenue Var vs Budget] VAR ce = CALCULATE ( [Revenue Var Credible], KEEPFILTERS ( Entity[Region] <> "Eliminations" ) ) VAR el = [Revenue Var Eliminations] RETURN IF ( tot > 0 && NOT ISBLANK ( [Revenue Budget] ), IF ( ce < 0, "All of the beat (and more) is weak or missing budgets net of eliminations", FORMAT ( DIVIDE ( tot - ce, tot ), "0%" ) & " of the beat is weak or missing budgets net of eliminations" ) & "; credible budgets " & ( VAR _x = ce RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K" ), FORMAT ( _x, "+$#,0;-$#,0" ) ), "$0" ) ) & ". Credible = actual within 2x budget; neutral colours: these bars are composition, not performance.", "Weak and missing budgets " & ( VAR _x = [Revenue Var Weak Budget] + [Revenue Var No Budget] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K" ), FORMAT ( _x, "+$#,0;-$#,0" ) ), "$0" ) ) & " · credible " & ( VAR _x = ce RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K" ), FORMAT ( _x, "+$#,0;-$#,0" ) ), "$0" ) ) & " · eliminations " & ( VAR _x = el RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K" ), FORMAT ( _x, "+$#,0;-$#,0" ) ), "$0" ) ) & ". Credible = actual within 2x budget." )
 		isHidden
 		displayFolder: 6 Narrative\Subtitles
 		lineageTag: 31b75a08-c5e3-5860-9294-59fb687b373e
@@ -1728,8 +1718,8 @@ table _Measures
 	/// Insight subtitle: one sentence computed from the data behind the visual; rewrites itself with every filter.
 	measure 'Sub Cumulative' =
 			// Money-text pattern: each ( VAR _x = ... ) block returns an amount as text: $ with one decimal in millions, whole thousands below 1M.
-			VAR g = [Metric Outlook Gap] VAR rr = [Metric Outlook Run-Rate]
-			RETURN "Budget-based outlook " & ( VAR _x = g RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M;$0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K;$0\K" ), FORMAT ( _x, "+$#,0;-$#,0;$0" ) ) ) ) & " vs full-year budget (" & FORMAT ( DIVIDE ( g, ABS ( [Metric Budget FY] ) ), "+0.0%;-0.0%" ) & "). At the year-to-date run rate it would land at " & ( VAR _x = rr RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & "."
+			VAR g = [Metric Outlook Gap]
+			RETURN "Budget-based outlook " & ( VAR _x = g RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M;$0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K;$0\K" ), FORMAT ( _x, "+$#,0;-$#,0;$0" ) ) ) ) & " vs full-year budget (" & FORMAT ( DIVIDE ( g, ABS ( [Metric Budget FY] ) ), "+0.0%;-0.0%" ) & "). Forecast methods and the upside case: Rolling Forecast page."
 		isHidden
 		displayFolder: 6 Narrative\Subtitles
 		lineageTag: f62b7458-62bc-57de-a653-8f4abbd3e1d6
@@ -1804,7 +1794,7 @@ table _Measures
 		lineageTag: 2ea5f0af-0a59-5af6-bd26-fcc1a2b3b35d
 
 	/// Insight subtitle: one sentence computed from the data behind the visual; rewrites itself with every filter.
-	measure 'Sub EDA' = "Independent pandas analysis (docs/eda); its totals reconcile to this model to the dollar."
+	measure 'Sub EDA' = "Independent pandas analysis (docs/eda); a separate recalculation matches the model within $1 on 251 values (docs/11)."
 		isHidden
 		displayFolder: 6 Narrative\Subtitles
 		lineageTag: 1688cde7-ddba-57dc-a38a-ba0be37e5120
@@ -1814,14 +1804,6 @@ table _Measures
 		isHidden
 		displayFolder: 6 Narrative\Page headers
 		lineageTag: 377abf3f-178c-551a-8fc5-e17a4f5c62bf
-
-	/// Page subtitle of the Overview page: the key figures in one line.
-	measure 'PS Overview' =
-			// Money-text pattern: each ( VAR _x = ... ) block returns an amount as text: $ with one decimal in millions, whole thousands below 1M.
-			[Entities Reporting] & " entities, " & COUNTROWS ( FILTER ( VALUES ( Entity[Region] ), NOT ISBLANK ( [Revenue] ) && Entity[Region] <> "Eliminations" ) ) & " regions · revenue " & ( VAR _x = [Revenue] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " " & IF ( ABS ( [Revenue Growth %] ) > 9.99, "n.m.", FORMAT ( [Revenue Growth %], "+0.0%;-0.0%" ) ) & " vs PY (organic " & IF ( ABS ( [Organic Growth %] ) > 9.99, "n.m.", FORMAT ( [Organic Growth %], "+0.0%;-0.0%" ) ) & ")"
-		isHidden
-		displayFolder: 6 Narrative\Page headers
-		lineageTag: 56922022-8b61-588a-9434-a27b902984f0
 
 	/// Page title of the Executive page.
 	measure 'PT Executive' = "Executive Summary · " & [Period Label]
@@ -1928,13 +1910,13 @@ table _Measures
 		lineageTag: 03c0a743-47bc-5417-b07a-6c793012e39d
 
 	/// Numbered footer note 1 (same on every page).
-	measure 'Footer Note 1' = "1  Definitions: Notes page and docs/01-semantic-model.md. KPI cards: target = budget for the selected period; % of target = actual / target." & IF ( [Data Masked], "  ·  " & [Mask Notice], "" )
+	measure 'Footer Note 1' = "1  Definitions: Notes page. Target = budget for the period; % of target = actual / target." & IF ( [Data Masked], "  ·  " & [Mask Notice], "" )
 		isHidden
 		displayFolder: 10 Layout
 		lineageTag: f013e149-4b6a-520c-8144-3610d8e2304c
 
 	/// Numbered footer note 2 (same on every page): legend for the abbreviations used in the report.
-	measure 'Footer Note 2' = "2  n.m. = not meaningful · K = thousands · M = millions · pts = percentage points · bps = basis points · x = times"
+	measure 'Footer Note 2' = "2  n.m. not meaningful · K thousands · M millions · pts % points · bps basis points · x times"
 		isHidden
 		displayFolder: 10 Layout
 		lineageTag: 1d572535-ae21-5df0-bbe7-982e97f52dd2
@@ -1965,13 +1947,13 @@ table _Measures
 		lineageTag: 5ebb3f79-9f1e-5395-8fd3-439d9ee89bbe
 
 	/// Value-axis end for the revenue bridge: highest running total plus 18% of the range, so the labels above the bars have room.
-	measure 'Axis Max Revenue Bridge' = VAR a = [Revenue Like-for-Like] - [Revenue PY] VAR b = [Revenue New Entities] VAR hi = MAX ( 0, MAX ( a, a + b ) ) VAR lo = MIN ( 0, MIN ( a, a + b ) ) RETURN hi + 0.18 * ( hi - lo )
+	measure 'Axis Max Revenue Bridge' = VAR a = CALCULATE ( [Revenue Var Credible], KEEPFILTERS ( Entity[Region] <> "Eliminations" ) ) VAR b = a + [Revenue Var Eliminations] VAR c = b + [Revenue Var Weak Budget] VAR d = c + [Revenue Var No Budget] VAR hi = MAX ( 0, MAX ( MAX ( a, b ), MAX ( c, d ) ) ) VAR lo = MIN ( 0, MIN ( MIN ( a, b ), MIN ( c, d ) ) ) RETURN hi + 0.18 * ( hi - lo )
 		isHidden
 		displayFolder: 10 Layout
 		lineageTag: e3b84817-49df-5b77-b050-3abd399832ae
 
 	/// Value-axis start for the revenue bridge: lowest running total minus 12% of the range, so labels below falling bars have room.
-	measure 'Axis Min Revenue Bridge' = VAR a = [Revenue Like-for-Like] - [Revenue PY] VAR b = [Revenue New Entities] VAR hi = MAX ( 0, MAX ( a, a + b ) ) VAR lo = MIN ( 0, MIN ( a, a + b ) ) RETURN lo - 0.12 * ( hi - lo )
+	measure 'Axis Min Revenue Bridge' = VAR a = CALCULATE ( [Revenue Var Credible], KEEPFILTERS ( Entity[Region] <> "Eliminations" ) ) VAR b = a + [Revenue Var Eliminations] VAR c = b + [Revenue Var Weak Budget] VAR d = c + [Revenue Var No Budget] VAR hi = MAX ( 0, MAX ( MAX ( a, b ), MAX ( c, d ) ) ) VAR lo = MIN ( 0, MIN ( MIN ( a, b ), MIN ( c, d ) ) ) RETURN lo - 0.12 * ( hi - lo )
 		isHidden
 		displayFolder: 10 Layout
 		lineageTag: 94d51d54-5755-563d-b5ce-c148bec47f16
@@ -1987,6 +1969,120 @@ table _Measures
 		isHidden
 		displayFolder: 10 Layout
 		lineageTag: c51fe50a-6600-55ab-a359-12101d096444
+
+	/// Overview subtitle: the finding in one line (share of the revenue beat from outside the core region, and revenue on credible budgets).
+	measure 'Answer Short' =
+			VAR core = [Core Region] VAR rv = [Revenue Var vs Budget] VAR rc = [Revenue Var Core] VAR share = DIVIDE ( rv - rc, rv ) VAR pt = [Revenue Var % vs Budget] VAR cr = [Revenue Var % Credible] RETURN IF ( NOT ISBLANK ( rc ) && ABS ( rv - rc ) >= 1 && rv > 0 && share > 0.5, FORMAT ( share, "0%" ) & " of the " & IF ( ISBLANK ( pt ) || ABS ( pt ) > 9.99, "n.m.", FORMAT ( pt, "+0.0%;-0.0%" ) ) & " revenue beat came from outside " & core & "; on credible budgets revenue is " & IF ( ISBLANK ( cr ) || ABS ( cr ) > 9.99, "n.m.", FORMAT ( cr, "+0.0%;-0.0%" ) ) & ".", "Revenue " & IF ( ISBLANK ( pt ) || ABS ( pt ) > 9.99, "n.m.", FORMAT ( pt, "+0.0%;-0.0%" ) ) & " vs budget; on credible budgets " & IF ( ISBLANK ( cr ) || ABS ( cr ) > 9.99, "n.m.", FORMAT ( cr, "+0.0%;-0.0%" ) ) & "." )
+		isHidden
+		displayFolder: 10 Layout
+		lineageTag: e3c8ce99-c7b1-5c2b-9766-cf2c856c5367
+
+	/// Short form of the revenue tile line for the narrower Overview card: the credible-budget variance only (the reported variance is in the page subtitle).
+	measure 'Revenue vs Budget Credible Short' = IF ( ISBLANK ( [Revenue Budget] ), "No budget", IF ( ISBLANK ( [Revenue Var % Credible] ), "No credible budget", "Credible " & IF ( ABS ( [Revenue Var % Credible] ) > 9.99, "n.m.", FORMAT ( [Revenue Var % Credible], "▲ 0.0%;▼ 0.0%;0.0%" ) ) & " vs budget" ) )
+		isHidden
+		displayFolder: 11 KPI Cards
+		lineageTag: 775e77f0-9638-5a80-a8e0-b7968843f851
+
+	/// KPI card line: reported revenue variance beside the variance on credible budgets (actual within 2x budget); the card is coloured by the credible one.
+	measure 'Revenue vs Budget Credible Text' =
+			// The figure that sets the tile colour comes first; the reported variance follows in brackets with a sign, not an arrow (review 22 Dec 2026).
+			IF ( ISBLANK ( [Revenue Budget] ), "No budget", IF ( ISBLANK ( [Revenue Var % Credible] ), "No credible budget", "Credible " & IF ( ABS ( [Revenue Var % Credible] ) > 9.99, "n.m.", FORMAT ( [Revenue Var % Credible], "▲ 0.0%;▼ 0.0%;0.0%" ) ) ) & " (reported " & IF ( ISBLANK ( [Revenue Var % vs Budget] ) || ABS ( [Revenue Var % vs Budget] ) > 9.99, "n.m.", FORMAT ( [Revenue Var % vs Budget], "+0.0%;-0.0%;0.0%" ) ) & ")" )
+		isHidden
+		displayFolder: 11 KPI Cards
+		lineageTag: ef4b9077-831a-5979-9c4d-79b75f07642f
+
+	/// KPI card colour for revenue: red when revenue on credible budgets is below budget, green otherwise.
+	measure 'Revenue Credible Color' =
+			IF ( ISBLANK ( [Revenue Var Credible] ), [Col Muted], IF ( [Revenue Var Credible] < 0, [Col Bad], [Col Good] ) )
+		isHidden
+		displayFolder: 11 KPI Cards
+		lineageTag: 001c561d-59c8-50c6-ae93-37da1a585fc4
+
+	/// KPI card line: reported EBITDA variance beside the core region's EBITDA variance; the card is coloured by the core region.
+	measure 'EBITDA vs Budget Core Text' =
+			// Money-text pattern. The core-region figure sets the colour; the reported variance is in the page subtitle (review 22 Dec 2026).
+			IF ( ISBLANK ( [EBITDA Var Core] ), "Reported " & IF ( ISBLANK ( [EBITDA Var % vs Budget] ) || ABS ( [EBITDA Var % vs Budget] ) > 9.99, "n.m.", FORMAT ( [EBITDA Var % vs Budget], "▲ 0.0%;▼ 0.0%;0.0%" ) ), [Core Region] & " " & ( VAR _x = [EBITDA Var Core] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K" ), FORMAT ( _x, "+$#,0;-$#,0" ) ), "" ) ) & " vs budget" )
+		isHidden
+		displayFolder: 11 KPI Cards
+		lineageTag: 15405e61-d848-586c-98bf-7dbc059122f5
+
+	/// KPI card colour for EBITDA: red when the core region is below budget on EBITDA, green otherwise.
+	measure 'EBITDA Core Color' =
+			IF ( ISBLANK ( [EBITDA Var Core] ), [EBITDA Var Color], IF ( [EBITDA Var Core] < 0, [Col Bad], [Col Good] ) )
+		isHidden
+		displayFolder: 11 KPI Cards
+		lineageTag: 9b36103d-0fef-5a99-b7a5-f19cd6a5c003
+
+	/// Net income variance vs budget in the core region (the region with the longest history).
+	measure 'Net Income Var Core' =
+			VAR r = [Core Region] RETURN CALCULATE ( [Net Income Var vs Budget], KEEPFILTERS ( Entity[Region] = r ) )
+		displayFolder: 3 KPIs\Perimeter
+		lineageTag: 9efe66ad-73ea-5401-b0c6-196886a4efbd
+
+		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
+
+	/// KPI card line: reported net income variance beside the core region's; the card is coloured by the core region.
+	measure 'Net Income vs Budget Core Text' =
+			// Money-text pattern. The core-region figure sets the colour; the reported variance is in the page subtitle (review 22 Dec 2026).
+			IF ( ISBLANK ( [Net Income Var Core] ), "Reported " & IF ( ISBLANK ( [Net Income Var % vs Budget] ) || ABS ( [Net Income Var % vs Budget] ) > 9.99, "n.m.", FORMAT ( [Net Income Var % vs Budget], "▲ 0.0%;▼ 0.0%;0.0%" ) ), [Core Region] & " " & ( VAR _x = [Net Income Var Core] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K" ), FORMAT ( _x, "+$#,0;-$#,0" ) ), "" ) ) & " vs budget" )
+		isHidden
+		displayFolder: 11 KPI Cards
+		lineageTag: 8c22f2d4-524a-5e02-9af8-a8b0b7d28847
+
+	/// KPI card colour for net income: red when the core region is below budget, green otherwise.
+	measure 'Net Income Core Color' =
+			IF ( ISBLANK ( [Net Income Var Core] ), IF ( [Net Income Var vs Budget] < 0, [Col Bad], [Col Good] ), IF ( [Net Income Var Core] < 0, [Col Bad], [Col Good] ) )
+		isHidden
+		displayFolder: 11 KPI Cards
+		lineageTag: dd1b6760-af7a-52b2-b7a6-6abb47cbd4ad
+
+	/// Executive sentence 1: what happened (revenue and EBITDA against budget, full-year net income outlook against budget).
+	measure 'Exec What Happened' =
+			// Money-text pattern: each ( VAR _x = ... ) block returns an amount as text: $ with one decimal in millions, whole thousands below 1M.
+			IF ( ISBLANK ( [Revenue Budget] ), "Revenue " & ( VAR _x = [Revenue] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " and EBITDA " & ( VAR _x = [EBITDA] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " with no budget for this selection; full-year net income is heading for " & ( VAR _x = [Net Income Outlook FY] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & ".", "Revenue " & ( VAR _x = [Revenue] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " is " & IF ( ISBLANK ( [Revenue Var % vs Budget] ) || ABS ( [Revenue Var % vs Budget] ) > 9.99, "n.m.", FORMAT ( [Revenue Var % vs Budget], "+0.0%;-0.0%" ) ) & " vs budget and EBITDA " & ( VAR _x = [EBITDA] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " is " & IF ( ISBLANK ( [EBITDA Var % vs Budget] ) || ABS ( [EBITDA Var % vs Budget] ) > 9.99, "n.m.", FORMAT ( [EBITDA Var % vs Budget], "+0.0%;-0.0%" ) ) & "; full-year net income is heading for " & ( VAR _x = [Net Income Outlook FY] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " against a " & ( VAR _x = [Net Income Budget FY] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " budget." )
+		isHidden
+		displayFolder: 6 Narrative
+		lineageTag: 107a485d-4e38-5bb5-aa12-2c8733db3e33
+
+	/// Executive sentence 2: why (share of the beat from entities with weak or no budgets, and how much of the beat costs absorbed).
+	measure 'Exec Why' =
+			// Money-text pattern: each ( VAR _x = ... ) block returns an amount as text: $ with one decimal in millions, whole thousands below 1M.
+			VAR rv = [Revenue Var vs Budget] VAR rc = [Revenue Var Core] VAR eb = [EBITDA Var vs Budget] VAR share = DIVIDE ( rv - rc, rv ) VAR absorb = DIVIDE ( rv - eb, rv ) VAR costs = IF ( rv - eb >= 0, "costs ran " & ( VAR _x = rv - eb RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " over budget", "costs came in " & ( VAR _x = eb - rv RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " under budget" ) RETURN SWITCH ( TRUE (), ISBLANK ( [Revenue Budget] ), "There is no budget to explain a variance against in this selection.", rv > 0 && NOT ISBLANK ( rc ) && share > 0.5, "The beat is perimeter, not performance: " & FORMAT ( share, "0%" ) & " of it came from entities outside " & [Core Region] & " with weak or no budgets, and " & costs & IF ( absorb > 1, ", more than the whole revenue beat.", IF ( absorb > 0, ", absorbing " & FORMAT ( absorb, "0%" ) & " of the revenue beat.", "." ) ), rv > 0, "Revenue beat budget by " & ( VAR _x = rv RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " and " & costs & ", so EBITDA is " & ( VAR _x = eb RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M;$0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K;$0\K" ), FORMAT ( _x, "+$#,0;-$#,0;$0" ) ) ) ) & " vs budget.", "Revenue is " & ( VAR _x = rv RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M;$0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K;$0\K" ), FORMAT ( _x, "+$#,0;-$#,0;$0" ) ) ) ) & " vs budget and " & costs & ", so EBITDA is " & ( VAR _x = eb RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M;$0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K;$0\K" ), FORMAT ( _x, "+$#,0;-$#,0;$0" ) ) ) ) & " vs budget." )
+		isHidden
+		displayFolder: 6 Narrative
+		lineageTag: 1f3b4b2b-9b0b-5c3e-95e6-1b31e5bd8894
+
+	/// Executive sentence 3: what to do (judge on credible budgets and the core region, rebase budgets, plan on the budget-based outlook).
+	measure 'Exec What To Do' =
+			// Money-text pattern: each ( VAR _x = ... ) block returns an amount as text: $ with one decimal in millions, whole thousands below 1M.
+			IF ( ISBLANK ( [Revenue Budget] ), "Set a budget for this selection before judging its performance; until then compare it with the prior year and with the plan for the year.", IF ( ISBLANK ( [Revenue Var % Credible] ) || ISBLANK ( [EBITDA Var Core] ), "No entity in this selection has a credible budget: rebase the budgets (actual is more than twice budget) before using the variances, and plan the year on the budget-based outlook.", "Judge performance on credible budgets (revenue " & IF ( ISBLANK ( [Revenue Var % Credible] ) || ABS ( [Revenue Var % Credible] ) > 9.99, "n.m.", FORMAT ( [Revenue Var % Credible], "+0.0%;-0.0%" ) ) & ") and on " & [Core Region] & " (EBITDA " & ( VAR _x = [EBITDA Var Core] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M;$0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K;$0\K" ), FORMAT ( _x, "+$#,0;-$#,0;$0" ) ) ) ) & "); rebase the newer entities' budgets; plan the year on the budget-based outlook and treat the run-rate view as upside." ) )
+		isHidden
+		displayFolder: 6 Narrative
+		lineageTag: a890a414-2ac9-5196-b9e8-1fccb3e878bc
+
+	/// Executive: title of the three-sentence answer.
+	measure 'VT Answer' = "The answer · " & [Period Label]
+		isHidden
+		displayFolder: 10 Layout
+		lineageTag: 52fe2a8f-1d5f-5f68-878d-14973385f025
+
+	/// Executive: subtitle of the three-sentence answer.
+	measure 'Sub Answer' = "What happened, why, and what to do. Written by DAX from the numbers; it rewrites itself for every filter."
+		isHidden
+		displayFolder: 10 Layout
+		lineageTag: 5b87fa18-e1ed-547c-b84c-48ae62ba243e
+
+	/// Executive: title of the decisions list.
+	measure 'VT Decisions' = "Decisions needed"
+		isHidden
+		displayFolder: 10 Layout
+		lineageTag: c59cfe92-ea72-5b91-9082-dce414d0132e
+
+	/// Executive: subtitle of the decisions list.
+	measure 'Sub Decisions' = "The same five actions as the executive brief, most material first; each has an owning role and a date."
+		isHidden
+		displayFolder: 10 Layout
+		lineageTag: 1942e795-6005-555b-a075-979537e4cd63
 
 	/// Full-year net income outlook as a share of the full-year budget.
 	measure 'Net Income Outlook Progress' = DIVIDE ( [Net Income Outlook FY], [Net Income Budget FY] )
@@ -2992,13 +3088,6 @@ table _Measures
 
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
-	/// Rolling forecast as a share of the target.
-	measure 'RF Attainment %' = IF ( NOT ( SELECTEDVALUE ( Entity[Region] ) = "Eliminations" ), DIVIDE ( [RF Total], [RF Target] ) )
-		displayFolder: 14 Rolling Forecast
-		lineageTag: aefeb35f-a4ab-5a14-b466-2b8cc2a6fefd
-
-		formatStringDefinition = IF ( ABS ( SELECTEDMEASURE () ) > 9.99, """n.m.""", "0.0%;-0.0%;-" )
-
 	/// Fiscal months closed at the cut-off (April = 1).
 	measure 'RF Months Elapsed' = VAR cut = [RF Cutoff] RETURN MOD ( MONTH ( cut ) + 8, 12 ) + 1
 		formatString: #,0
@@ -3025,22 +3114,10 @@ table _Measures
 
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
-	/// Cross-check (average-month projection): the year if the remaining months repeat the year-to-date average month. Not the same as the run-rate on tab 3, which scales the remaining budget by the year-to-date beat.
-	measure 'RF Run-Rate Total' = [RF Actual to Date] + [RF Average per Month] * [RF Months Left]
-		displayFolder: 14 Rolling Forecast
-		lineageTag: d0693d84-1a39-51e6-9893-d997dfc1d4bb
-
-		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
-
-	/// Average-month projection minus target.
-	measure 'RF Run-Rate Gap' = IF ( NOT ISBLANK ( [RF Target] ), [RF Run-Rate Total] - [RF Target] )
-		displayFolder: 14 Rolling Forecast
-		lineageTag: 92616158-65b7-5f6e-9529-e36b2c12a04c
-
-		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
-
-	/// On track when the rolling forecast is at or above target.
-	measure 'RF Status' = IF ( SELECTEDVALUE ( Entity[Region] ) = "Eliminations", "—", IF ( NOT ISBLANK ( [RF Total] ), IF ( NOT ISBLANK ( [RF Target] ), IF ( [RF Gap] >= 0, "✓ On track", "✗ Short" ), "No target" ) ) )
+	/// On track or short against the full-year target. One entity: its own gap. Several entities: only entities with a credible budget count, e.g. "✗ 2 of 6 on track".
+	measure 'RF Status' =
+			// Group rule: with more than one entity in view the status counts only entities with a credible budget (actual within 2x budget), so under-budgeted entities cannot turn the group green.
+			VAR ents = FILTER ( ADDCOLUMNS ( VALUES ( Entity[EntityName] ), "@b", [Entity Budget Status], "@g", [RF Gap] ), [@b] = "Budgeted" && NOT ISBLANK ( [@g] ) ) VAR n = COUNTROWS ( ents ) VAR ok = COUNTROWS ( FILTER ( ents, [@g] >= 0 ) ) + 0 RETURN IF ( SELECTEDVALUE ( Entity[Region] ) = "Eliminations", "—", IF ( ISBLANK ( [RF Total] ), BLANK (), IF ( ISBLANK ( [RF Target] ), "No target", IF ( HASONEVALUE ( Entity[EntityName] ), IF ( [RF Gap] >= 0, "✓ On track", "✗ Short" ), IF ( n = 0, "No credible budget in view", IF ( ok = n, "✓ " & n & " of " & n & " on track", "✗ " & ok & " of " & n & " on track" ) ) ) ) ) )
 		isHidden
 		displayFolder: 14 Rolling Forecast
 		lineageTag: ca470358-c4f2-549b-9ad8-c570fc98ab8b
@@ -3048,21 +3125,15 @@ table _Measures
 	/// Green when the rolling forecast reaches the target.
 	measure 'RF Status Color' =
 			// Theme pattern: colours come from the [Col ...] measures, which switch with the Light/Dark toggle.
-			IF ( SELECTEDVALUE ( Entity[Region] ) = "Eliminations" || ISBLANK ( [RF Target] ), [Col Muted], IF ( [RF Gap] >= 0, [Col Good], [Col Bad] ) )
+			VAR st = [RF Status] RETURN IF ( SELECTEDVALUE ( Entity[Region] ) = "Eliminations" || ISBLANK ( [RF Target] ) || ISBLANK ( st ), [Col Muted], IF ( LEFT ( st, 1 ) = "✓", [Col Good], IF ( LEFT ( st, 1 ) = "✗", [Col Bad], [Col Muted] ) ) )
 		isHidden
 		displayFolder: 8 Formatting
 		lineageTag: 3e771146-a757-5aba-a1b2-523be38332a0
 
-	/// Whether the average-month projection reaches the target.
-	measure 'RF Run-Rate Status' = IF ( NOT ISBLANK ( [RF Total] ), IF ( NOT ISBLANK ( [RF Target] ), IF ( [RF Run-Rate Gap] >= 0, "✓ Reaches", "✗ Misses" ), "No target" ) )
-		isHidden
-		displayFolder: 14 Rolling Forecast
-		lineageTag: dbc490d2-871c-504d-b907-ec22da5bb933
-
-	/// Card text: status, gap and attainment of the rolling forecast.
+	/// Card text for the planning forecast: status (credible-budget entities only for the group), gap to target and the method's backtest error.
 	measure 'RF Total Text' =
 			// Money-text pattern: each ( VAR _x = ... ) block returns an amount as text: $ with one decimal in millions, whole thousands below 1M.
-			[RF Status] & " · " & ( VAR _x = [RF Gap] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M;$0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K;$0\K" ), FORMAT ( _x, "+$#,0;-$#,0;$0" ) ) ) ) & " vs target (" & IF ( ABS ( [RF Attainment %] ) > 9.99, "n.m.", FORMAT ( [RF Attainment %], "0%" ) ) & ")"
+			[RF Status] & " · " & ( VAR _x = [RF Gap] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M;$0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K;$0\K" ), FORMAT ( _x, "+$#,0;-$#,0;$0" ) ) ) ) & " vs target · method error " & FORMAT ( CALCULATE ( [FC Backtest MAPE], 'Forecast Method'[Method] = "Actual + remaining budget" ), "0.0%" )
 		isHidden
 		displayFolder: 14 Rolling Forecast
 		lineageTag: 6eea0551-63f5-580c-84c6-6e149c697d2e
@@ -3095,10 +3166,10 @@ table _Measures
 		displayFolder: 6 Narrative\Page headers
 		lineageTag: 87902858-e2b6-561f-a761-4ed134c2c08f
 
-	/// Page subtitle of the RF page: the key figures in one line.
+	/// Page subtitle: the planning forecast (actual + remaining budget) against target, the upside from the lowest-error method, and the status.
 	measure 'PS RF' =
 			// Money-text pattern: each ( VAR _x = ... ) block returns an amount as text: $ with one decimal in millions, whole thousands below 1M.
-			"Will we reach the target? Rolling forecast " & ( VAR _x = [RF Total] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " vs target " & ( VAR _x = [RF Target] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & ": " & [RF Status] & " (" & ( VAR _x = [RF Gap] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M;$0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K;$0\K" ), FORMAT ( _x, "+$#,0;-$#,0;$0" ) ) ) ) & "). Average-month view: " & [RF Run-Rate Status] & "."
+			"Plan on " & ( VAR _x = [RF Total] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & IF ( ISBLANK ( [RF Target] ), "; no target (no budget for this selection).", " vs target " & ( VAR _x = [RF Target] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & "; upside " & ( VAR _x = [FC Recommended Forecast] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & ". " & [RF Status] & IF ( HASONEVALUE ( Entity[EntityName] ) || LEFT ( [RF Status], 2 ) = "No", "", " (credible budgets)" ) & "." )
 		isHidden
 		displayFolder: 6 Narrative\Page headers
 		lineageTag: 0e9d4a70-4f99-5a3e-9359-7522f765b02c
@@ -3109,7 +3180,7 @@ table _Measures
 		displayFolder: 6 Narrative\Visual titles
 		lineageTag: 0dadcff2-a3b4-5f13-9539-ecdcac642fe4
 
-	/// Insight subtitle: one sentence computed from the data behind the visual; rewrites itself with every filter.
+	/// Fixed subtitle for the rolling-forecast matrix: how to read it and how to replay a month end.
 	measure 'Sub RF Matrix' = "Move the Actuals Until slicer to replay any month end: months up to it show actuals, later months show budget, and Total is the rolling forecast."
 		isHidden
 		displayFolder: 6 Narrative\Subtitles
@@ -3122,7 +3193,7 @@ table _Measures
 		lineageTag: 8ecc9241-b936-548d-843f-4ded741ab5fa
 
 	/// Insight subtitle: one sentence computed from the data behind the visual; rewrites itself with every filter.
-	measure 'Sub RF Table' = VAR t = FILTER ( ADDCOLUMNS ( CALCULATETABLE ( VALUES ( Entity[EntityName] ), KEEPFILTERS ( Entity[Region] <> "Eliminations" ) ), "@g", [RF Gap], "@t", [RF Target], "@s", [Entity Budget Status] ), NOT ISBLANK ( [@t] ) && [@s] = "Budgeted" ) RETURN COUNTROWS ( FILTER ( t, [@g] >= 0 ) ) + 0 & " of " & COUNTROWS ( t ) + 0 & " entities with a credible budget are on track (under-budgeted ones are not counted). Required = what each remaining month must deliver."
+	measure 'Sub RF Table' = VAR t = FILTER ( ADDCOLUMNS ( CALCULATETABLE ( VALUES ( Entity[EntityName] ), KEEPFILTERS ( Entity[Region] <> "Eliminations" ) ), "@g", [RF Gap], "@t", [RF Target], "@s", [Entity Budget Status] ), NOT ISBLANK ( [@t] ) && [@s] = "Budgeted" ) RETURN COUNTROWS ( FILTER ( t, [@g] >= 0 ) ) + 0 & " of " & COUNTROWS ( t ) + 0 & " credible-budget entities on track. Need/mo = required per remaining month."
 		isHidden
 		displayFolder: 6 Narrative\Subtitles
 		lineageTag: 94fe2b10-e5c4-541f-bda8-4436b2b03f1c
@@ -3154,33 +3225,33 @@ table _Measures
 			VAR svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1280 470'>"
 			    & "<path d='M174," & FORMAT ( yR1, "0.0" ) & " C272.0," & FORMAT ( yR1, "0.0" ) & " 272.0," & FORMAT ( y0, "0.0" ) & " 370," & FORMAT ( y0, "0.0" ) & " L370," & FORMAT ( y0 + r1 * k, "0.0" ) & " C272.0," & FORMAT ( y0 + r1 * k, "0.0" ) & " 272.0," & FORMAT ( yR1 + r1 * k, "0.0" ) & " 174," & FORMAT ( yR1 + r1 * k, "0.0" ) & " Z' fill='" & __ColAccent & "' fill-opacity='0.30'/>"
 			    & "<rect x='160' y='" & FORMAT ( yR1, "0.0" ) & "' width='14' height='" & FORMAT ( MAX ( r1 * k, 1 ), "0.0" ) & "' rx='2' fill='" & __ColAccent & "'/>"
-			    & "<text x='152' y='" & FORMAT ( yR1 + r1 * k / 2 - 2, "0.0" ) & "' text-anchor='end' font-family='DIN, Segoe UI, sans-serif' font-size='13' font-weight='700' fill='" & __ColTitle & "'>North America</text>" & "<text x='152' y='" & FORMAT ( yR1 + r1 * k / 2 + 13, "0.0" ) & "' text-anchor='end' font-family='DIN, Segoe UI, sans-serif' font-size='12' fill='" & __ColMuted & "'>" & ( VAR _x = r1 RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " (" & FORMAT ( DIVIDE ( r1, rev ), "0%" ) & ")</text>"
+			    & "<text x='152' y='" & FORMAT ( yR1 + r1 * k / 2 - 2, "0.0" ) & "' text-anchor='end' font-family='DIN, Segoe UI, sans-serif' font-size='14' font-weight='700' fill='" & __ColTitle & "'>North America</text>" & "<text x='152' y='" & FORMAT ( yR1 + r1 * k / 2 + 13, "0.0" ) & "' text-anchor='end' font-family='DIN, Segoe UI, sans-serif' font-size='13' fill='" & __ColMuted & "'>" & ( VAR _x = r1 RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " (" & FORMAT ( DIVIDE ( r1, rev ), "0%" ) & ")</text>"
 			    & "<path d='M174," & FORMAT ( yR2, "0.0" ) & " C272.0," & FORMAT ( yR2, "0.0" ) & " 272.0," & FORMAT ( y0 + hR1, "0.0" ) & " 370," & FORMAT ( y0 + hR1, "0.0" ) & " L370," & FORMAT ( y0 + hR1 + r2 * k, "0.0" ) & " C272.0," & FORMAT ( y0 + hR1 + r2 * k, "0.0" ) & " 272.0," & FORMAT ( yR2 + r2 * k, "0.0" ) & " 174," & FORMAT ( yR2 + r2 * k, "0.0" ) & " Z' fill='" & __ColAccent & "' fill-opacity='0.30'/>"
 			    & "<rect x='160' y='" & FORMAT ( yR2, "0.0" ) & "' width='14' height='" & FORMAT ( MAX ( r2 * k, 1 ), "0.0" ) & "' rx='2' fill='" & __ColAccent & "'/>"
-			    & "<text x='152' y='" & FORMAT ( yR2 + r2 * k / 2 - 2, "0.0" ) & "' text-anchor='end' font-family='DIN, Segoe UI, sans-serif' font-size='13' font-weight='700' fill='" & __ColTitle & "'>Europe</text>" & "<text x='152' y='" & FORMAT ( yR2 + r2 * k / 2 + 13, "0.0" ) & "' text-anchor='end' font-family='DIN, Segoe UI, sans-serif' font-size='12' fill='" & __ColMuted & "'>" & ( VAR _x = r2 RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " (" & FORMAT ( DIVIDE ( r2, rev ), "0%" ) & ")</text>"
+			    & "<text x='152' y='" & FORMAT ( yR2 + r2 * k / 2 - 2, "0.0" ) & "' text-anchor='end' font-family='DIN, Segoe UI, sans-serif' font-size='14' font-weight='700' fill='" & __ColTitle & "'>Europe</text>" & "<text x='152' y='" & FORMAT ( yR2 + r2 * k / 2 + 13, "0.0" ) & "' text-anchor='end' font-family='DIN, Segoe UI, sans-serif' font-size='13' fill='" & __ColMuted & "'>" & ( VAR _x = r2 RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " (" & FORMAT ( DIVIDE ( r2, rev ), "0%" ) & ")</text>"
 			    & "<path d='M174," & FORMAT ( yR3, "0.0" ) & " C272.0," & FORMAT ( yR3, "0.0" ) & " 272.0," & FORMAT ( y0 + hR1 + hR2, "0.0" ) & " 370," & FORMAT ( y0 + hR1 + hR2, "0.0" ) & " L370," & FORMAT ( y0 + hR1 + hR2 + r3 * k, "0.0" ) & " C272.0," & FORMAT ( y0 + hR1 + hR2 + r3 * k, "0.0" ) & " 272.0," & FORMAT ( yR3 + r3 * k, "0.0" ) & " 174," & FORMAT ( yR3 + r3 * k, "0.0" ) & " Z' fill='" & __ColAccent & "' fill-opacity='0.30'/>"
 			    & "<rect x='160' y='" & FORMAT ( yR3, "0.0" ) & "' width='14' height='" & FORMAT ( MAX ( r3 * k, 1 ), "0.0" ) & "' rx='2' fill='" & __ColAccent & "'/>"
-			    & "<text x='152' y='" & FORMAT ( yR3 + r3 * k / 2 - 2, "0.0" ) & "' text-anchor='end' font-family='DIN, Segoe UI, sans-serif' font-size='13' font-weight='700' fill='" & __ColTitle & "'>Pacific</text>" & "<text x='152' y='" & FORMAT ( yR3 + r3 * k / 2 + 13, "0.0" ) & "' text-anchor='end' font-family='DIN, Segoe UI, sans-serif' font-size='12' fill='" & __ColMuted & "'>" & ( VAR _x = r3 RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " (" & FORMAT ( DIVIDE ( r3, rev ), "0%" ) & ")</text>"
+			    & "<text x='152' y='" & FORMAT ( yR3 + r3 * k / 2 - 2, "0.0" ) & "' text-anchor='end' font-family='DIN, Segoe UI, sans-serif' font-size='14' font-weight='700' fill='" & __ColTitle & "'>Pacific</text>" & "<text x='152' y='" & FORMAT ( yR3 + r3 * k / 2 + 13, "0.0" ) & "' text-anchor='end' font-family='DIN, Segoe UI, sans-serif' font-size='13' fill='" & __ColMuted & "'>" & ( VAR _x = r3 RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " (" & FORMAT ( DIVIDE ( r3, rev ), "0%" ) & ")</text>"
 			    & "<rect x='370' y='" & FORMAT ( y0, "0.0" ) & "' width='14' height='" & FORMAT ( MAX ( rev * k, 1 ), "0.0" ) & "' rx='2' fill='" & __ColAccent & "'/>"
-			    & "<text x='377' y='" & FORMAT ( y0 - 34 + 0 / 2 - 2, "0.0" ) & "' text-anchor='middle' font-family='DIN, Segoe UI, sans-serif' font-size='13' font-weight='700' fill='" & __ColTitle & "'>Net revenue</text>" & "<text x='377' y='" & FORMAT ( y0 - 34 + 0 / 2 + 13, "0.0" ) & "' text-anchor='middle' font-family='DIN, Segoe UI, sans-serif' font-size='12' fill='" & __ColMuted & "'>" & ( VAR _x = rev RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " (" & FORMAT ( DIVIDE ( rev, rev ), "0%" ) & ")</text>"
+			    & "<text x='377' y='" & FORMAT ( y0 - 34 + 0 / 2 - 2, "0.0" ) & "' text-anchor='middle' font-family='DIN, Segoe UI, sans-serif' font-size='14' font-weight='700' fill='" & __ColTitle & "'>Net revenue</text>" & "<text x='377' y='" & FORMAT ( y0 - 34 + 0 / 2 + 13, "0.0" ) & "' text-anchor='middle' font-family='DIN, Segoe UI, sans-serif' font-size='13' fill='" & __ColMuted & "'>" & ( VAR _x = rev RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " (" & FORMAT ( DIVIDE ( rev, rev ), "0%" ) & ")</text>"
 			    & "<path d='M384," & FORMAT ( y0, "0.0" ) & " C482.0," & FORMAT ( y0, "0.0" ) & " 482.0," & FORMAT ( y0, "0.0" ) & " 580," & FORMAT ( y0, "0.0" ) & " L580," & FORMAT ( y0 + gp * k, "0.0" ) & " C482.0," & FORMAT ( y0 + gp * k, "0.0" ) & " 482.0," & FORMAT ( y0 + gp * k, "0.0" ) & " 384," & FORMAT ( y0 + gp * k, "0.0" ) & " Z' fill='" & __ColGood & "' fill-opacity='0.30'/>"
 			    & "<path d='M384," & FORMAT ( y0 + gp * k, "0.0" ) & " C482.0," & FORMAT ( y0 + gp * k, "0.0" ) & " 482.0," & FORMAT ( yC, "0.0" ) & " 580," & FORMAT ( yC, "0.0" ) & " L580," & FORMAT ( yC + cgs * k, "0.0" ) & " C482.0," & FORMAT ( yC + cgs * k, "0.0" ) & " 482.0," & FORMAT ( y0 + gp * k + cgs * k, "0.0" ) & " 384," & FORMAT ( y0 + gp * k + cgs * k, "0.0" ) & " Z' fill='" & __ColBad & "' fill-opacity='0.30'/>"
 			    & "<rect x='580' y='" & FORMAT ( y0, "0.0" ) & "' width='14' height='" & FORMAT ( MAX ( gp * k, 1 ), "0.0" ) & "' rx='2' fill='" & __ColGood & "'/>"
-			    & "<text x='602' y='" & FORMAT ( y0 + gp * k / 2 - 2, "0.0" ) & "' text-anchor='start' font-family='DIN, Segoe UI, sans-serif' font-size='13' font-weight='700' fill='" & __ColTitle & "'>Gross profit</text>" & "<text x='602' y='" & FORMAT ( y0 + gp * k / 2 + 13, "0.0" ) & "' text-anchor='start' font-family='DIN, Segoe UI, sans-serif' font-size='12' fill='" & __ColMuted & "'>" & ( VAR _x = gp RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " (" & FORMAT ( DIVIDE ( gp, rev ), "0%" ) & ")</text>"
+			    & "<text x='602' y='" & FORMAT ( y0 + gp * k / 2 - 2, "0.0" ) & "' text-anchor='start' font-family='DIN, Segoe UI, sans-serif' font-size='14' font-weight='700' fill='" & __ColTitle & "'>Gross profit</text>" & "<text x='602' y='" & FORMAT ( y0 + gp * k / 2 + 13, "0.0" ) & "' text-anchor='start' font-family='DIN, Segoe UI, sans-serif' font-size='13' fill='" & __ColMuted & "'>" & ( VAR _x = gp RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " (" & FORMAT ( DIVIDE ( gp, rev ), "0%" ) & ")</text>"
 			    & "<rect x='580' y='" & FORMAT ( yC, "0.0" ) & "' width='14' height='" & FORMAT ( MAX ( cgs * k, 1 ), "0.0" ) & "' rx='2' fill='" & __ColBad & "'/>"
-			    & "<text x='602' y='" & FORMAT ( yC + cgs * k / 2 - 2, "0.0" ) & "' text-anchor='start' font-family='DIN, Segoe UI, sans-serif' font-size='13' font-weight='700' fill='" & __ColTitle & "'>Cost of sales</text>" & "<text x='602' y='" & FORMAT ( yC + cgs * k / 2 + 13, "0.0" ) & "' text-anchor='start' font-family='DIN, Segoe UI, sans-serif' font-size='12' fill='" & __ColMuted & "'>" & ( VAR _x = cgs RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " (" & FORMAT ( DIVIDE ( cgs, rev ), "0%" ) & ")</text>"
+			    & "<text x='602' y='" & FORMAT ( yC + cgs * k / 2 - 2, "0.0" ) & "' text-anchor='start' font-family='DIN, Segoe UI, sans-serif' font-size='14' font-weight='700' fill='" & __ColTitle & "'>Cost of sales</text>" & "<text x='602' y='" & FORMAT ( yC + cgs * k / 2 + 13, "0.0" ) & "' text-anchor='start' font-family='DIN, Segoe UI, sans-serif' font-size='13' fill='" & __ColMuted & "'>" & ( VAR _x = cgs RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " (" & FORMAT ( DIVIDE ( cgs, rev ), "0%" ) & ")</text>"
 			    & "<path d='M594," & FORMAT ( y0, "0.0" ) & " C692.0," & FORMAT ( y0, "0.0" ) & " 692.0," & FORMAT ( y0, "0.0" ) & " 790," & FORMAT ( y0, "0.0" ) & " L790," & FORMAT ( y0 + eb * k, "0.0" ) & " C692.0," & FORMAT ( y0 + eb * k, "0.0" ) & " 692.0," & FORMAT ( y0 + eb * k, "0.0" ) & " 594," & FORMAT ( y0 + eb * k, "0.0" ) & " Z' fill='" & __ColGood & "' fill-opacity='0.30'/>"
 			    & "<path d='M594," & FORMAT ( y0 + eb * k, "0.0" ) & " C692.0," & FORMAT ( y0 + eb * k, "0.0" ) & " 692.0," & FORMAT ( yO, "0.0" ) & " 790," & FORMAT ( yO, "0.0" ) & " L790," & FORMAT ( yO + ox * k, "0.0" ) & " C692.0," & FORMAT ( yO + ox * k, "0.0" ) & " 692.0," & FORMAT ( y0 + eb * k + ox * k, "0.0" ) & " 594," & FORMAT ( y0 + eb * k + ox * k, "0.0" ) & " Z' fill='" & __ColBad & "' fill-opacity='0.30'/>"
 			    & "<rect x='790' y='" & FORMAT ( y0, "0.0" ) & "' width='14' height='" & FORMAT ( MAX ( eb * k, 1 ), "0.0" ) & "' rx='2' fill='" & __ColGood & "'/>"
-			    & "<text x='812' y='" & FORMAT ( y0 + eb * k / 2 - 2, "0.0" ) & "' text-anchor='start' font-family='DIN, Segoe UI, sans-serif' font-size='13' font-weight='700' fill='" & __ColTitle & "'>EBITDA</text>" & "<text x='812' y='" & FORMAT ( y0 + eb * k / 2 + 13, "0.0" ) & "' text-anchor='start' font-family='DIN, Segoe UI, sans-serif' font-size='12' fill='" & __ColMuted & "'>" & ( VAR _x = eb RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " (" & FORMAT ( DIVIDE ( eb, rev ), "0%" ) & ")</text>"
+			    & "<text x='812' y='" & FORMAT ( y0 + eb * k / 2 - 2, "0.0" ) & "' text-anchor='start' font-family='DIN, Segoe UI, sans-serif' font-size='14' font-weight='700' fill='" & __ColTitle & "'>EBITDA</text>" & "<text x='812' y='" & FORMAT ( y0 + eb * k / 2 + 13, "0.0" ) & "' text-anchor='start' font-family='DIN, Segoe UI, sans-serif' font-size='13' fill='" & __ColMuted & "'>" & ( VAR _x = eb RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " (" & FORMAT ( DIVIDE ( eb, rev ), "0%" ) & ")</text>"
 			    & "<rect x='790' y='" & FORMAT ( yO, "0.0" ) & "' width='14' height='" & FORMAT ( MAX ( ox * k, 1 ), "0.0" ) & "' rx='2' fill='" & __ColBad & "'/>"
-			    & "<text x='812' y='" & FORMAT ( yO + ox * k / 2 - 2, "0.0" ) & "' text-anchor='start' font-family='DIN, Segoe UI, sans-serif' font-size='13' font-weight='700' fill='" & __ColTitle & "'>Operating expenses</text>" & "<text x='812' y='" & FORMAT ( yO + ox * k / 2 + 13, "0.0" ) & "' text-anchor='start' font-family='DIN, Segoe UI, sans-serif' font-size='12' fill='" & __ColMuted & "'>" & ( VAR _x = ox RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " (" & FORMAT ( DIVIDE ( ox, rev ), "0%" ) & ")</text>"
+			    & "<text x='812' y='" & FORMAT ( yO + ox * k / 2 - 2, "0.0" ) & "' text-anchor='start' font-family='DIN, Segoe UI, sans-serif' font-size='14' font-weight='700' fill='" & __ColTitle & "'>Operating expenses</text>" & "<text x='812' y='" & FORMAT ( yO + ox * k / 2 + 13, "0.0" ) & "' text-anchor='start' font-family='DIN, Segoe UI, sans-serif' font-size='13' fill='" & __ColMuted & "'>" & ( VAR _x = ox RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " (" & FORMAT ( DIVIDE ( ox, rev ), "0%" ) & ")</text>"
 			    & "<path d='M804," & FORMAT ( y0, "0.0" ) & " C902.0," & FORMAT ( y0, "0.0" ) & " 902.0," & FORMAT ( y0, "0.0" ) & " 1000," & FORMAT ( y0, "0.0" ) & " L1000," & FORMAT ( y0 + ni * k, "0.0" ) & " C902.0," & FORMAT ( y0 + ni * k, "0.0" ) & " 902.0," & FORMAT ( y0 + ni * k, "0.0" ) & " 804," & FORMAT ( y0 + ni * k, "0.0" ) & " Z' fill='" & __ColGood & "' fill-opacity='0.30'/>"
 			    & "<path d='M804," & FORMAT ( y0 + ni * k, "0.0" ) & " C902.0," & FORMAT ( y0 + ni * k, "0.0" ) & " 902.0," & FORMAT ( yB, "0.0" ) & " 1000," & FORMAT ( yB, "0.0" ) & " L1000," & FORMAT ( yB + bl * k, "0.0" ) & " C902.0," & FORMAT ( yB + bl * k, "0.0" ) & " 902.0," & FORMAT ( y0 + ni * k + bl * k, "0.0" ) & " 804," & FORMAT ( y0 + ni * k + bl * k, "0.0" ) & " Z' fill='" & __ColBad & "' fill-opacity='0.30'/>"
 			    & "<rect x='1000' y='" & FORMAT ( y0, "0.0" ) & "' width='14' height='" & FORMAT ( MAX ( ni * k, 1 ), "0.0" ) & "' rx='2' fill='" & __ColGood & "'/>"
-			    & "<text x='1022' y='" & FORMAT ( y0 + ni * k / 2 - 2, "0.0" ) & "' text-anchor='start' font-family='DIN, Segoe UI, sans-serif' font-size='13' font-weight='700' fill='" & __ColTitle & "'>Net income</text>" & "<text x='1022' y='" & FORMAT ( y0 + ni * k / 2 + 13, "0.0" ) & "' text-anchor='start' font-family='DIN, Segoe UI, sans-serif' font-size='12' fill='" & __ColMuted & "'>" & ( VAR _x = ni RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " (" & FORMAT ( DIVIDE ( ni, rev ), "0%" ) & ")</text>"
+			    & "<text x='1022' y='" & FORMAT ( y0 + ni * k / 2 - 2, "0.0" ) & "' text-anchor='start' font-family='DIN, Segoe UI, sans-serif' font-size='14' font-weight='700' fill='" & __ColTitle & "'>Net income</text>" & "<text x='1022' y='" & FORMAT ( y0 + ni * k / 2 + 13, "0.0" ) & "' text-anchor='start' font-family='DIN, Segoe UI, sans-serif' font-size='13' fill='" & __ColMuted & "'>" & ( VAR _x = ni RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " (" & FORMAT ( DIVIDE ( ni, rev ), "0%" ) & ")</text>"
 			    & "<rect x='1000' y='" & FORMAT ( yB, "0.0" ) & "' width='14' height='" & FORMAT ( MAX ( bl * k, 1 ), "0.0" ) & "' rx='2' fill='" & __ColBad & "'/>"
-			    & "<text x='1022' y='" & FORMAT ( yB + bl * k / 2 - 2, "0.0" ) & "' text-anchor='start' font-family='DIN, Segoe UI, sans-serif' font-size='13' font-weight='700' fill='" & __ColTitle & "'>Depreciation, interest, tax</text>" & "<text x='1022' y='" & FORMAT ( yB + bl * k / 2 + 13, "0.0" ) & "' text-anchor='start' font-family='DIN, Segoe UI, sans-serif' font-size='12' fill='" & __ColMuted & "'>" & ( VAR _x = bl RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " (" & FORMAT ( DIVIDE ( bl, rev ), "0%" ) & ")</text>"
+			    & "<text x='1022' y='" & FORMAT ( yB + bl * k / 2 - 2, "0.0" ) & "' text-anchor='start' font-family='DIN, Segoe UI, sans-serif' font-size='14' font-weight='700' fill='" & __ColTitle & "'>Depreciation, interest, tax</text>" & "<text x='1022' y='" & FORMAT ( yB + bl * k / 2 + 13, "0.0" ) & "' text-anchor='start' font-family='DIN, Segoe UI, sans-serif' font-size='13' fill='" & __ColMuted & "'>" & ( VAR _x = bl RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & " (" & FORMAT ( DIVIDE ( bl, rev ), "0%" ) & ")</text>"
 			    & "</svg>"
 			VAR msg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1280 470'><text x='640' y='230' text-anchor='middle' font-family='DIN, Segoe UI, sans-serif' font-size='18' fill='" & __ColMuted & "'>A Sankey needs positive flows: revenue or a profit level is negative for this selection.</text></svg>"
 			RETURN "data:image/svg+xml;utf8," & SUBSTITUTE ( SUBSTITUTE ( IF ( ok, svg, msg ), "%", "%25" ), "#", "%23" )
@@ -3340,12 +3411,6 @@ table _Measures
 		displayFolder: 11 KPI Cards
 		lineageTag: 5adea65d-94ec-59fc-9809-232ac80b93de
 
-	/// Card text for narrow tiles (Executive page): revenue variance % vs budget and growth % vs prior year.
-	measure 'Revenue vs Budget Text Short' = FORMAT ( [Revenue Var % vs Budget], "▲ 0.0%;▼ 0.0%;0.0%" ) & " Bud  ·  " & FORMAT ( [Revenue Growth %], "▲ 0.0%;▼ 0.0%;0.0%" ) & " PY"
-		isHidden
-		displayFolder: 11 KPI Cards
-		lineageTag: 3629e53d-7892-5d4d-b8fd-4f736f99a96c
-
 	/// TRUE when the model was refreshed with MaskData = true (names pseudonymised, amounts scaled).
 	measure 'Data Masked' = COALESCE ( SELECTEDVALUE ( 'Privacy Mode'[Masked] ), FALSE () )
 		isHidden
@@ -3486,7 +3551,7 @@ table _Measures
 	measure 'Filter Chips' =
 			VAR bg = [Col Accent Soft]
 			VAR fg = [Col Accent]
-			RETURN "data:image/svg+xml;utf8," & SUBSTITUTE ( "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 498 24'><rect x='8' y='4' width='116' height='16' rx='8' fill='" & bg & "'/><text x='66' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='10' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Period], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text><rect x='146' y='4' width='76' height='16' rx='8' fill='" & bg & "'/><text x='184' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='10' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Currency], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text><rect x='244' y='4' width='112' height='16' rx='8' fill='" & bg & "'/><text x='300' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='10' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Region], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text><rect x='378' y='4' width='112' height='16' rx='8' fill='" & bg & "'/><text x='434' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='10' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Entity], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text></svg>", "#", "%23" )
+			RETURN "data:image/svg+xml;utf8," & SUBSTITUTE ( "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 578 24'><rect x='8' y='2' width='144' height='20' rx='10' fill='" & bg & "'/><text x='80' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='12' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Period], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text><rect x='174' y='2' width='84' height='20' rx='10' fill='" & bg & "'/><text x='216' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='12' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Currency], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text><rect x='280' y='2' width='134' height='20' rx='10' fill='" & bg & "'/><text x='347' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='12' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Region], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text><rect x='436' y='2' width='134' height='20' rx='10' fill='" & bg & "'/><text x='503' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='12' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Entity], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text></svg>", "#", "%23" )
 		dataCategory: ImageUrl
 		isHidden
 		displayFolder: 10 Layout
@@ -3496,7 +3561,7 @@ table _Measures
 	measure 'Filter Chips BvA' =
 			VAR bg = [Col Accent Soft]
 			VAR fg = [Col Accent]
-			RETURN "data:image/svg+xml;utf8," & SUBSTITUTE ( "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 654 24'><rect x='8' y='4' width='116' height='16' rx='8' fill='" & bg & "'/><text x='66' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='10' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Period], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text><rect x='146' y='4' width='76' height='16' rx='8' fill='" & bg & "'/><text x='184' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='10' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Currency], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text><rect x='244' y='4' width='112' height='16' rx='8' fill='" & bg & "'/><text x='300' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='10' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Region], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text><rect x='378' y='4' width='112' height='16' rx='8' fill='" & bg & "'/><text x='434' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='10' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Entity], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text><rect x='512' y='4' width='134' height='16' rx='8' fill='" & bg & "'/><text x='579' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='10' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Department], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text></svg>", "#", "%23" )
+			RETURN "data:image/svg+xml;utf8," & SUBSTITUTE ( "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 768 24'><rect x='8' y='2' width='144' height='20' rx='10' fill='" & bg & "'/><text x='80' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='12' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Period], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text><rect x='174' y='2' width='84' height='20' rx='10' fill='" & bg & "'/><text x='216' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='12' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Currency], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text><rect x='280' y='2' width='134' height='20' rx='10' fill='" & bg & "'/><text x='347' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='12' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Region], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text><rect x='436' y='2' width='134' height='20' rx='10' fill='" & bg & "'/><text x='503' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='12' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Entity], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text><rect x='592' y='2' width='168' height='20' rx='10' fill='" & bg & "'/><text x='676' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='12' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Department], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text></svg>", "#", "%23" )
 		dataCategory: ImageUrl
 		isHidden
 		displayFolder: 10 Layout
@@ -3506,7 +3571,7 @@ table _Measures
 	measure 'Filter Chips BS' =
 			VAR bg = [Col Accent Soft]
 			VAR fg = [Col Accent]
-			RETURN "data:image/svg+xml;utf8," & SUBSTITUTE ( "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 498 24'><rect x='8' y='4' width='116' height='16' rx='8' fill='" & bg & "'/><text x='66' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='10' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line As At], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text><rect x='146' y='4' width='76' height='16' rx='8' fill='" & bg & "'/><text x='184' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='10' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Currency], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text><rect x='244' y='4' width='112' height='16' rx='8' fill='" & bg & "'/><text x='300' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='10' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Region], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text><rect x='378' y='4' width='112' height='16' rx='8' fill='" & bg & "'/><text x='434' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='10' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Entity], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text></svg>", "#", "%23" )
+			RETURN "data:image/svg+xml;utf8," & SUBSTITUTE ( "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 578 24'><rect x='8' y='2' width='144' height='20' rx='10' fill='" & bg & "'/><text x='80' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='12' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line As At], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text><rect x='174' y='2' width='84' height='20' rx='10' fill='" & bg & "'/><text x='216' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='12' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Currency], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text><rect x='280' y='2' width='134' height='20' rx='10' fill='" & bg & "'/><text x='347' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='12' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Region], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text><rect x='436' y='2' width='134' height='20' rx='10' fill='" & bg & "'/><text x='503' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='12' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Entity], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text></svg>", "#", "%23" )
 		dataCategory: ImageUrl
 		isHidden
 		displayFolder: 10 Layout
@@ -3516,7 +3581,7 @@ table _Measures
 	measure 'Filter Chips RF' =
 			VAR bg = [Col Accent Soft]
 			VAR fg = [Col Accent]
-			RETURN "data:image/svg+xml;utf8," & SUBSTITUTE ( "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 24'><rect x='8' y='4' width='76' height='16' rx='8' fill='" & bg & "'/><text x='46' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='10' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Currency], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text><rect x='106' y='4' width='112' height='16' rx='8' fill='" & bg & "'/><text x='162' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='10' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Region], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text><rect x='240' y='4' width='112' height='16' rx='8' fill='" & bg & "'/><text x='296' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='10' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Entity], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text></svg>", "#", "%23" )
+			RETURN "data:image/svg+xml;utf8," & SUBSTITUTE ( "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 412 24'><rect x='8' y='2' width='84' height='20' rx='10' fill='" & bg & "'/><text x='50' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='12' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Currency], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text><rect x='114' y='2' width='134' height='20' rx='10' fill='" & bg & "'/><text x='181' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='12' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Region], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text><rect x='270' y='2' width='134' height='20' rx='10' fill='" & bg & "'/><text x='337' y='12.5' text-anchor='middle' dominant-baseline='middle' font-family='Segoe UI' font-size='12' fill='" & fg & "'>" & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Ctx Line Entity], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</text></svg>", "#", "%23" )
 		dataCategory: ImageUrl
 		isHidden
 		displayFolder: 10 Layout
@@ -3851,12 +3916,9 @@ table _Measures
 
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
-	/// Card text: which method the reforecast uses, its backtest error and the gap to target.
+	/// Card text for the upside: the lowest-error method, its backtest error and the caveat that the backtest covers one year.
 	measure 'FC Recommended Text' =
-			VAR k = [FC Best Method Key]
-			VAR nm = LOOKUPVALUE ( 'Forecast Method'[Method], 'Forecast Method'[MethodKey], k )
-			VAR e = CALCULATE ( [FC Backtest MAPE], 'Forecast Method'[MethodKey] = k )
-			RETURN IF ( NOT ISBLANK ( k ), nm & " · error " & FORMAT ( e, "0.0%" ) & " · " & ( VAR _x = [FC Recommended Forecast] - [RF Target] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M;$0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K;$0\K" ), FORMAT ( _x, "+$#,0;-$#,0;$0" ) ) ) ) & " vs target" )
+			VAR k = [FC Best Method Key] VAR nm = LOOKUPVALUE ( 'Forecast Method'[Method], 'Forecast Method'[MethodKey], k ) VAR e = CALCULATE ( [FC Backtest MAPE], 'Forecast Method'[MethodKey] = k ) RETURN IF ( NOT ISBLANK ( k ), nm & " · error " & FORMAT ( e, "0.0%" ) & " · one backtest year" )
 		isHidden
 		displayFolder: 11 KPI Cards
 		lineageTag: d613b493-2ce1-5fa3-8f7d-d3b0ed3dd423
@@ -3874,16 +3936,10 @@ table _Measures
 		lineageTag: bc7eaffe-0d5b-54bf-8502-b0c833bfeeee
 
 	/// Title of the forecast-method table: the backtest year.
-	measure 'VT FC Methods' = "Which forecast to trust? Five methods, backtested on " & "FY" & ( ( YEAR ( [RF Cutoff] ) + IF ( MONTH ( [RF Cutoff] ) >= 4, 1, 0 ) ) - 1 )
+	measure 'VT FC Methods' = "Which forecast to trust? Backtest error (mean absolute %) on " & "FY" & ( ( YEAR ( [RF Cutoff] ) + IF ( MONTH ( [RF Cutoff] ) >= 4, 1, 0 ) ) - 1 )
 		isHidden
 		displayFolder: 6 Narrative\Visual titles
 		lineageTag: 31b987e1-3db4-5aeb-8bfe-d213edff9d10
-
-	/// Subtitle of the forecast-method table: how the backtest works.
-	measure 'Sub FC Methods' = "Each method replayed at the 11 month-ends of the backtest year and scored against its actual. MAPE = mean absolute % error; bias < 0 = too low. Green = lowest error."
-		isHidden
-		displayFolder: 6 Narrative\Subtitles
-		lineageTag: 1f785380-7d29-5d47-824a-c4b474cca97c
 
 	/// Ledger detail: the statement line's amount (period actual for P&L lines, month-end balance for balance-sheet lines) in the reporting currency. Without a line in context: net income.
 	measure 'Drill Amount' =

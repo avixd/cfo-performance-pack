@@ -1,12 +1,12 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
-  "name": "6c4c66efafd151f8a584",
+  "name": "142af66749ca55b5b639",
   "position": {
-    "x": 208.0,
-    "y": 446.7,
+    "x": 742.2,
+    "y": 441.2,
     "z": 35000,
-    "height": 215.3,
-    "width": 526.6,
+    "height": 220.8,
+    "width": 525.8,
     "tabOrder": 25000
   },
   "visual": {
@@ -17,93 +17,33 @@
           "projections": [
             {
               "field": {
-                "Measure": {
+                "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "_Measures"
+                      "Entity": "Story"
                     }
                   },
-                  "Property": "Exception Rank Shown"
+                  "Property": "Section"
                 }
               },
-              "queryRef": "_Measures.Exception Rank Shown",
-              "nativeQueryRef": "Exception Rank Shown",
-              "displayName": "#"
+              "queryRef": "Story.Section",
+              "nativeQueryRef": "Section",
+              "displayName": "Decision"
             },
             {
               "field": {
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Entity"
+                      "Entity": "Story"
                     }
                   },
-                  "Property": "EntityName"
+                  "Property": "Text"
                 }
               },
-              "queryRef": "Entity.EntityName",
-              "nativeQueryRef": "EntityName",
-              "displayName": "Entity"
-            },
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Report Line"
-                    }
-                  },
-                  "Property": "LineName"
-                }
-              },
-              "queryRef": "Report Line.LineName",
-              "nativeQueryRef": "LineName",
-              "displayName": "P&L line"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "_Measures"
-                    }
-                  },
-                  "Property": "Exception Actual"
-                }
-              },
-              "queryRef": "_Measures.Exception Actual",
-              "nativeQueryRef": "Exception Actual",
-              "displayName": "Actual (K)"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "_Measures"
-                    }
-                  },
-                  "Property": "Exception Var"
-                }
-              },
-              "queryRef": "_Measures.Exception Var",
-              "nativeQueryRef": "Exception Var",
-              "displayName": "Var (K)"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "_Measures"
-                    }
-                  },
-                  "Property": "Exception Var %"
-                }
-              },
-              "queryRef": "_Measures.Exception Var %",
-              "nativeQueryRef": "Exception Var %",
-              "displayName": "Var %"
+              "queryRef": "Story.Text",
+              "nativeQueryRef": "Text",
+              "displayName": "Owner · by when"
             }
           ]
         }
@@ -112,13 +52,13 @@
         "sort": [
           {
             "field": {
-              "Measure": {
+              "Column": {
                 "Expression": {
                   "SourceRef": {
-                    "Entity": "_Measures"
+                    "Entity": "Story"
                   }
                 },
-                "Property": "Exception Rank Shown"
+                "Property": "Section"
               }
             },
             "direction": "Ascending"
@@ -141,7 +81,7 @@
             "wordWrap": {
               "expr": {
                 "Literal": {
-                  "Value": "false"
+                  "Value": "true"
                 }
               }
             }
@@ -190,7 +130,7 @@
                 }
               }
             ],
-            "metadata": "_Measures.Exception Rank Shown"
+            "metadata": "Story.Section"
           }
         },
         {
@@ -236,191 +176,7 @@
                 }
               }
             ],
-            "metadata": "Entity.EntityName"
-          }
-        },
-        {
-          "properties": {
-            "fontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
-                      "Property": "Col Text"
-                    }
-                  }
-                }
-              }
-            },
-            "backColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
-                      "Property": "Col Panel"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "selector": {
-            "data": [
-              {
-                "dataViewWildcard": {
-                  "matchingOption": 1
-                }
-              }
-            ],
-            "metadata": "Report Line.LineName"
-          }
-        },
-        {
-          "properties": {
-            "fontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
-                      "Property": "Col Text"
-                    }
-                  }
-                }
-              }
-            },
-            "backColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
-                      "Property": "Col Panel"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "selector": {
-            "data": [
-              {
-                "dataViewWildcard": {
-                  "matchingOption": 1
-                }
-              }
-            ],
-            "metadata": "_Measures.Exception Actual"
-          }
-        },
-        {
-          "properties": {
-            "fontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
-                      "Property": "Exception Color"
-                    }
-                  }
-                }
-              }
-            },
-            "backColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
-                      "Property": "Col Panel"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "selector": {
-            "data": [
-              {
-                "dataViewWildcard": {
-                  "matchingOption": 1
-                }
-              }
-            ],
-            "metadata": "_Measures.Exception Var"
-          }
-        },
-        {
-          "properties": {
-            "fontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
-                      "Property": "Exception Color"
-                    }
-                  }
-                }
-              }
-            },
-            "backColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
-                      "Property": "Col Panel"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "selector": {
-            "data": [
-              {
-                "dataViewWildcard": {
-                  "matchingOption": 1
-                }
-              }
-            ],
-            "metadata": "_Measures.Exception Var %"
+            "metadata": "Story.Text"
           }
         }
       ],
@@ -527,6 +283,36 @@
             }
           }
         }
+      ],
+      "columnWidth": [
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "262D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "Story.Section"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "219.75320512820508D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "Story.Text"
+          }
+        }
       ]
     },
     "visualContainerObjects": {
@@ -548,7 +334,7 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "VT Exceptions"
+                  "Property": "VT Decisions"
                 }
               }
             },
@@ -603,7 +389,7 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Sub Exceptions"
+                  "Property": "Sub Decisions"
                 }
               }
             },
@@ -626,7 +412,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "8.5D"
+                  "Value": "9D"
                 }
               }
             },
@@ -723,7 +509,7 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "VT Exceptions"
+                  "Property": "VT Decisions"
                 }
               }
             }
@@ -736,15 +522,15 @@
   "filterConfig": {
     "filters": [
       {
-        "name": "fa32e32129a7594780ad",
+        "name": "1c6807ad33d45c8ebd0a",
         "field": {
           "Column": {
             "Expression": {
               "SourceRef": {
-                "Entity": "Report Line"
+                "Entity": "Story"
               }
             },
-            "Property": "LineType"
+            "Property": "Page"
           }
         },
         "type": "Categorical",
@@ -753,7 +539,7 @@
           "From": [
             {
               "Name": "t",
-              "Entity": "Report Line",
+              "Entity": "Story",
               "Type": 0
             }
           ],
@@ -769,7 +555,7 @@
                             "Source": "t"
                           }
                         },
-                        "Property": "LineType"
+                        "Property": "Page"
                       }
                     }
                   ],
@@ -777,61 +563,7 @@
                     [
                       {
                         "Literal": {
-                          "Value": "'Detail'"
-                        }
-                      }
-                    ]
-                  ]
-                }
-              }
-            }
-          ]
-        },
-        "howCreated": "User"
-      },
-      {
-        "name": "19345602084651e693de",
-        "field": {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "Report Line"
-              }
-            },
-            "Property": "Statement"
-          }
-        },
-        "type": "Categorical",
-        "filter": {
-          "Version": 2,
-          "From": [
-            {
-              "Name": "t",
-              "Entity": "Report Line",
-              "Type": 0
-            }
-          ],
-          "Where": [
-            {
-              "Condition": {
-                "In": {
-                  "Expressions": [
-                    {
-                      "Column": {
-                        "Expression": {
-                          "SourceRef": {
-                            "Source": "t"
-                          }
-                        },
-                        "Property": "Statement"
-                      }
-                    }
-                  ],
-                  "Values": [
-                    [
-                      {
-                        "Literal": {
-                          "Value": "'Income Statement'"
+                          "Value": "'Decisions'"
                         }
                       }
                     ]

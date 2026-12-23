@@ -155,7 +155,7 @@ for _f in glob.glob(os.path.join(SM, '**', '*.tmdl'), recursive=True):
 # 14 counts quoted in the docs match the model (they drifted twice: 493, then 532)
 for _doc in ['README.md', 'scripts/build_video.py', 'docs/video/cfo-performance-pack-walkthrough.srt'] + sorted(os.path.relpath(f, ROOT) for f in glob.glob(os.path.join(ROOT, 'docs', '*.md'))):
     _t = open(os.path.join(ROOT, _doc), encoding='utf-8').read()
-    for _n in re.findall(r'(\d[\d,]*) measures(?! at the time)', _t):   # historical counts are labelled 'at the time'
+    for _n in re.findall(r'(\d[\d,]*)\s+(?:DAX\s+)?measures(?! at the time)', _t):   # historical counts say 'at the time'; '532 DAX measures' slipped through until 16 Dec 2026
         check(int(_n.replace(',', '')) == len(measures), f'{_doc}: says {_n} measures, the model has {len(measures)}')
     for _n in re.findall(r"\('(\d+)', 'DAX measures", _t):        # the video's 'Built as code' card
         check(int(_n) == len(measures), f'{_doc}: card says {_n} measures, the model has {len(measures)}')
@@ -177,6 +177,27 @@ for n, m in measures.items():
     check(not (re.search(r'VAR (\w+) = IF \(', m.expr) and re.search(r'IF \( ISBLANK \( (\w+) \)', m.expr)
                and set(re.findall(r'VAR (\w+) = IF \(', m.expr)) & set(re.findall(r'IF \( ISBLANK \( (\w+) \)', m.expr))),
           f'measure {n}: tests a VAR that holds IF ( cond, boolean ) with ISBLANK; keep the condition in its own VAR')
+
+# 16b bracket balance (the static tests do not parse DAX; a missing quote or parenthesis only showed up in Desktop on 16 Dec 2026):
+#     outside strings and comments, ( ) and [ ] must balance and never close before they open
+def _balance(expr):
+    code = re.sub(r'"(?:[^"]|"")*"', '""', expr)          # DAX strings, with "" as an escaped quote
+    code = re.sub(r'(//|--)[^\n]*', '', code)
+    code = re.sub(r"'(?:[^']|'')*'", "''", code)            # quoted table names
+    depth = {'(': 0, '[': 0}
+    for ch in code:
+        if ch in '([':
+            depth[ch] += 1
+        elif ch == ')':
+            depth['('] -= 1
+        elif ch == ']':
+            depth['['] -= 1
+        if min(depth.values()) < 0:
+            return False
+    return depth == {'(': 0, '[': 0}
+
+for n, m in measures.items():
+    check(_balance(m.expr), f'measure {n}: unbalanced parentheses, brackets or quotes')
 
 def _top_level_comparison(expr):
     # True when the expression is a comparison outside any parentheses or strings: a >= b, ABS ( x ) < 0.5

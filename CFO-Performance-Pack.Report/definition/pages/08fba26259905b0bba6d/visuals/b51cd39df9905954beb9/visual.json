@@ -2,12 +2,12 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
   "name": "b51cd39df9905954beb9",
   "position": {
-    "x": 743.1,
-    "y": 475.6,
-    "z": 35000,
-    "height": 186.4,
-    "width": 524.9,
-    "tabOrder": 26000
+    "x": 945.2,
+    "y": 435.8,
+    "z": 36000,
+    "height": 226.2,
+    "width": 322.8,
+    "tabOrder": 27000
   },
   "visual": {
     "visualType": "clusteredBarChart",
@@ -76,7 +76,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "8.5D"
+                  "Value": "9D"
                 }
               }
             },
@@ -112,7 +112,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "8D"
+                  "Value": "9D"
                 }
               }
             },
@@ -180,7 +180,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "8D"
+                  "Value": "9D"
                 }
               }
             },
@@ -254,7 +254,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "8D"
+                  "Value": "9D"
                 }
               }
             },
@@ -375,7 +375,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "8.5D"
+                  "Value": "9D"
                 }
               }
             },

@@ -1,6 +1,6 @@
 """Build the one-page executive brief: three charts (PNG) and a one-page PDF.
 
-Figures were read from the semantic model with DAX on 4 December 2026, re-checked 15 December 2026 (as-of month October 2026, FY2027 year to date,
+Figures were read from the semantic model with DAX on 17 December 2026 (as-of month October 2026, FY2027 year to date,
 CAD, consolidated after eliminations). They are typed in here so the brief rebuilds without Power BI; re-read them
 from the model after each close. Run:  python -I scripts/build_brief.py
 """
@@ -106,9 +106,9 @@ def chart_wc(path):
 
 
 FINDINGS = [
-    ('1. The beat comes from entities the budget barely covered.',
+    ('1. The beat is perimeter, not performance.',
      'Revenue is CAD 6.2M (+21.9%) above budget. North America, about four-fifths of revenue, contributes CAD 0.35M of it '
-     '(+1.3%) and is <b>CAD 0.87M (-9.2%) below budget on EBITDA</b>. Europe was budgeted before it was integrated '
+     '(+1.3%) and is <b>CAD 0.87M (-9.2%) below budget on EBITDA</b>. The other 94% comes from outside North America: Europe was budgeted before it was integrated '
      '(Germany: CAD 0.09M budget, 2.43M actual) and Australia has no budget. Reported growth is 29.5%; like-for-like, 22.4%.',
      'brief-1-regions.png'),
     ('2. Costs absorbed 89% of the revenue beat.',
@@ -118,19 +118,22 @@ FINDINGS = [
      'brief-2-bridge.png'),
     ('3. Operations made cash, yet cash fell.',
      'Operations generated CAD 8.4M (80% of EBITDA) and inventory days fell from 123 to 84, yet cash is down CAD 1.2M '
-     'since March. Receivables absorbed CAD 1.7M (days 52 to 56), and a CAD 9.3M fall in retained earnings that the '
-     'source ledger does not explain outweighs the rest.',
+     'since March. Receivables absorbed CAD 1.7M (days 52 to 56, against a 45-day target), and a CAD 9.3M equity movement '
+     'that net income does not explain (retained earnings fell only CAD 1.5M) outweighs the rest.',
      'brief-3-working-capital.png'),
 ]
 ACTIONS = [
-    'Present the beat by region to the board: North America +1.3% on revenue and below budget on EBITDA, not "+22% vs budget".',
-    'Rebase Europe and set an Australia budget in the FY2028 cycle, so next year\'s variance measures performance, not perimeter.',
-    'Open a cost review in Northwest (opex CAD +0.73M) and a revenue review in Northeast (CAD -1.27M) before the November close.',
-    'Have the ledger owner explain the CAD 9.3M retained-earnings movement before the board meets, and hold receivable days at 52 or below.',
+    'Explain the CAD 9.3M equity movement that net income does not explain; it is larger than year-to-date net income (Group Controller, before the December 2026 board pack).',
+    'Review the opex overrun where it sits: Research and Development and Corporate are 77% of the CAD 3.3M (department heads, November 2026 close).',
+    'Rebase Europe\'s FY2028 budget on its run rate (Regional CFO Europe, FY2028 budget cycle, January 2027).',
+    'Set a first budget for Australia (Country GM Australia, January 2027).',
+    'Review the Northeast net-revenue shortfall (CAD -1.27M, 27% under) and flex Northwest\'s opex budget for its volume (net revenue 60% over, opex 61% over) before judging it (division heads, November 2026 close).',
 ]
-OUTLOOK = ('Net income is forecast at CAD 11.1M for FY2027 against a CAD 10.5M budget (+0.6M), using actuals plus the '
-           'remaining budget. In a backtest on FY2026 revenue that method came in 11.6% low; the best method, average month, '
-           'had a 10.0% mean absolute error. Treat the landing as indicative, not committed.')
+OUTLOOK = ('Plan FY2027 revenue on CAD 52.0M (actuals to October plus the remaining budget) against a CAD 45.8M target; CAD 58.9M is '
+           'the upside from the method with the lowest backtest error (average month, 10.0%). The planning method came in 11.6% low in the '
+           'FY2026 backtest, so it is the conservative case; one backtest year cannot separate the methods with confidence. Only 2 of the '
+           '6 entities with a credible budget are on track, and October alone was weak (EBITDA CAD -0.09M on revenue of CAD 2.7M), so treat the upside with care. '
+           'Net income is heading for CAD 11.1M against a CAD 10.5M budget. Judge performance on credible budgets and on North America, not on "+22% vs budget".')
 
 
 def build_pdf():
@@ -148,8 +151,8 @@ def build_pdf():
         Paragraph('April to October 2026 (7 of 12 months) · CAD, consolidated after intercompany eliminations · '
                   'prepared from the CFO Performance Pack', sub),
         Spacer(1, 7),
-        Paragraph('We beat budget by CAD 6.2M of revenue. The business the budget was built for did not: '
-                  'North America is flat to budget on revenue and below it on EBITDA.', lead),
+        Paragraph('Revenue is 21.9% above budget, but 94% of the beat came from outside North America, where budgets are weak '
+                  'or missing. On credible budgets revenue is 0.2% below budget, and North America is CAD 0.87M short on EBITDA.', lead),
         Spacer(1, 6),
     ]
     rows = []
@@ -164,7 +167,7 @@ def build_pdf():
     story += [Paragraph(f'{i}. {a}', body) for i, a in enumerate(ACTIONS, 1)]
     story += [Spacer(1, 8), Paragraph(
         'Fictional company. Data: Microsoft AdventureWorksDW sample (MIT licence), re-dated to a fiscal year ending March 2027; '
-        'budgets generated by a documented script. Figures read from the semantic model on 4 December 2026 and re-checked on 15 December 2026. '
+        'budgets generated by a documented script. Figures read from the semantic model with DAX on 17 and 22 December 2026. '
         'Source: github.com/avixd/cfo-performance-pack.', small)]
     doc.build(story)
 

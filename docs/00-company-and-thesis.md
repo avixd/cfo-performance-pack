@@ -14,7 +14,7 @@ Adventure Works Group designs and sells performance bicycles, components and rid
 | Europe | Germany | EUR | 25% | April 2025 (FY2026) |
 | Pacific | Australia | AUD | 37.5% (a 50% joint venture held through 75%-owned Pacific Operations) | April 2026 (FY2027) |
 
-"Group interest" is the effective economic interest (ownership multiplied down the entity hierarchy). Partly owned entities are fully consolidated; the share of profit belonging to minority partners is shown as **non-controlling interest (NCI)**.
+"Group interest" is the effective economic interest (ownership multiplied down the entity hierarchy). Partly owned entities are fully consolidated; the share of profit belonging to minority partners is shown as **non-controlling interest (NCI)**. **Control assumption (fictional, decided 22 Dec 2026):** the group controls every entity, including Germany (25%), Australia (37.5%) and France (50%), through board majority and operating agreements, so IFRS 10 full consolidation applies. Without control, a joint venture or associate would be equity-accounted and its revenue would leave the consolidated figures.
 
 ## Three years in brief
 

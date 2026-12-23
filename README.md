@@ -1,22 +1,30 @@
 # CFO Performance Pack · Power BI financial reporting built as code
 
-An executive reporting pack for a fictional multi-currency group, built end to end in Power BI: reproducible source data with realistic data-quality problems, a documented star-schema model with 532 DAX measures and a calculation group, and nine report pages plus three deep-dive pages and a ledger drillthrough that answer the questions a CFO actually asks at month end.
+> **The finding (October 2026, FY2027 to date, CAD):** revenue is 21.9% above budget, but 94% of the beat came from outside North America, where budgets are weak or missing. On credible budgets revenue is 0.2% below budget, and North America is CAD 0.87M short on EBITDA.
+
+![Executive Summary: the answer, five KPIs, the revenue bridge by budget credibility, the EBITDA bridge, and the decisions needed](docs/images/02-executive-summary.jpg)
+
+- **What it is:** a month-end reporting pack for a fictional Canadian group, 13 report pages and 523 DAX measures, built as code in Power BI (PBIP: TMDL model, report pages generated from Python).
+- **Why the numbers can be trusted:** an independent pandas recalculation matches the model on 251 values within $1, ten live integrity checks pass, and CI runs on every push ([docs/11](docs/11-reconciliation-and-security.md)).
+- **What to do about it:** five decisions, each with an owning role and a date, on the Executive page and in the [one-page brief](docs/executive-brief.md).
+
+*Definitions:* **reported** variance = every entity against its budget; **credible-budget** variance = only entities whose actual is within twice their budget (intercompany eliminations included). Under-budgeted or unbudgeted entities show a planning gap, not outperformance. All definitions: Notes page and [docs/04](docs/04-methodology.md).
 
 Highlights: consolidation with intercompany eliminations · an indirect cash-flow statement that ties to the balance sheet, with a working-capital bridge · a rolling forecast whose method is chosen by a backtest (MAPE) · drillthrough from any statement line to the ledger rows and source files · dynamic row-level security · light and dark mode.
 
-![Walkthrough: Overview, P&L, drill through to the ledger, Cash Flow, Rolling Forecast, dark mode](docs/images/walkthrough.gif)
+![Walkthrough: the answer first, budget vs actual, P&L, drill through to the ledger, rolling forecast, dark mode](docs/images/walkthrough.gif)
 
 The project is a PBIP (TMDL + PBIR text files), so every measure, visual and colour is reviewable in a diff. The semantic model's TMDL is the source of truth, edited like any PBIP model; the 13 report pages are generated from Python (`scripts/build_report.py`), and automated checks guard both on every push.
 
 > **All company data in this repository is fictitious.** It is Microsoft's AdventureWorksDW sample (a fictional bicycle company, MIT licence), re-dated, with seeded synthetic budgets and seeded data-quality issues. Anyone can rebuild `data/` byte for byte from the public sample (`scripts/build_data.py`, seed 20261111) and check it against `data/MANIFEST.sha256` (`scripts/verify_data.py`); CI does this on every push. Exchange rates are real public Bank of Canada rates. Details and the AI-safe workflow (anonymise, fake data, swap source, schema only): [docs/06-ai-safe-workflow.md](docs/06-ai-safe-workflow.md).
 
-> **Report preview:** walkthrough GIF above · [narrated video, 3:00, recorded from the published report in the Power BI service](docs/video/cfo-performance-pack-walkthrough.mp4) · [PDF of all 13 pages](docs/CFO-Performance-Pack.pdf) (16 Dec 2026) · page images below · page-by-page guide: [docs/03-page-guide.md](docs/03-page-guide.md). There is deliberately no public Publish-to-web link: anyone with such a link can see the report, and it needs a licence the project does not pay for ([docs/07-review-and-share.md](docs/07-review-and-share.md)).
+> **Report preview:** walkthrough GIF above · [narrated video, 1:38, finding first, recorded from Power BI Desktop](docs/video/cfo-performance-pack-walkthrough.mp4) · [PDF of all 13 pages](docs/CFO-Performance-Pack.pdf) (22 Dec 2026) · page images below · page-by-page guide: [docs/03-page-guide.md](docs/03-page-guide.md). There is deliberately no public Publish-to-web link: anyone with such a link can see the report, and it needs a licence the project does not pay for ([docs/07-review-and-share.md](docs/07-review-and-share.md)).
 
 ## Start here
 
 | I want to… | Read | Needs |
 |---|---|---|
-| Watch a 3-minute narrated walkthrough | [docs/video/cfo-performance-pack-walkthrough.mp4](docs/video/cfo-performance-pack-walkthrough.mp4) (synthetic voice, captions burnt in; [.srt](docs/video/cfo-performance-pack-walkthrough.srt)) | A video player |
+| Watch a 98-second narrated walkthrough, finding first | [docs/video/cfo-performance-pack-walkthrough.mp4](docs/video/cfo-performance-pack-walkthrough.mp4) (synthetic voice, captions burnt in; [.srt](docs/video/cfo-performance-pack-walkthrough.srt)) | A video player |
 | Read the findings on one page | [Executive brief](docs/executive-brief.md) ([one-page PDF](docs/CFO-Executive-Brief.pdf)) | |
 | See the report without installing anything | [PDF](docs/CFO-Performance-Pack.pdf) and the images below | A PDF reader |
 | Open and explore it in Power BI | [docs/05-download-zip-guide.md](docs/05-download-zip-guide.md) (about 10 minutes) | Windows, free Power BI Desktop |
@@ -25,11 +33,10 @@ The project is a PBIP (TMDL + PBIR text files), so every measure, visual and col
 | Use an AI assistant or a real data source safely | [docs/06-ai-safe-workflow.md](docs/06-ai-safe-workflow.md) | |
 | See how it would run in production (Dev/Test/Prod, refresh, security, BCBS 239) | [docs/09-production-architecture.md](docs/09-production-architecture.md) | |
 | Check what each requirement is, where it is met and which test proves it | [docs/10-requirements-traceability.md](docs/10-requirements-traceability.md) | |
+| See what changed and what is still open | [docs/change-log.md](docs/change-log.md) | |
 | Change measures, pages or data | [Rebuild everything from source](#rebuild-everything-from-source) below | Python 3.10+ |
 
 New to the project? Open the report first (row 2), then read the page guide with the report open beside it.
-
-![Executive Summary](docs/images/02-executive-summary.jpg)
 
 ---
 
@@ -51,8 +58,8 @@ Full narrative: [docs/00-company-and-thesis.md](docs/00-company-and-thesis.md).
 | Page | Purpose | Highlights |
 |---|---|---|
 | Company Overview | Who the group is and what changed | Story and the CFO's four questions, revenue by fiscal year and region, perimeter table flagging unbudgeted entities |
-| Executive Summary | Are we on plan? | Headline sentence written by DAX, KPI tiles vs budget and PY, organic vs acquired growth bridge, EBITDA variance bridge by driver |
-| Budget vs Actual | Where are the variances? | Measure selector (revenue to net income), monthly actual / outlook / budget / PY, cumulative full-year outlook, variance by entity and by department |
+| Executive Summary | What is the answer, and what do we do? | One-sentence answer written by DAX; five KPI tiles coloured by credible budgets or the core region; revenue variance bridge by budget credibility (credible, eliminations, weak, no budget); EBITDA variance bridge by driver; what happened, why, what to do; five decisions with owner and date |
+| Budget vs Actual | Where are the variances? | Measure selector (revenue to net income), monthly actual / outlook / budget / PY, cumulative full-year outlook, variance by entity, the top 5 entity x P&L-line variances, and opex variance by department |
 | Income Statement | Line-by-line performance | Dynamic P&L (Goodly template method): actual, budget, variance, growth, % of revenue, full-year outlook |
 | Balance Sheet & Cash | Liquidity and working capital | Closing vs year-end balances, current ratio, leverage, DSO/DIO/DPO and cash conversion cycle, cash by month |
 | Cash Flow | Did we generate cash, and where did it go? | Indirect cash-flow statement vs prior year with a check row that ties to the balance sheet, free cash flow, cash conversion, working-capital bridge split into activity and days effects |
@@ -72,7 +79,7 @@ Every page responds to **fiscal year, month, MTD/QTD/YTD and CAD/USD** selectors
 | ![Revenue flow](docs/images/10-revenue-flow.jpg) **H1 Where the revenue goes** | ![Rolling forecast](docs/images/12-rolling-forecast.jpg) **H3 Rolling forecast** |
 | ![Ledger detail](docs/images/13-ledger-detail.jpg) **D1 Ledger detail (drillthrough)** | ![Data Quality](docs/images/06-data-quality.jpg) **Data Quality** |
 
-All 13 pages, including the Income Statement Explorer, Data Dictionary and Notes, are in the [PDF](docs/CFO-Performance-Pack.pdf). Images and PDF captured from Power BI Desktop on 16 Dec 2026 (consolidated figures, after eliminations); the viewer greeting is anonymised.
+All 13 pages, including the Income Statement Explorer, Data Dictionary and Notes, are in the [PDF](docs/CFO-Performance-Pack.pdf). Images and PDF captured from Power BI Desktop on 17 and 22 Dec 2026 (consolidated figures, after eliminations); the viewer greeting is anonymised.
 
 ## What is in the repo
 
@@ -93,7 +100,7 @@ docs/executive-brief.md                 one-page executive brief (also docs/CFO-
 docs/05-download-zip-guide.md           open and refresh the report from a GitHub ZIP download (no Git or Python)
 docs/06-ai-safe-workflow.md             fictitious-data proof; anonymise, fake data, swap source, schema-only sharing
 docs/07-review-and-share.md             how to review and share securely (GitHub, ZIP, PDF; no Python needed)
-docs/CFO-Performance-Pack.pdf           all 13 report pages as a PDF (captured 16 Dec 2026)
+docs/CFO-Performance-Pack.pdf           all 13 report pages as a PDF (captured 17 and 22 Dec 2026)
 docs/images/                            page images used in this README
 docs/video/                             narrated walkthrough (MP4, synthetic voice) and its captions (.srt)
 docs/eda/                               data-quality and exploratory analysis report + charts
@@ -101,7 +108,7 @@ scripts/build_data.py                   builds data/ from AdventureWorksDW (seed
 scripts/verify_data.py                  proves data/ (or a rebuild) matches the seeded build: data/MANIFEST.sha256
 scripts/anonymise_data.py               masked copy of any source folder (pseudonyms, scaled amounts) + validation report
 scripts/eda.py                          data-quality checks and EDA -> docs/eda/
-CFO-Performance-Pack.SemanticModel/     the semantic model as TMDL (source of truth): Power Query, tables, 514 measures
+CFO-Performance-Pack.SemanticModel/     the semantic model as TMDL (source of truth): Power Query, tables, 523 measures
 scripts/build_report.py                 writes the 13 PBIR report pages (reads the model from the TMDL)
 scripts/tmdl_model.py                   small TMDL reader used by the report builder, the docs and the tests
 scripts/report_config.py                report-only settings: branding, sidebar colours, header chips
@@ -127,7 +134,7 @@ That loop caught real defects that a screenshot-only review would have missed. T
 
 | Layer | Source of truth | How it is changed | What guards it |
 |---|---|---|---|
-| Semantic model (tables, Power Query, 514 measures, roles) | TMDL files in `CFO-Performance-Pack.SemanticModel/definition` | Power BI Desktop (TMDL view), VS Code or Tabular Editor; reviewed as a diff | `tests/test_model.py` (descriptions, references, reserved words, unused measures, relationships, roles) and Microsoft's Best Practice Analyzer rules (Tabular Editor 2, error-level rules fail the build; see `.github/bpa`) |
+| Semantic model (tables, Power Query, 523 measures, roles) | TMDL files in `CFO-Performance-Pack.SemanticModel/definition` | Power BI Desktop (TMDL view), VS Code or Tabular Editor; reviewed as a diff | `tests/test_model.py` (descriptions, references, reserved words, unused measures, relationships, roles) and Microsoft's Best Practice Analyzer rules (Tabular Editor 2, error-level rules fail the build; see `.github/bpa`) |
 | Report (13 pages) | `scripts/build_report.py` + `scripts/report_config.py` | Python; deterministic IDs, so a rebuild with no change rewrites nothing | CI rebuilds the report and fails if the committed pages differ; every field must exist in the TMDL |
 | Model reference | `docs/01-semantic-model.md` | Generated from the TMDL by `scripts/document_model.py` | CI regenerates it and fails on a difference |
 | Data | `data/` | Rebuilt from the public sample by `scripts/build_data.py` | CI rebuilds it and compares all files with `data/MANIFEST.sha256` |

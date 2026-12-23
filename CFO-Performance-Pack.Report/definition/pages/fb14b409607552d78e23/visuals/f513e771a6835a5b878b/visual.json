@@ -3,9 +3,9 @@
   "name": "f513e771a6835a5b878b",
   "position": {
     "x": 208.0,
-    "y": 133.6,
-    "z": 37000,
-    "height": 123.0,
+    "y": 135.4,
+    "z": 36000,
+    "height": 106.8,
     "width": 1060.0,
     "tabOrder": 21000
   },
@@ -29,21 +29,6 @@
               "queryRef": "_Measures.Revenue",
               "nativeQueryRef": "Revenue",
               "displayName": "Net revenue"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "_Measures"
-                    }
-                  },
-                  "Property": "Gross Profit Margin %"
-                }
-              },
-              "queryRef": "_Measures.Gross Profit Margin %",
-              "nativeQueryRef": "Gross Profit Margin %",
-              "displayName": "Gross margin"
             },
             {
               "field": {
@@ -116,7 +101,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "15D"
+                  "Value": "12D"
                 }
               }
             },
@@ -167,58 +152,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "15D"
-                }
-              }
-            },
-            "bold": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "fontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
-                      "Property": "Col Title"
-                    }
-                  }
-                }
-              }
-            },
-            "labelDisplayUnits": {
-              "expr": {
-                "Literal": {
-                  "Value": "1D"
-                }
-              }
-            },
-            "horizontalAlignment": {
-              "expr": {
-                "Literal": {
-                  "Value": "'left'"
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "_Measures.Gross Profit Margin %"
-          }
-        },
-        {
-          "properties": {
-            "fontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "15D"
+                  "Value": "12D"
                 }
               }
             },
@@ -269,7 +203,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "15D"
+                  "Value": "12D"
                 }
               }
             },
@@ -320,7 +254,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "15D"
+                  "Value": "12D"
                 }
               }
             },
@@ -371,7 +305,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "15D"
+                  "Value": "12D"
                 }
               }
             },
@@ -424,7 +358,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "8D"
+                  "Value": "9D"
                 }
               }
             },
@@ -468,51 +402,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "8D"
-                }
-              }
-            },
-            "fontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
-                      "Property": "Col Muted"
-                    }
-                  }
-                }
-              }
-            },
-            "position": {
-              "expr": {
-                "Literal": {
-                  "Value": "'aboveValue'"
-                }
-              }
-            },
-            "horizontalAlignment": {
-              "expr": {
-                "Literal": {
-                  "Value": "'left'"
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "_Measures.Gross Profit Margin %"
-          }
-        },
-        {
-          "properties": {
-            "fontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "8D"
+                  "Value": "9D"
                 }
               }
             },
@@ -556,7 +446,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "8D"
+                  "Value": "9D"
                 }
               }
             },
@@ -600,7 +490,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "8D"
+                  "Value": "9D"
                 }
               }
             },
@@ -644,7 +534,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "8D"
+                  "Value": "9D"
                 }
               }
             },
@@ -695,7 +585,7 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Revenue vs Budget Text Short"
+                  "Property": "Revenue vs Budget Credible Text"
                 }
               }
             }
@@ -751,63 +641,7 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Gross Margin Text"
-                }
-              }
-            }
-          },
-          "selector": {
-            "data": [
-              {
-                "dataViewWildcard": {
-                  "matchingOption": 0
-                }
-              }
-            ],
-            "metadata": "_Measures.Gross Profit Margin %",
-            "id": "field-b3f38fbe-fe80-5478-9145-dbe575c7b640",
-            "order": 0
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "_Measures"
-                    }
-                  },
-                  "Property": "KPI Target Text Gross Profit Margin %"
-                }
-              }
-            }
-          },
-          "selector": {
-            "data": [
-              {
-                "dataViewWildcard": {
-                  "matchingOption": 0
-                }
-              }
-            ],
-            "metadata": "_Measures.Gross Profit Margin %",
-            "id": "field-b25c1794-c45d-5a9c-89cc-ab5b07afd193",
-            "order": 1
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "_Measures"
-                    }
-                  },
-                  "Property": "EBITDA vs Budget Text"
+                  "Property": "EBITDA vs Budget Core Text"
                 }
               }
             }
@@ -863,7 +697,7 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Net Income vs Budget Text"
+                  "Property": "Net Income vs Budget Core Text"
                 }
               }
             }
@@ -1049,7 +883,7 @@
                           "Entity": "_Measures"
                         }
                       },
-                      "Property": "Revenue Var Color"
+                      "Property": "Revenue Credible Color"
                     }
                   }
                 }
@@ -1125,83 +959,7 @@
                           "Entity": "_Measures"
                         }
                       },
-                      "Property": "Gross Margin Var Color"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "_Measures.Gross Profit Margin %",
-            "id": "field-b3f38fbe-fe80-5478-9145-dbe575c7b640"
-          }
-        },
-        {
-          "properties": {
-            "valueFontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "7D"
-                }
-              }
-            },
-            "valueDisplayUnits": {
-              "expr": {
-                "Literal": {
-                  "Value": "1D"
-                }
-              }
-            },
-            "valueFontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
-                      "Property": "Col Muted"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "_Measures.Gross Profit Margin %",
-            "id": "field-b25c1794-c45d-5a9c-89cc-ab5b07afd193"
-          }
-        },
-        {
-          "properties": {
-            "valueFontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "7D"
-                }
-              }
-            },
-            "valueDisplayUnits": {
-              "expr": {
-                "Literal": {
-                  "Value": "1D"
-                }
-              }
-            },
-            "valueFontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
-                      "Property": "EBITDA Var Color"
+                      "Property": "EBITDA Core Color"
                     }
                   }
                 }
@@ -1277,7 +1035,7 @@
                           "Entity": "_Measures"
                         }
                       },
-                      "Property": "Net Income Var Color"
+                      "Property": "Net Income Core Color"
                     }
                   }
                 }
@@ -1546,14 +1304,14 @@
             "cellPadding": {
               "expr": {
                 "Literal": {
-                  "Value": "6D"
+                  "Value": "4D"
                 }
               }
             },
             "maxTiles": {
               "expr": {
                 "Literal": {
-                  "Value": "6D"
+                  "Value": "5D"
                 }
               }
             },
@@ -1574,7 +1332,7 @@
             "calloutSize": {
               "expr": {
                 "Literal": {
-                  "Value": "45D"
+                  "Value": "53D"
                 }
               }
             }
@@ -1716,7 +1474,7 @@
                           "Entity": "_Measures"
                         }
                       },
-                      "Property": "Revenue Var Color"
+                      "Property": "Revenue Credible Color"
                     }
                   }
                 }
@@ -1760,51 +1518,7 @@
                           "Entity": "_Measures"
                         }
                       },
-                      "Property": "Gross Margin Var Color"
-                    }
-                  }
-                }
-              }
-            },
-            "position": {
-              "expr": {
-                "Literal": {
-                  "Value": "'Left'"
-                }
-              }
-            },
-            "width": {
-              "expr": {
-                "Literal": {
-                  "Value": "3D"
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "_Measures.Gross Profit Margin %"
-          }
-        },
-        {
-          "properties": {
-            "show": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "color": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
-                      "Property": "EBITDA Var Color"
+                      "Property": "EBITDA Core Color"
                     }
                   }
                 }
@@ -1848,7 +1562,7 @@
                           "Entity": "_Measures"
                         }
                       },
-                      "Property": "Net Income Var Color"
+                      "Property": "Net Income Core Color"
                     }
                   }
                 }
@@ -2022,7 +1736,7 @@
             "altText": {
               "expr": {
                 "Literal": {
-                  "Value": "'Shows: Revenue, Gross Profit Margin %, EBITDA, Net Income, Net Income Outlook FY, Cash'"
+                  "Value": "'Shows: Revenue, EBITDA, Net Income, Net Income Outlook FY, Cash'"
                 }
               }
             }

@@ -3,10 +3,10 @@
   "name": "a9b63269122d598b9627",
   "position": {
     "x": 208.0,
-    "y": 265.7,
+    "y": 249.4,
     "z": 32000,
-    "height": 171.9,
-    "width": 343.1,
+    "height": 184.6,
+    "width": 525.8,
     "tabOrder": 22000
   },
   "visual": {
@@ -46,7 +46,7 @@
               },
               "queryRef": "_Measures.Revenue Bridge Value",
               "nativeQueryRef": "Revenue Bridge Value",
-              "displayName": "Revenue growth"
+              "displayName": "Revenue variance"
             }
           ]
         }
@@ -77,7 +77,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "8.5D"
+                  "Value": "9D"
                 }
               }
             },
@@ -113,7 +113,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "8D"
+                  "Value": "9D"
                 }
               }
             },
@@ -205,7 +205,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "8D"
+                  "Value": "9D"
                 }
               }
             },
@@ -235,13 +235,8 @@
               "solid": {
                 "color": {
                   "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
-                      "Property": "Col Good"
+                    "Literal": {
+                      "Value": "'#8DB3D9'"
                     }
                   }
                 }
@@ -251,13 +246,8 @@
               "solid": {
                 "color": {
                   "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
-                      "Property": "Col Bad"
+                    "Literal": {
+                      "Value": "'#9AA5B4'"
                     }
                   }
                 }
@@ -297,7 +287,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "8.5D"
+                  "Value": "9D"
                 }
               }
             },
@@ -425,7 +415,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "8.5D"
+                  "Value": "9D"
                 }
               }
             },

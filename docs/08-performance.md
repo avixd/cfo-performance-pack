@@ -73,7 +73,7 @@ Both are formula-engine bound: the storage engine answers in 0.7 s and the rest 
 
 ## Re-measured 16 Dec 2026: Desktop and the Power BI service, and the decision
 
-**Desktop** (Performance Analyzer export, warm cache, all 13 pages; "page done" = the last visual finished):
+**Desktop** (Performance Analyzer export, warm cache, all 13 pages; "page done" = the last visual finished; *Visuals* counts every row in the export, including the sidebar, header and footer items and the elements inside groups, so it is higher than the number of visual folders in the PBIR, for example Budget vs Actual 72 rows for 37 folders):
 
 | Page | Visuals | Visuals that query | Page done | Slowest visual's query (under load) |
 |---|---|---|---|---|
@@ -112,3 +112,25 @@ Both are formula-engine bound: the storage engine answers in 0.7 s and the rest 
 **Decision (16 Dec 2026, owner's call): accept and document.** The remaining levers all cost something the brief rules out: less content on the executive pages, no light/dark mode, or a dedicated capacity, which costs money. What a reader should expect: in Desktop, 4–12 s per page on a typical laptop (H2 16.5 s); in the service on shared capacity, about 6 s for Overview and up to about 14 s for Executive. Production would move the model to a dedicated capacity (Fabric F-SKU or Premium) and land the ledger in a lakehouse ([09-production-architecture.md](09-production-architecture.md)).
 
 The open item above (every page's slowest visual under 3 s) is **not met**. It is kept as the target for a production deployment, not for this portfolio build.
+
+## Against the 2-second target (17 Dec 2026)
+
+The 10-second review set a target of **2 s per page** (page done, warm cache) and asked for the misses to be reported, not optimised away (owner's decision, 16 Dec 2026: no further performance work in this build). The last measurement is the 16 Dec Desktop run above.
+
+| Page | Page done (16 Dec) | Target | Result | Layout changed since the measurement? |
+|---|---|---|---|---|
+| 1 · Overview | 4.7 s | 2 s | **Miss** (2.7 s over) | Yes: chart and commentary heights, wider entity columns |
+| 2 · Executive | 7.1 s | 2 s | **Miss** (5.1 s over) | Yes: redesigned (answer sentence, 5 KPIs, 2 bridges, 3 sentences, decisions); the top-5 table and entity bars moved to Budget vs Actual |
+| 3 · Budget vs Actual | 12.1 s | 2 s | **Miss** (10.1 s over) | Yes: the top-5 table was added, so expect it to be slower, not faster |
+| 4 · P&L | 6.6 s | 2 s | **Miss** (4.6 s over) | Fonts only |
+| 5 · Balance Sheet | 9.5 s | 2 s | **Miss** (7.5 s over) | Column width only |
+| 6 · Cash Flow | 8.4 s | 2 s | **Miss** (6.4 s over) | Tile label only |
+| 7 · Data Quality | 3.7 s | 2 s | **Miss** (1.7 s over) | Yes: column widths and heights |
+| 8 · Data Dictionary | 4.3 s | 2 s | **Miss** (2.3 s over) | No |
+| 9 · Notes | 3.5 s | 2 s | **Miss** (1.5 s over) | No |
+| H1 · Revenue Flow | 6.2 s | 2 s | **Miss** (4.2 s over) | No |
+| H2 · Income Statement Explorer | 16.5 s | 2 s | **Miss** (14.5 s over) | No |
+| H3 · Rolling Forecast | 10.4 s | 2 s | **Miss** (8.4 s over) | Yes: relaid out for the 9 pt minimum; the Attain % column was removed |
+| D1 · Ledger detail | 7.3 s | 2 s | **Miss** (5.3 s over) | No |
+
+**Result: 0 of 13 pages meet the 2 s target.** Even Notes, which runs almost no DAX (0.16 s in total), takes 3.5 s to draw 24 visuals, so the target cannot be met on this design in Power BI Desktop on this PC without removing visuals or the light/dark mode. The pages whose layout changed on 16–17 Dec have **not been re-measured**; their figures above are from the previous layout. Re-measuring them with the same method (Performance Analyzer, warm cache, all 13 pages) is listed as open in the change log.
