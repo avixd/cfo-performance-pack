@@ -54,9 +54,9 @@ Three pages are hidden from report readers and exist to show technique. This doc
   | 4 | Prior-year seasonal | prior year's remaining months x year-to-date growth (actual / prior year) |
   | 5 | Average month | the year-to-date average month |
 
-  Each method is built bottom-up per entity. An entity without a same-sign budget (3) or prior year (4) runs at its own average month, so an acquisition cannot distort the others' ratios. Each method is **backtested** on the last complete fiscal year: it is replayed at all 11 month-end cut-offs and its full-year forecast is compared with that year's actual. `FC Backtest MAPE` is the mean absolute % error and `FC Backtest Bias` the mean signed % error. The method with the lowest MAPE is the recommended reforecast (`FC Recommended Forecast`).
+  Each method is built bottom-up per entity. An entity without a same-sign budget (3) or prior year (4) runs at its own average month, so an acquisition cannot distort the others' ratios. Each method is **backtested** on the last complete fiscal year: it is replayed at all 11 month-end cut-offs and its full-year forecast is compared with that year's actual. `FC Backtest MAPE` is the mean absolute % error and `FC Backtest Bias` the mean signed % error. The method with the lowest MAPE is shown as the upside reforecast (`FC Recommended Forecast`).
 
-  **Result for revenue, backtest FY2026 (checked on the model, 4 Dec 2026):**
+  **Result for revenue, backtest FY2026 (checked on the model, 4 Dec 2026; unchanged on 17 Dec 2026):**
 
   | Method | MAPE | Bias |
   |---|---|---|
@@ -67,6 +67,8 @@ Three pages are hidden from report readers and exist to show technique. This doc
   | Average month | **10.0%** | +9.8% |
 
   Why the seasonal methods lose: in this sample, monthly actuals do not follow the prior year's or the budget's monthly shape. For example, Northwest Division's April FY2026 was 511K against a 173K budget and 162K prior year. Ratios taken after a few months therefore amplify noise. The budget was built as about 1.07x the prior year's months, so it was systematically low (bias -11.6%).
+
+**Planning basis (decided 16 Dec 2026).** Plan the year on *actual + remaining budget* (FY2027 revenue: CAD 52.0M against a CAD 45.8M target), and show the lowest-error method as the upside (average month: CAD 58.9M). Reasons a CFO would accept: the planning method was low at every FY2026 cut-off (bias -11.6%), so it is the conservative case and it ties to the budget the targets come from; average month is more accurate by 1.6 points on one backtest year, which is not enough evidence to plan on a figure CAD 6.9M higher. The Rolling Forecast cards say "Plan on" and "Upside", and the group on-track count uses only entities with a credible budget (2 of 6 in October 2026).
 
 The three levels in the reference video and how they map here:
 

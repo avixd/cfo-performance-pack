@@ -1,8 +1,7 @@
-"""Build the narrated walkthrough video (about 3 minutes, 1280x720, 30 fps) from page captures of the published report.
+"""Build the narrated walkthrough video (about 90 seconds, finding first, 1280x720, 30 fps) from the report page captures.
 
-The page frames are captured from the report published in the Power BI service (docs/video/service-frames: canvas only, the
-viewer greeting replaced by "Hello", scaled to 1291x725). Pass another folder as a third argument to use other captures,
-for example docs/images (Power BI Desktop).
+The page frames are the Power BI Desktop captures in docs/images (canvas only, the viewer greeting replaced by "Hello",
+scaled to 1291x725). Pass another folder as a third argument to use other captures, for example docs/video/service-frames.
 
 Voice: Kokoro-82M (Apache 2.0) through the `kokoro-onnx` package. Download the two model files once from
 https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0 (kokoro-v1.0.int8.onnx, voices-v1.0.bin)
@@ -19,7 +18,7 @@ import soundfile as sf
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
-IMG = ROOT / 'docs' / 'video' / 'service-frames'
+IMG = ROOT / 'docs' / 'images'
 DOCS = ROOT / 'docs'
 W, H, FPS = 1280, 720, 30
 NAVY, INK, PAPER, ACCENT, MUTED = (31, 58, 95), (31, 42, 55), (244, 240, 232), (127, 176, 230), (91, 102, 118)
@@ -30,65 +29,38 @@ TAIL = 0.8    # seconds held after the last sentence of a scene
 
 # Each scene: (visual, [(caption, spoken), ...]). Visual is ('img', file, end_view) or ('card', kind).
 # end_view = (centre x, centre y, width) in the 1291x725 capture; the camera eases from the full page to it.
+# Finding first, about 90 seconds (review 16 Dec 2026). Every figure is the one the report shows for FY2027 YTD Oct 2026, CAD.
 SCENES = [
     (('card', 'title'), [
-        ('This is the CFO Performance Pack.', 'This is the C F O Performance Pack.'),
-        ('A month-end reporting pack for a fictional Canadian group, built in Power BI entirely as code.',
-         'A month-end reporting pack for a fictional Canadian group, built in Power B I entirely as code.')]),
-    (('img', '01-company-overview.jpg', (905, 260, 760)), [
-        ('October 2026: seven months into the year, revenue is 22% above budget.',
-         'October twenty twenty-six. Seven months into the fiscal year, revenue is twenty-two percent above budget.'),
-        ('The board will hear "we beat budget". The pack tests whether that is true in the way that matters.',
-         'The board will hear: we beat budget. The pack tests whether that is true, in the way that matters.')]),
-    (('img', '02-executive-summary.jpg', (745, 190, 1060)), [
-        ('Most of the beat comes from Europe, budgeted before it joined, and Australia, which has no budget.',
-         'Most of the beat comes from Europe, which was budgeted before it joined, and Australia, which has no budget at all.'),
-        ('North America, four-fifths of revenue, is +1.3% on revenue and CAD 870K below budget on EBITDA.',
-         'North America, four fifths of revenue, is just one point three percent above budget, and eight hundred and seventy thousand dollars below it on EBITDA.')]),
-    (('img', '04-income-statement.jpg', (560, 360, 820)), [
-        ('Operating expenses ran CAD 3.3M over budget: costs absorbed 89% of the revenue beat.',
-         'Operating expenses ran three point three million dollars over budget. Costs absorbed eighty-nine percent of the revenue beat.'),
-        ('EBITDA margin is 30.5%, against 34.8% budgeted.',
-         'EBITDA margin is thirty point five percent, against thirty-four point eight budgeted.')]),
-    (('img', '10-revenue-flow.jpg', (745, 330, 1080)), [
-        ('Every page follows the same selectors, and every title and comment is a DAX measure that rewrites itself.',
-         'Every page follows the same selectors, and every title and comment is a DAX measure that rewrites itself.'),
-        ('This revenue flow is drawn by a single measure.', 'This revenue flow is drawn by a single measure.')]),
+        ('CFO Performance Pack: month-end reporting for a fictional Canadian group, built in Power BI as code.',
+         'The C F O Performance Pack. Month-end reporting for a fictional Canadian group, built in Power B I as code.')]),
+    (('img', '02-executive-summary.jpg', (745, 170, 980)), [
+        ('Revenue is 21.9% above budget.', 'Revenue is twenty-one point nine percent above budget.'),
+        ('But 94% of that beat came from outside North America, where budgets are weak or missing.',
+         'But ninety-four percent of that beat came from outside North America, where budgets are weak or missing.'),
+        ('On credible budgets, revenue is 0.2% below budget.', 'On credible budgets, revenue is zero point two percent below budget.')]),
+    (('img', '02-executive-summary.jpg', (470, 345, 600)), [
+        ('The bridge shows it: credible budgets +$352K, eliminations -$406K,',
+         'The bridge shows it. Credible budgets, plus three hundred and fifty-two thousand. Eliminations, minus four hundred and six thousand.'),
+        ('weak budgets +$4.3M and no budget +$1.9M.', 'Weak budgets, plus four point three million. And no budget, plus one point nine million.')]),
+    (('img', '02-executive-summary.jpg', (1010, 560, 620)), [
+        ('Costs ran $5.5M over budget, and North America is $870K short on EBITDA.',
+         'Costs ran five point five million over budget, and North America is eight hundred and seventy thousand short on EBITDA.'),
+        ('So the page ends with five decisions, each with an owner and a date.',
+         'So the page ends with five decisions, each with an owner and a date.')]),
+    (('img', '12-rolling-forecast.jpg', (1050, 390, 540)), [
+        ('For the year, plan on $52.0M against a $45.8M target; $58.9M is the upside.',
+         'For the year, plan on fifty-two million, against a target of forty-five point eight. Fifty-eight point nine million is the upside.'),
+        ('Only 2 of the 6 entities with credible budgets are on track.',
+         'Only two of the six entities with credible budgets are on track.')]),
     (('img', '13-ledger-detail.jpg', (620, 330, 900)), [
-        ('Any statement line drills through to the ledger rows behind it,',
-         'Any statement line drills through to the ledger rows behind it,'),
-        ('in local currency, with the exchange rate and the source file. The total ties to the statement.',
-         'in local currency, with the exchange rate and the source file. And the total ties back to the statement.')]),
-    (('img', '09-cash-flow.jpg', (470, 360, 760)), [
-        ('The indirect cash-flow statement ties to the balance sheet.',
-         'The indirect cash-flow statement ties to the balance sheet.'),
-        ('Operations generated CAD 8.4M, yet cash fell CAD 1.2M.',
-         'Operations generated eight point four million dollars, yet cash fell by one point two million.'),
-        ('A CAD 9.3M retained-earnings movement the ledger does not explain stays on its own line, so the statement still ties.',
-         'A nine point three million dollar movement in retained earnings, which the ledger does not explain, stays on its own line, so the statement still ties.')]),
-    (('img', '12-rolling-forecast.jpg', (960, 500, 760)), [
-        ('The rolling forecast does not assume a method.', 'The rolling forecast does not just assume a method.'),
-        ('Five methods are replayed against last year; the lowest error, 10%, is recommended.',
-         'Five methods are replayed against last year, and the one with the lowest error, ten percent, is recommended.')]),
-    (('img', '06-data-quality.jpg', (480, 330, 800)), [
-        ('Faults seeded into the source, such as duplicates, missing departments and a changed file layout,',
-         'Faults seeded into the source data, such as duplicate rows, missing departments and a changed file layout,'),
-        ('are all detected and reconciled on the data-quality page.',
-         'are all detected, and reconciled, on the data-quality page.'),
-        ('Two gaps left in the source are named there, with cause and owner, and flagged on the executive pages.',
-         'Two gaps left in the source are named there, with their cause and owner, and flagged on the executive pages.')]),
+        ('Every number traces to the ledger: any line drills to its rows, with currency, rate and source file.',
+         'Every number traces to the ledger. Any line drills through to its rows, with the currency, the rate and the source file.')]),
     (('card', 'code'), [
-        ('524 measures live as reviewable TMDL text; every page and colour is generated from Python, in the open PBIP format.',
-         'Five hundred and fourteen measures live as reviewable T M D L text, and every page and colour is generated from Python, in the open P B I P format.'),
-        ('Tests run on every push, and the data rebuilds byte for byte from Microsoft\'s public sample.',
-         'Tests run on every push, and the data rebuilds byte for byte from Microsoft\'s public sample.')]),
-    (('card', 'brief'), [
-        ('The findings fit on one page: an executive brief with four actions.',
-         'The findings fit on one page: an executive brief, with four actions.')]),
-    (('card', 'prod'), [
-        ('The repo also documents the path to production:', 'The repository also documents the path to production:'),
-        ('dev, test and prod workspaces, incremental refresh, security and labels, mapped to BCBS 239.',
-         'development, test and production workspaces, incremental refresh, row-level security and sensitivity labels, all mapped to B C B S two three nine.')]),
+        ('An independent pandas recalculation matches the model on 251 values, within one dollar.',
+         'An independent pandas recalculation matches the model on two hundred and fifty-one values, within one dollar.'),
+        ('Measures are reviewable TMDL, pages are generated from Python, and tests run on every push.',
+         'The measures are reviewable T M D L text, the pages are generated from Python, and tests run on every push.')]),
     (('card', 'close'), [
         ('Fictional data, real method. The full project is on GitHub.', 'Fictional data. Real method. The full project is on GitHub.')]),
 ]
@@ -105,7 +77,7 @@ def card(kind):
         d.text((90, 250), 'CFO Performance Pack', font=font(64), fill='white')
         d.text((92, 340), 'Month-end reporting for a fictional Canadian group', font=font(30, False), fill=ACCENT)
         d.text((92, 385), 'Power BI, built entirely as code', font=font(30, False), fill=ACCENT)
-        d.text((92, 470), 'Recorded from the published report in the Power BI service', font=font(20, False), fill=(190, 200, 215))
+        d.text((92, 470), 'Recorded from the report in Power BI Desktop', font=font(20, False), fill=(190, 200, 215))
         d.text((92, 500), 'Fictional company · Microsoft AdventureWorksDW sample data', font=font(20, False), fill=(190, 200, 215))
     elif kind == 'code':
         d.text((90, 110), 'Built as code', font=font(48), fill='white')
