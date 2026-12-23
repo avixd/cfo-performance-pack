@@ -46,7 +46,7 @@ The same five actions, most material first, are on the Executive page with their
 2. Review the opex overrun where it sits: Research and Development and Corporate are 77% of the CAD 3.3M (department heads, November 2026 close).
 3. Rebase Europe's FY2028 budget on its run rate (Regional CFO Europe, FY2028 budget cycle, January 2027).
 4. Set a first budget for Australia (Country GM Australia, January 2027).
-5. Review the Northeast net-revenue shortfall (CAD -1.27M, 27% under) and flex Northwest's opex budget for its volume (revenue 62% over, opex 61% over) before judging it (division heads, November 2026 close).
+5. Review the Northeast net-revenue shortfall (CAD -1.27M, 27% under) and flex Northwest's opex budget for its volume (net revenue 60% over, opex 61% over) before judging it (division heads, November 2026 close).
 
 ---
 

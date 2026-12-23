@@ -1652,7 +1652,7 @@ table _Measures
 	/// Insight subtitle: one sentence computed from the data behind the visual; rewrites itself with every filter.
 	measure 'Sub Revenue Bridge' =
 			// Money-text pattern. Share of the beat outside credible budgets (net of eliminations) ties to the answer sentence (review 22 Dec 2026).
-			VAR tot = [Revenue Var vs Budget] VAR ce = CALCULATE ( [Revenue Var Credible], KEEPFILTERS ( Entity[Region] <> "Eliminations" ) ) VAR el = [Revenue Var Eliminations] RETURN IF ( tot > 0 && NOT ISBLANK ( [Revenue Budget] ), FORMAT ( DIVIDE ( tot - ce, tot ), "0%" ) & " of the beat is weak or missing budgets net of eliminations; credible budgets " & ( VAR _x = ce RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K" ), FORMAT ( _x, "+$#,0;-$#,0" ) ), "$0" ) ) & ". Credible = actual within 2x budget; neutral colours: these bars are composition, not performance.", "Weak and missing budgets " & ( VAR _x = [Revenue Var Weak Budget] + [Revenue Var No Budget] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K" ), FORMAT ( _x, "+$#,0;-$#,0" ) ), "$0" ) ) & " · credible " & ( VAR _x = ce RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K" ), FORMAT ( _x, "+$#,0;-$#,0" ) ), "$0" ) ) & " · eliminations " & ( VAR _x = el RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K" ), FORMAT ( _x, "+$#,0;-$#,0" ) ), "$0" ) ) & ". Credible = actual within 2x budget." )
+			VAR tot = [Revenue Var vs Budget] VAR ce = CALCULATE ( [Revenue Var Credible], KEEPFILTERS ( Entity[Region] <> "Eliminations" ) ) VAR el = [Revenue Var Eliminations] RETURN IF ( tot > 0 && NOT ISBLANK ( [Revenue Budget] ), IF ( ce < 0, "All of the beat (and more) is weak or missing budgets net of eliminations", FORMAT ( DIVIDE ( tot - ce, tot ), "0%" ) & " of the beat is weak or missing budgets net of eliminations" ) & "; credible budgets " & ( VAR _x = ce RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K" ), FORMAT ( _x, "+$#,0;-$#,0" ) ), "$0" ) ) & ". Credible = actual within 2x budget; neutral colours: these bars are composition, not performance.", "Weak and missing budgets " & ( VAR _x = [Revenue Var Weak Budget] + [Revenue Var No Budget] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K" ), FORMAT ( _x, "+$#,0;-$#,0" ) ), "$0" ) ) & " · credible " & ( VAR _x = ce RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K" ), FORMAT ( _x, "+$#,0;-$#,0" ) ), "$0" ) ) & " · eliminations " & ( VAR _x = el RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K" ), FORMAT ( _x, "+$#,0;-$#,0" ) ), "$0" ) ) & ". Credible = actual within 2x budget." )
 		isHidden
 		displayFolder: 6 Narrative\Subtitles
 		lineageTag: 31b75a08-c5e3-5860-9294-59fb687b373e
@@ -1977,6 +1977,12 @@ table _Measures
 		displayFolder: 10 Layout
 		lineageTag: e3c8ce99-c7b1-5c2b-9766-cf2c856c5367
 
+	/// Short form of the revenue tile line for the narrower Overview card: the credible-budget variance only (the reported variance is in the page subtitle).
+	measure 'Revenue vs Budget Credible Short' = IF ( ISBLANK ( [Revenue Budget] ), "No budget", IF ( ISBLANK ( [Revenue Var % Credible] ), "No credible budget", "Credible " & IF ( ABS ( [Revenue Var % Credible] ) > 9.99, "n.m.", FORMAT ( [Revenue Var % Credible], "▲ 0.0%;▼ 0.0%;0.0%" ) ) & " vs budget" ) )
+		isHidden
+		displayFolder: 11 KPI Cards
+		lineageTag: 775e77f0-9638-5a80-a8e0-b7968843f851
+
 	/// KPI card line: reported revenue variance beside the variance on credible budgets (actual within 2x budget); the card is coloured by the credible one.
 	measure 'Revenue vs Budget Credible Text' =
 			// The figure that sets the tile colour comes first; the reported variance follows in brackets with a sign, not an arrow (review 22 Dec 2026).
@@ -1994,8 +2000,8 @@ table _Measures
 
 	/// KPI card line: reported EBITDA variance beside the core region's EBITDA variance; the card is coloured by the core region.
 	measure 'EBITDA vs Budget Core Text' =
-			// Money-text pattern. The core-region figure sets the colour and comes first; the reported variance follows in brackets (review 22 Dec 2026).
-			IF ( ISBLANK ( [EBITDA Var Core] ), IF ( ISBLANK ( [EBITDA Var % vs Budget] ) || ABS ( [EBITDA Var % vs Budget] ) > 9.99, "n.m.", FORMAT ( [EBITDA Var % vs Budget], "▲ 0.0%;▼ 0.0%;0.0%" ) ), [Core Region] & " " & ( VAR _x = [EBITDA Var Core] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K" ), FORMAT ( _x, "+$#,0;-$#,0" ) ), "" ) ) & " (reported " & IF ( ISBLANK ( [EBITDA Var % vs Budget] ) || ABS ( [EBITDA Var % vs Budget] ) > 9.99, "n.m.", FORMAT ( [EBITDA Var % vs Budget], "+0.0%;-0.0%;0.0%" ) ) & ")" )
+			// Money-text pattern. The core-region figure sets the colour; the reported variance is in the page subtitle (review 22 Dec 2026).
+			IF ( ISBLANK ( [EBITDA Var Core] ), "Reported " & IF ( ISBLANK ( [EBITDA Var % vs Budget] ) || ABS ( [EBITDA Var % vs Budget] ) > 9.99, "n.m.", FORMAT ( [EBITDA Var % vs Budget], "▲ 0.0%;▼ 0.0%;0.0%" ) ), [Core Region] & " " & ( VAR _x = [EBITDA Var Core] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K" ), FORMAT ( _x, "+$#,0;-$#,0" ) ), "" ) ) & " vs budget" )
 		isHidden
 		displayFolder: 11 KPI Cards
 		lineageTag: 15405e61-d848-586c-98bf-7dbc059122f5
@@ -2017,8 +2023,8 @@ table _Measures
 
 	/// KPI card line: reported net income variance beside the core region's; the card is coloured by the core region.
 	measure 'Net Income vs Budget Core Text' =
-			// Money-text pattern. The core-region figure sets the colour and comes first; the reported variance follows in brackets (review 22 Dec 2026).
-			IF ( ISBLANK ( [Net Income Var Core] ), IF ( ISBLANK ( [Net Income Var % vs Budget] ) || ABS ( [Net Income Var % vs Budget] ) > 9.99, "n.m.", FORMAT ( [Net Income Var % vs Budget], "▲ 0.0%;▼ 0.0%;0.0%" ) ), [Core Region] & " " & ( VAR _x = [Net Income Var Core] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K" ), FORMAT ( _x, "+$#,0;-$#,0" ) ), "" ) ) & " (reported " & IF ( ISBLANK ( [Net Income Var % vs Budget] ) || ABS ( [Net Income Var % vs Budget] ) > 9.99, "n.m.", FORMAT ( [Net Income Var % vs Budget], "+0.0%;-0.0%;0.0%" ) ) & ")" )
+			// Money-text pattern. The core-region figure sets the colour; the reported variance is in the page subtitle (review 22 Dec 2026).
+			IF ( ISBLANK ( [Net Income Var Core] ), "Reported " & IF ( ISBLANK ( [Net Income Var % vs Budget] ) || ABS ( [Net Income Var % vs Budget] ) > 9.99, "n.m.", FORMAT ( [Net Income Var % vs Budget], "▲ 0.0%;▼ 0.0%;0.0%" ) ), [Core Region] & " " & ( VAR _x = [Net Income Var Core] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K" ), FORMAT ( _x, "+$#,0;-$#,0" ) ), "" ) ) & " vs budget" )
 		isHidden
 		displayFolder: 11 KPI Cards
 		lineageTag: 8c22f2d4-524a-5e02-9af8-a8b0b7d28847
