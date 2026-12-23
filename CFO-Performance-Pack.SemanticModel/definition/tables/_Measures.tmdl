@@ -1003,8 +1003,8 @@ table _Measures
 	/// Answer 1, growth: total, like-for-like and core-region growth, unbudgeted revenue and the credible-budget variance.
 	measure 'Insight Perimeter' =
 			VAR nb = [Revenue Unbudgeted] VAR g = [Revenue Growth %] VAR gc = [Revenue Growth Core] VAR cr = [Revenue Var % Credible]
-			RETURN "Revenue grew " & Fmt.PctSigned ( g ) & " on last year, " & Fmt.PctSigned ( [Organic Growth %] ) & " like for like"
-			    & IF ( NOT ISBLANK ( gc ) && ABS ( g - gc ) > 0.0005, " but only " & Fmt.PctSigned ( gc ) & " in " & [Core Region], "" ) & ". "
+			RETURN "Revenue is " & Fmt.PctSigned ( g ) & " vs last year, " & Fmt.PctSigned ( [Organic Growth %] ) & " like for like"
+			    & IF ( NOT ISBLANK ( gc ) && ABS ( g - gc ) > 0.0005, IF ( gc < g, " but only ", " and " ) & Fmt.PctSigned ( gc ) & " in " & [Core Region], "" ) & ". "
 			    & IF ( nb > 0, [Currency Label] & " " & Fmt.Money ( nb ) & " has no budget behind it. ", "" )
 			    & IF ( ISBLANK ( cr ), "No entity in view has a credible budget.", "On credible budgets revenue is " & Fmt.PctSigned ( cr ) & " vs budget." )
 		isHidden
@@ -1016,14 +1016,14 @@ table _Measures
 			VAR core = NOT ISBLANK ( [EBITDA Var Core] )
 			VAR rv = IF ( core, [Revenue Var Core], [Revenue Var vs Budget] ) VAR eb = IF ( core, [EBITDA Var Core], [EBITDA Var vs Budget] ) VAR ox = IF ( core, [Operating Expenses Var Core], [Operating Expenses Var vs Budget] ) VAR cost = rv - eb
 			RETURN IF ( NOT [Has Revenue Budget], "No budget for this selection, so there is no overrun to measure.",
-			    IF ( core, "In " & [Core Region] & " costs", "Costs" ) & " ran " & [Currency Label] & " " & Fmt.Money ( ABS ( cost ) ) & IF ( cost >= 0, " over", " under" ) & " budget (opex " & Fmt.MoneySigned ( ox ) & ") against revenue " & Fmt.MoneySigned ( rv ) & ": EBITDA is " & Fmt.MoneySigned ( eb ) & "." )
+			    IF ( core, "In " & [Core Region] & " costs", "Costs" ) & " ran " & [Currency Label] & " " & Fmt.Money ( ABS ( cost ) ) & IF ( cost >= 0, " over", " under" ) & " budget (opex " & Fmt.MoneySigned ( ox ) & ") against revenue " & Fmt.MoneySigned ( rv ) & ": EBITDA is " & Fmt.MoneySigned ( eb ) & " vs budget." )
 		isHidden
 		displayFolder: 6 Narrative
 		lineageTag: 86f1de69-9258-5da9-b268-11277e5ae958
 
 	/// Answer 3, outlook: full-year net income against budget, the core region apart, and what the method leaves out.
 	measure 'Insight Outlook' =
-			VAR g = [Net Income Outlook FY] - [Net Income Budget FY] VAR gc = [Net Income Var Core]
+			VAR g = [Net Income Outlook FY] - [Net Income Budget FY] VAR gc = [Net Income Outlook Gap Core]
 			VAR nb = FILTER ( CALCULATETABLE ( VALUES ( Entity[EntityName] ), KEEPFILTERS ( Entity[Region] <> "Eliminations" ) ), [Entity Budget Status] = "No budget" )
 			RETURN IF ( ISBLANK ( [Net Income Budget FY] ), "No full-year budget for this selection.",
 			    "Net income is heading for " & [Currency Label] & " " & Fmt.Money ( [Net Income Outlook FY] ) & " vs budget " & Fmt.Money ( [Net Income Budget FY] ) & " (" & Fmt.MoneySigned ( g ) & IF ( ISBLANK ( gc ), "", "; " & [Core Region] & " " & Fmt.MoneySigned ( gc ) ) & "), if the remaining months land on budget"
@@ -1152,14 +1152,14 @@ table _Measures
 		displayFolder: 8 Formatting
 		lineageTag: 76243574-ceef-5703-82e3-a09c1547c840
 
-	/// Card text: the core region's part of the full-year gap (remaining months are at budget, so it equals its year-to-date variance), by the same rule as the other tiles.
-	measure 'Net Income Outlook Gap Text' = IF ( ISBLANK ( [Net Income Budget FY] ), "No FY budget", IF ( ISBLANK ( [Net Income Var Core] ), Fmt.MoneyArrow ( [Net Income Outlook FY] - [Net Income Budget FY] ), [Core Region] & " " & Fmt.MoneySigned ( [Net Income Var Core] ) ) & " vs FY budget" )
+	/// Card text: the core region's part of the full-year gap to budget, by the same rule as the other tiles.
+	measure 'Net Income Outlook Gap Text' = VAR gc = [Net Income Outlook Gap Core] RETURN IF ( ISBLANK ( [Net Income Budget FY] ), "No FY budget", IF ( ISBLANK ( gc ), Fmt.MoneyArrow ( [Net Income Outlook FY] - [Net Income Budget FY] ), [Core Region] & " " & Fmt.MoneySigned ( gc ) ) & " vs FY budget" )
 		isHidden
 		displayFolder: 6 Narrative
 		lineageTag: 4cbf7621-e565-5a2c-9769-798b1981eba4
 
 	/// Green or red by the core region when it is in view, like the other Executive tiles.
-	measure 'Net Income Outlook Gap Color' = VAR g = COALESCE ( [Net Income Var Core], [Net Income Outlook FY] - [Net Income Budget FY] ) RETURN IF ( ISBLANK ( [Net Income Budget FY] ), [Col Muted], IF ( g < 0, [Col Bad], [Col Good] ) )
+	measure 'Net Income Outlook Gap Color' = VAR g = COALESCE ( [Net Income Outlook Gap Core], [Net Income Outlook FY] - [Net Income Budget FY] ) RETURN IF ( ISBLANK ( [Net Income Budget FY] ), [Col Muted], IF ( g < 0, [Col Bad], [Col Good] ) )
 		isHidden
 		displayFolder: 8 Formatting
 		lineageTag: 6a88aa11-f863-5c53-8583-5144dd179a30
@@ -1635,14 +1635,14 @@ table _Measures
 
 	/// Insight subtitle: one sentence computed from the data behind the visual; rewrites itself with every filter.
 	measure 'Sub EBITDA Bridge' =
-			VAR core = NOT ISBLANK ( [EBITDA Var Core] ) VAR r = IF ( core, [Revenue Var Core], [Revenue Var vs Budget] )
+			VAR core = NOT ISBLANK ( [EBITDA Var Core] )
+			VAR r = IF ( core, [Revenue Var Core], [Revenue Var vs Budget] )
 			VAR k = IF ( core, [Cost of Sales Var Core], [Cost of Sales Var vs Budget] )
-			VAR o = IF ( core, [Operating Expenses Var Core], [Operating Expenses Var vs Budget] ) 
-			VAR reg = [Core Region]
-			VAR dep = IF ( core && o < 0, TOPN ( 2, FILTER ( ADDCOLUMNS ( VALUES ( Department[DepartmentName] ), "@v", [Operating Expenses Var Core] ), [@v] < 0 ), [@v], ASC ) )
+			VAR o = IF ( core, [Operating Expenses Var Core], [Operating Expenses Var vs Budget] )
+			VAR dep = TOPN ( 2, FILTER ( ADDCOLUMNS ( VALUES ( Department[DepartmentName] ), "@v", [Operating Expenses Var Core] ), core && o < 0 && [@v] < 0 ), [@v], ASC )
 			RETURN IF ( NOT [Has Revenue Budget], "No budget to compare with.",
-			    IF ( core, "The budgets worth judging: ", "" ) & "revenue " & Fmt.MoneySigned ( r ) & ", costs " & Fmt.MoneySigned ( k + o ) & "."
-			        & IF ( core && o < 0, " " & FORMAT ( DIVIDE ( SUMX ( dep, [@v] ), o ), "0%" ) & " of the opex overrun: " & CONCATENATEX ( dep, Department[DepartmentName], ", ", [@v], ASC ) & ".", "" ) )
+			    "Revenue " & Fmt.MoneySigned ( r ) & ", costs " & Fmt.MoneySigned ( k + o )
+			        & IF ( ISEMPTY ( dep ), ".", "; " & FORMAT ( DIVIDE ( SUMX ( dep, [@v] ), o ), "0%" ) & " of the opex overrun is " & CONCATENATEX ( dep, Department[DepartmentName], " and ", [@v], ASC ) & "." ) )
 		isHidden
 		displayFolder: 6 Narrative\Subtitles
 		lineageTag: 40910aaa-4560-5750-8433-e8ab9e50cf3a
@@ -1992,6 +1992,14 @@ table _Measures
 
 		formatStringDefinition = Fmt.MoneyFormat ( SELECTEDMEASURE () )
 
+	/// Full-year net income outlook less budget, core region. The period view does not change it.
+	measure 'Net Income Outlook Gap Core' = VAR r = [Core Region] RETURN CALCULATE ( [Net Income Outlook FY] - [Net Income Budget FY], KEEPFILTERS ( Entity[Region] = r ) )
+		isHidden
+		displayFolder: 3 KPIs\Perimeter
+		lineageTag: ef4e392b-ff37-54c0-b548-72296830d809
+
+		formatStringDefinition = Fmt.MoneyFormat ( SELECTEDMEASURE () )
+
 	/// KPI card line: reported net income variance beside the core region's; the card is coloured by the core region.
 	measure 'Net Income vs Budget Core Text' =
 			// The core-region figure sets the colour; the reported variance is in the page subtitle (review 22 Dec 2026).
@@ -2020,8 +2028,8 @@ table _Measures
 			VAR rc = [Revenue Var Core] VAR ec = [EBITDA Var Core] VAR cc = ec - rc
 			RETURN SWITCH ( TRUE (),
 			    NOT [Has Revenue Budget], "There is no budget to explain a variance against in this selection.",
-			    NOT ISBLANK ( share ), "The beat is perimeter, not performance: " & share & " came from entities with weak or no budgets. In " & [Core Region] & ", where budgets are credible, revenue is " & Fmt.MoneySigned ( rc ) & " but costs ran " & Fmt.Money ( ABS ( cc ) ) & IF ( cc < 0, " over", " under" ) & ", so EBITDA is " & Fmt.MoneySigned ( ec ) & ".",
-			    "Revenue is " & Fmt.MoneySigned ( rv ) & " vs budget and costs ran " & Fmt.Money ( ABS ( eb - rv ) ) & IF ( eb < rv, " over", " under" ) & ", so EBITDA is " & Fmt.MoneySigned ( eb ) & "." )
+			    NOT ISBLANK ( share ), "Perimeter, not performance: " & share & " came from entities with weak or no budgets. In " & [Core Region] & ", where budgets are credible, revenue is " & Fmt.MoneySigned ( rc ) & " but costs ran " & Fmt.Money ( ABS ( cc ) ) & IF ( cc < 0, " over", " under" ) & ", so EBITDA is " & Fmt.MoneySigned ( ec ) & " vs budget.",
+			    "Revenue is " & Fmt.MoneySigned ( rv ) & " vs budget and costs ran " & Fmt.Money ( ABS ( eb - rv ) ) & IF ( eb < rv, " over", " under" ) & ", so EBITDA is " & Fmt.MoneySigned ( eb ) & " vs budget." )
 		isHidden
 		displayFolder: 6 Narrative
 		lineageTag: 1f3b4b2b-9b0b-5c3e-95e6-1b31e5bd8894
@@ -3226,7 +3234,7 @@ table _Measures
 
 	/// Card text: receivable-days target and the cash that reaching it would release.
 	measure 'DSO Target Text' =
-			VAR c = [Cash to Release at DSO Target] RETURN IF ( NOT ISBLANK ( c ), Fmt.Money ( c ) & " over " & [DSO Target (days)] & " days", "Within " & [DSO Target (days)] & " days" )
+			VAR c = [Cash to Release at DSO Target] RETURN IF ( ISBLANK ( [DSO (days)] ), "Needs 12 months", IF ( NOT ISBLANK ( c ), Fmt.Money ( c ) & " over " & [DSO Target (days)] & " days", "Within " & [DSO Target (days)] & " days" ) )
 		isHidden
 		displayFolder: 4 Balance Sheet KPIs\Year-end comparatives
 		lineageTag: 695d718c-b3ad-526c-b51d-a98f6e15d281
@@ -3477,7 +3485,7 @@ table _Measures
 			VAR cfo = ni + da + opWC
 			VAR capex = - ( SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 106 } ), "@a", [@a] ) ), [@c] - [@o] ) ) - da
 			VAR cfi = capex - ( SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 107 } ), "@a", [@a] ) ), [@c] - [@o] ) )
-						VAR equity = SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 117, 118 } ), "@a", [@a] ) ), [@c] - [@o] ) - ni   -- equity movements other than this year's profit: capital, distributions, translation
+			VAR equity = SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 117, 118 } ), "@a", [@a] ) ), [@c] - [@o] ) - ni   -- equity movements other than this year's profit: capital, distributions, translation
 			VAR cff = SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 111, 114 } ), "@a", [@a] ) ), [@c] - [@o] ) + equity
 			VAR dCash = SUMX ( FILTER ( acc, Account[AccountKey] IN SELECTCOLUMNS ( FILTER ( map, [@l] IN { 101 } ), "@a", [@a] ) ), [@c] - [@o] )
 			RETURN IF ( [Has Opening Balance], SWITCH ( k,

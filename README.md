@@ -4,7 +4,7 @@
 
 ![Executive Summary: the answer, five KPIs, the revenue bridge by budget credibility, the EBITDA bridge, and the decisions needed](docs/images/02-executive-summary.jpg)
 
-- **What it is:** a month-end reporting pack for a fictional Canadian group, 13 report pages and 505 DAX measures, built as code in Power BI (PBIP: TMDL model, report pages generated from Python).
+- **What it is:** a month-end reporting pack for a fictional Canadian group, 13 report pages and 506 DAX measures, built as code in Power BI (PBIP: TMDL model, report pages generated from Python).
 - **Why the numbers can be trusted:** an independent pandas recalculation matches the model on 335 values within $1, ten live integrity checks pass, and CI runs on every push ([docs/11](docs/11-reconciliation-and-security.md)).
 - **What to do about it:** five decisions, each with an owning role and a date, on the Executive page and in the [one-page brief](docs/executive-brief.md).
 
@@ -108,7 +108,7 @@ scripts/build_data.py                   builds data/ from AdventureWorksDW (seed
 scripts/verify_data.py                  proves data/ (or a rebuild) matches the seeded build: data/MANIFEST.sha256
 scripts/anonymise_data.py               masked copy of any source folder (pseudonyms, scaled amounts) + validation report
 scripts/eda.py                          data-quality checks and EDA -> docs/eda/
-CFO-Performance-Pack.SemanticModel/     the semantic model as TMDL (source of truth): Power Query, tables, 505 measures
+CFO-Performance-Pack.SemanticModel/     the semantic model as TMDL (source of truth): Power Query, tables, 506 measures
 scripts/build_report.py                 writes the 13 PBIR report pages (reads the model from the TMDL)
 scripts/tmdl_model.py                   small TMDL reader used by the report builder, the docs and the tests
 scripts/report_config.py                report-only settings: branding, sidebar colours, header chips
@@ -134,7 +134,7 @@ That loop caught real defects that a screenshot-only review would have missed. T
 
 | Layer | Source of truth | How it is changed | What guards it |
 |---|---|---|---|
-| Semantic model (tables, Power Query, 505 measures, roles) | TMDL files in `CFO-Performance-Pack.SemanticModel/definition` | Power BI Desktop (TMDL view), VS Code or Tabular Editor; reviewed as a diff | `tests/test_model.py` (descriptions, references, reserved words, unused measures, relationships, roles) and Microsoft's Best Practice Analyzer rules (Tabular Editor 2, error-level rules fail the build; see `.github/bpa`) |
+| Semantic model (tables, Power Query, 506 measures, roles) | TMDL files in `CFO-Performance-Pack.SemanticModel/definition` | Power BI Desktop (TMDL view), VS Code or Tabular Editor; reviewed as a diff | `tests/test_model.py` (descriptions, references, reserved words, unused measures, relationships, roles) and Microsoft's Best Practice Analyzer rules (Tabular Editor 2, error-level rules fail the build; see `.github/bpa`) |
 | Report (13 pages) | `scripts/build_report.py` + `scripts/report_config.py` | Python; deterministic IDs, so a rebuild with no change rewrites nothing | CI rebuilds the report and fails if the committed pages differ; every field must exist in the TMDL |
 | Model reference | `docs/01-semantic-model.md` | Generated from the TMDL by `scripts/document_model.py` | CI regenerates it and fails on a difference |
 | Data | `data/` | Rebuilt from the public sample by `scripts/build_data.py` | CI rebuilds it and compares all files with `data/MANIFEST.sha256` |
