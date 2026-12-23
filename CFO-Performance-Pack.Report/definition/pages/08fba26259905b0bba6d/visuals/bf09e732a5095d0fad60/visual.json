@@ -365,7 +365,7 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Metric Var Text"
+                  "Property": "Metric Headline Text"
                 }
               }
             }
@@ -381,34 +381,6 @@
             "metadata": "_Measures.Metric Actual",
             "id": "field-ce70be18-b95c-5a4f-88c1-8829aeef4ba7",
             "order": 0
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "_Measures"
-                    }
-                  },
-                  "Property": "KPI Target Text Metric Actual"
-                }
-              }
-            }
-          },
-          "selector": {
-            "data": [
-              {
-                "dataViewWildcard": {
-                  "matchingOption": 0
-                }
-              }
-            ],
-            "metadata": "_Measures.Metric Actual",
-            "id": "field-c60fa633-6639-5c98-ad60-90b5e038aabf",
-            "order": 1
           }
         },
         {
@@ -466,34 +438,6 @@
             "id": "field-87905646-bdef-5d66-a1ee-67ee0050d088",
             "order": 0
           }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "_Measures"
-                    }
-                  },
-                  "Property": "Metric Outlook Progress Text"
-                }
-              }
-            }
-          },
-          "selector": {
-            "data": [
-              {
-                "dataViewWildcard": {
-                  "matchingOption": 0
-                }
-              }
-            ],
-            "metadata": "_Measures.Metric Outlook FY",
-            "id": "field-a4da1515-3e0f-5cb4-a734-31c63de09241",
-            "order": 1
-          }
         }
       ],
       "referenceLabelValue": [
@@ -523,7 +467,7 @@
                           "Entity": "_Measures"
                         }
                       },
-                      "Property": "Metric Var Color"
+                      "Property": "Metric Headline Color"
                     }
                   }
                 }
@@ -533,44 +477,6 @@
           "selector": {
             "metadata": "_Measures.Metric Actual",
             "id": "field-ce70be18-b95c-5a4f-88c1-8829aeef4ba7"
-          }
-        },
-        {
-          "properties": {
-            "valueFontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "7D"
-                }
-              }
-            },
-            "valueDisplayUnits": {
-              "expr": {
-                "Literal": {
-                  "Value": "1D"
-                }
-              }
-            },
-            "valueFontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
-                      "Property": "Col Muted"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "_Measures.Metric Actual",
-            "id": "field-c60fa633-6639-5c98-ad60-90b5e038aabf"
           }
         },
         {
@@ -647,44 +553,6 @@
           "selector": {
             "metadata": "_Measures.Metric Outlook FY",
             "id": "field-87905646-bdef-5d66-a1ee-67ee0050d088"
-          }
-        },
-        {
-          "properties": {
-            "valueFontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "7D"
-                }
-              }
-            },
-            "valueDisplayUnits": {
-              "expr": {
-                "Literal": {
-                  "Value": "1D"
-                }
-              }
-            },
-            "valueFontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
-                      "Property": "Col Muted"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "_Measures.Metric Outlook FY",
-            "id": "field-a4da1515-3e0f-5cb4-a734-31c63de09241"
           }
         }
       ],
@@ -924,7 +792,7 @@
                           "Entity": "_Measures"
                         }
                       },
-                      "Property": "Metric Var Color"
+                      "Property": "Metric Headline Color"
                     }
                   }
                 }

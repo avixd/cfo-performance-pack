@@ -212,6 +212,31 @@ def read_expressions(path: Path = DEFINITION / 'expressions.tmdl'):
     return out
 
 
+@dataclass
+class Function:
+    name: str
+    expr: str = ''
+    desc: str = ''
+
+
+def read_functions(path: Path = DEFINITION / 'functions.tmdl'):
+    """DAX user-defined functions, in file order: name -> Function."""
+    lines, out, desc, i = path.read_text(encoding='utf-8').splitlines(), {}, [], 0
+    while i < len(lines):
+        if lines[i].startswith('///'):
+            desc.append(lines[i][3:].strip())
+        elif lines[i].startswith('function '):
+            name, first = _split_name(lines[i][len('function '):])
+            body, j = _body(lines, i, 0)
+            out[name] = Function(name, '\n'.join(([first] if first else []) + body).strip(), ' '.join(desc))
+            desc, i = [], j
+            continue
+        elif lines[i].strip():
+            desc = []
+        i += 1
+    return out
+
+
 def read_query_groups(path: Path = DEFINITION / 'model.tmdl'):
     return [unquote(ln[len('queryGroup '):]) for ln in path.read_text(encoding='utf-8').splitlines() if ln.startswith('queryGroup ')]
 
@@ -234,6 +259,7 @@ class Model:
         self.tables = [tables[n] for n in order] + [t for n, t in sorted(tables.items()) if n not in order]   # model.tmdl order
         self.relationships = read_relationships(definition / 'relationships.tmdl')
         self.expressions = read_expressions(definition / 'expressions.tmdl')
+        self.functions = read_functions(definition / 'functions.tmdl')
         self.query_groups = read_query_groups(definition / 'model.tmdl')
         self.measures = {m.name: m for t in self.tables for m in t.measures}
         self.columns = {(c.table, c.name): c for t in self.tables for c in t.columns}

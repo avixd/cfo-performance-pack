@@ -1,0 +1,7 @@
+SourceAccountKey,EliminationAccountKey,EliminationSign,Purpose
+52,52,-1,Intercompany sales out of revenue
+52,56,-1,"The same amount out of cost of sales, so profit is unchanged"
+15,15,-1,Intercompany receivables out of assets
+15,1999,-1,Receivables side of the intercompany difference (suspense)
+34,34,-1,Intercompany payables out of liabilities
+34,1999,1,Payables side of the intercompany difference (suspense)

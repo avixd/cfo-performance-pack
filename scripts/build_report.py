@@ -58,8 +58,6 @@ W, H = 1280, 720
 C = dict(navy='#1F3A5F', ink='#1F2A37', muted='#5B6676', actual='#2F3B4C', budget='#9AA5B4', py='#C9D0D9',
          outlook='#8DB3D9', good='#29702D', bad='#B43628', line='#E3E7ED', panel='#FFFFFF', page='#F4F6F9')
 MEASURE_NAMES = set(MODEL.measures)
-# KPIs with a target for the selected period: the model has a 'KPI Target Text <KPI>' measure for each
-KPI_TARGET = {n[len('KPI Target Text '):] for n in MEASURE_NAMES if n.startswith('KPI Target Text ')}
 COLUMN_NAMES = set(MODEL.columns)
 
 
@@ -477,8 +475,8 @@ class Page:
             if k not in keep:
                 continue
             hh = 54 if mode == 'Basic' else 59   # title row + one control row (dropdown boxes are taller than tiles)
-            if len(keep) >= 7:                    # all seven slicers (Budget vs Actual): 3 px less each so the reset button fits
-                hh -= 3
+            if len(keep) >= 7 and mode != 'Basic':   # all seven slicers (Budget vs Actual): the dropdowns give up the space; at 51 px the tiles were cut off
+                hh = 55
             flt = [cat_filter(hexid(self.pid, k, 'f'), 'Entity', 'Has Postings', ['true'])] if k in ('s_r', 's_e') else None
             self.slicer(k, 6, y, PANEL_W - 12, hh, spec, ttl, mode=mode, single=single, horizontal=(mode == 'Basic'), sync=sync, filters=flt)
             y += hh + 1
@@ -584,9 +582,6 @@ class Page:
         ref, refval, val, lab, acc = [], [], [], [], []
         for t in tiles:
             md = meta(t)
-            tgt = t['measure'] in KPI_TARGET if t.get('target', True) else False
-            if tgt:   # actual vs target for the selected period: the target line as text
-                t = dict(t, prog_text=f"KPI Target Text {t['measure']}")
             if t.get('sub_colour'):
                 acc.append({'properties': {'show': L(True), 'color': mcolor(t['sub_colour']), 'position': L('Left'), 'width': L(3)}, 'selector': {'metadata': md}})
             for n, rm in enumerate([t.get('sub'), t.get('prog_text')]):
@@ -610,8 +605,9 @@ class Page:
                'shapeCustomRectangle': [{'properties': {'tileShape': L('rectangleRounded'), 'rectangleRoundedCurve': L(8)}, 'selector': {'id': 'default'}}],
                'accentBar': [{'properties': {'show': L(False)}, 'selector': {'id': 'default'}}] + acc}
         vid = self.add(key, 'cardVisual', x, y, w, h, roles=roles, objects=obj, background=False, header=False)
-        # No sparklines or attainment bars (removed 16 Dec 2026 at the owner's request): the tile shows the value, the arrow/number
-        # comparison line and the target line as text, which reads cleanly at card size.
+        # One comparison line per tile: the value and the variance that judges it. No sparklines or attainment bars (16 Dec 2026, owner's
+        # request) and no '% of target' line (23 Dec 2026: 122% of target contradicted the credible-budget line above it; on short
+        # tiles the line was never visible but still cost a query).
         return vid
 
     def kpi(self, key, x, y, w, h, measure, label, sub=None, sub_colour=None):
@@ -619,11 +615,10 @@ class Page:
         self.kpi_full(key, x, y, w, h, measure, label, None, sub, sub_colour, doc_anchor=ANCHOR(FOLDER[measure]), desc=DESC.get(measure) or label)
 
     def kpi_full(self, key, x, y, w, h, value, label, glyph, sub=None, sub_colour=None, spark=None, prog_text=None, prog_bar=None, doc_anchor=None, desc=None,
-                 target=True):
-        """Since v10 a tile is collected and drawn with the other tiles of its row as ONE new card visual (flush_tiles, called by write).
-        target=False keeps the tile's own second line (no automatic 'Target … · % of target' line)."""
+                 ):
+        """Since v10 a tile is collected and drawn with the other tiles of its row as ONE new card visual (flush_tiles, called by write)."""
         self.__dict__.setdefault('tiles', []).append(dict(key=key, x=x, y=y, w=w, h=h, measure=value, label=label, sub=sub, sub_colour=sub_colour,
-                                                          spark=spark, prog_text=prog_text, prog_bar=prog_bar, target=target))
+                                                          spark=spark, prog_text=prog_text, prog_bar=prog_bar))
 
     def flush_tiles(self):
         rows = {}
@@ -653,6 +648,7 @@ class Page:
     def bars(self, key, x, y, w, h, category, value, colour_measure, title, subtitle, sort_desc=True):
         obj = self.axes({'dataPoint': [{'properties': {'fill': mcolor(colour_measure)}, 'selector': wildcard()}],
                          'labels': [{'properties': {'show': L(True), 'labelDisplayUnits': L(1), 'fontSize': L(8), 'color': T('Text')}}]}, value_axis=False, legend=False)
+        obj['categoryAxis'][0]['properties'].update({'preferredCategoryWidth': L(13), 'innerPadding': L(25)})   # ten entities fit without a scrollbar (default 20 px each)
         return self.add(key, 'clusteredBarChart', x, y, w, h, roles={'Category': [category], 'Y': [value]}, objects=obj, title=title,
                         subtitle=subtitle, sort=[(value, 'Descending' if sort_desc else 'Ascending')])
 
@@ -751,27 +747,30 @@ def page_overview():
     p.chrome('PT Overview', 'Answer Short')   # the finding, not the perimeter counts (review 16 Dec 2026)
     p.story('story', 16, 74, 400, 630, 'Overview', '=VT Story', 'Sub Story')
     x0, w4 = 428, 202
-    full(p, 'k0', x0, 74, w4, 136, 'Revenue', 'Net revenue', '$', 'Revenue vs Budget Credible Short', 'Revenue Credible Color', None, 'Revenue Progress Text', None)
+    full(p, 'k0', x0, 74, w4, 136, 'Revenue', 'Net revenue', '$', 'Revenue vs Budget Credible Short', 'Revenue Credible Color', None, None, None)
     full(p, 'k1', x0 + (w4 + 10), 74, w4, 136, 'Organic Growth %', 'Organic growth', '\u2197', 'Revenue Growth Short', 'Revenue Growth Color')
     full(p, 'k2', x0 + 2 * (w4 + 10), 74, w4, 136, 'Revenue New Entities', 'New-entity revenue', '+', 'Entity Budget Status Summary')
     full(p, 'k3', x0 + 3 * (w4 + 10), 74, w4, 136, 'Entities Reporting', 'Entities reporting', '#', 'Sub Entities Short')
-    p.add('rev_fy', 'columnChart', 428, 220, 384, 184,
-          roles={'Category': ['Date[Fiscal Year]'], 'Series': ['Entity[Region]'], 'Y': [('Revenue Actual (in context)', 'Net revenue')]},
-          objects=p.axes({'labels': [{'properties': {'show': L(True), 'labelDisplayUnits': L(1), 'fontSize': L(8), 'color': solid('#FFFFFF')}}]}, value_axis=False),
-          title='=VT Revenue by FY', subtitle='Sub Revenue Mix', sort=[('Date[Fiscal Year]', 'Ascending')])
+    # share, not amount: FY2027 is seven months, so an amount chart made growth look like a fall (23 Dec 2026)
+    p.add('rev_fy', 'barChart', 428, 220, 384, 214,
+          roles={'Category': ['Date[Fiscal Year]'], 'Series': ['Entity[Region]'], 'Y': [('Revenue Share by Region %', 'Share of net revenue')]},
+          objects=p.axes({'labels': [{'properties': {'show': L(True), 'labelDisplayUnits': L(1), 'fontSize': L(8.5), 'color': solid('#FFFFFF')}}]}, value_axis=False),
+          title='=VT Revenue by FY', subtitle='Sub Revenue Mix', sort=[('Date[Fiscal Year]', 'Ascending')],
+          filters=[cat_filter(hexid(p.pid, 'rev_fy', 'f'), 'Entity', 'Region', ['North America', 'Europe', 'Pacific']),
+                   cat_filter(hexid(p.pid, 'rev_fy', 'g'), 'Date', 'IsClosed', ['true'])])
     fields = ['Entity[EntityName]', 'Entity[CurrencyCode]', 'Entity[Effective Ownership]', 'Entity Joined FY', 'Entity Budget Status', 'Revenue']
     p.add('entities', 'tableEx', 824, 220, 440, 484,
           roles={'Values': [('Entity[EntityName]', 'Entity'), ('Entity[CurrencyCode]', 'Ccy'), ('Entity[Effective Ownership]', 'Group %'),
                             ('Entity Joined FY', 'Joined'), ('Entity Budget Status', 'Budget'), ('Revenue', 'Rev')]},
           objects=dict(p.table_objects(fields, size=8, colours={'_Measures.Entity Budget Status': 'Entity Budget Status Color'}),
-                       columnWidth=[{'properties': {'value': L(96)}, 'selector': {'metadata': 'Entity.EntityName'}},
+                       columnWidth=[{'properties': {'value': L(118)}, 'selector': {'metadata': 'Entity.EntityName'}},   # 118: 'Northwest Division' and 'Group Eliminations' in full
                                     {'properties': {'value': L(32)}, 'selector': {'metadata': 'Entity.CurrencyCode'}},
                                     {'properties': {'value': L(46)}, 'selector': {'metadata': 'Entity.Effective Ownership'}},   # 46: one decimal (100.0%); Entity needs 92 for Group Eliminations
                                     {'properties': {'value': L(48)}, 'selector': {'metadata': '_Measures.Entity Joined FY'}},   # 48: FY2026 (42 clipped it; 52 overflowed the 374 px visual)
-                                    {'properties': {'value': L(84)}, 'selector': {'metadata': '_Measures.Entity Budget Status'}},
+                                    {'properties': {'value': L(58)}, 'selector': {'metadata': '_Measures.Entity Budget Status'}},
                                     {'properties': {'value': L(46)}, 'selector': {'metadata': '_Measures.Revenue'}}]),
           title='=VT Entities', subtitle='Sub Entities', sort=[('Entity Joined FY', 'Ascending')])
-    p.insights('ins', 428, 414, 384, 290, [1, 3])   # taller: no scrollbar in commentary (review 17 Dec 2026)
+    p.insights('ins', 428, 444, 384, 260, [1, 3])   # taller: no scrollbar in commentary (review 17 Dec 2026)
     return p
 
 
@@ -783,11 +782,11 @@ def page_executive():
     p.chrome('PT Executive', 'PS Executive')
     p.card('headline', 16, 74, 1248, 40, 'Headline', None, size=11.5, colour='Accent')   # one sentence that fits one line (a card does not wrap; 17 Dec 2026)
     w = (1248 - 4 * 10) / 5
-    tiles = [('Revenue', 'Net revenue', '$', 'Revenue vs Budget Credible Text', 'Revenue Credible Color', None, 'Revenue Progress Text', None),
-             ('EBITDA', 'EBITDA', '\u03a3', 'EBITDA vs Budget Core Text', 'EBITDA Core Color', None, 'EBITDA Progress Text', None),
-             ('Net Income', 'Net income', '\u25c6', 'Net Income vs Budget Core Text', 'Net Income Core Color', None, 'Net Income Progress Text', None),
-             ('Net Income Outlook FY', 'FY net income outlook', '\u2197', 'Net Income Outlook Gap Text', 'Net Income Outlook Gap Color', None, 'Net Income Outlook Progress Text', None),
-             ('Cash', 'Cash at month end', '\u00a4', 'Cash Change Text', 'Cash Change Color', None, 'Cash Progress Text', None)]
+    tiles = [('Revenue', 'Net revenue', '$', 'Revenue vs Budget Credible Text', 'Revenue Credible Color', None, None, None),
+             ('EBITDA', 'EBITDA', '\u03a3', 'EBITDA vs Budget Core Text', 'EBITDA Core Color', None, None, None),
+             ('Net Income', 'Net income', '\u25c6', 'Net Income vs Budget Core Text', 'Net Income Core Color', None, None, None),
+             ('Net Income Outlook FY', 'FY net income outlook', '\u2197', 'Net Income Outlook Gap Text', 'Net Income Outlook Gap Color', None, None, None),
+             ('Cash', 'Cash at month end', '\u00a4', 'Cash Change Text', 'Cash Change Color', None, None, None)]
     for i, t in enumerate(tiles):
         full(p, f'k{i}', 16 + i * (w + 10), 122, w, 118, *t)
     wf = p.axes({'sentimentColors': [{'properties': {'increaseFill': T('Good'), 'decreaseFill': T('Bad'), 'totalFill': solid(SERIES['total'])}}],
@@ -815,9 +814,9 @@ def page_bva():
     p.chrome('PT BvA', 'Title BvA')
     p.slicer('s_metric', 16, 74, 640, 44, 'Metric[Metric]', None, mode='Basic', single=True, horizontal=True, content=True)
     w = (1248 - 2 * 10) / 3
-    tiles = [('Metric Actual', 'Actual', '$', 'Metric Var Text', 'Metric Var Color', None, 'Metric Progress Text', None),
+    tiles = [('Metric Actual', 'Actual', '$', 'Metric Headline Text', 'Metric Headline Color', None, None, None),
              ('Metric PY', 'Prior year', '\u21ba', 'Metric Growth Text', 'Metric Growth Color', None, None, None),
-             ('Metric Outlook FY', 'Full-year outlook', '\u2197', 'Metric Gap Text', 'Metric Gap Color', None, 'Metric Outlook Progress Text', None)]
+             ('Metric Outlook FY', 'Full-year outlook', '\u2197', 'Metric Gap Text', 'Metric Gap Color', None, None, None)]
     for i, t in enumerate(tiles):
         full(p, f'k{i}', 16 + i * (w + 10), 124, w, 118, *t)    # 118 (138 until 17 Dec): the reference lines no longer wrap; the bottom row needed the height
     combo(p, 'trend', 16, 250, 620, 196, '=Title BvA Trend', 'Sub Monthly')
@@ -831,7 +830,7 @@ def page_bva():
           roles={'Category': ['Date[Month Name]'],
                  'Y': [('Metric Cumulative Actual', 'Actual YTD'), ('Metric Cumulative Outlook', 'Outlook'), ('Metric Cumulative Budget', 'Budget')]},
           objects=obj, title='=Title BvA Outlook', subtitle='Sub Cumulative', sort=[('Date[Month Name]', 'Ascending')])
-    p.bars('by_entity', 16, 454, 380, 250, 'Entity[EntityName]', 'Metric Var vs Budget', 'Metric Var Color', '=Title Variance by Entity', 'Sub Entity Variance')
+    p.bars('by_entity', 16, 454, 380, 250, 'Entity[EntityName]', 'Metric Var vs Budget', 'Metric Var Entity Color', '=Title Variance by Entity', 'Sub Entity Variance')
     # top-5 variance table moved here from the Executive page (review 16 Dec 2026)
     fields = ['Exception Rank Shown', 'Entity[EntityName]', 'Report Line[LineName]', 'Exception Actual', 'Exception Var', 'Exception Var %']
     p.add('exceptions', 'tableEx', 406, 454, 468, 250,
@@ -1062,8 +1061,8 @@ def page_sankey():
           objects={'image': [{'properties': {'sourceType': L('imageData'), 'sourceField': {'expr': mfield('SVG Sankey')}}}],
                    'imageScaling': [{'properties': {'imageScalingType': L('Fit')}}]})
     w = (1248 - 3 * 10) / 4
-    for i, (m, lab, sub, col) in enumerate([('Revenue', 'Net revenue', 'Revenue vs Budget Text', 'Revenue Var Color'), ('Gross Profit Margin %', 'Gross margin', 'Gross Margin Text', 'Gross Margin Var Color'),
-                                            ('EBITDA', 'EBITDA', 'EBITDA vs Budget Text', 'EBITDA Var Color'), ('Net Income', 'Net income', 'Net Income vs Budget Text', 'Net Income Var Color')]):
+    for i, (m, lab, sub, col) in enumerate([('Revenue', 'Net revenue', 'Revenue vs Budget Credible Text', 'Revenue Credible Color'), ('Gross Profit Margin %', 'Gross margin', 'Gross Margin Text', 'Gross Margin Var Color'),
+                                            ('EBITDA', 'EBITDA', 'EBITDA vs Budget Core Text', 'EBITDA Core Color'), ('Net Income', 'Net income', 'Net Income vs Budget Core Text', 'Net Income Core Color')]):
         p.kpi(f'k{i}', 16 + i * (w + 10), 594, w, 110, m, lab, sub, col)
     return p
 
@@ -1083,7 +1082,7 @@ def page_isx():
     for i, (n, lab) in enumerate(cards):
         p.kpi_full(f'c{i}', 16 + (i % 3) * (cw + 10), 144 + (i // 3) * 124, cw, 118, n,   # < 120: the 12 pt value fits; 15 pt was clipped on these narrow cards
                    lab.replace(' ($)', ''), None,
-                   sub=f'IS {n} Card Chg', sub_colour=f'IS {n} PY Color', target=False)
+                   sub=f'IS {n} Card Chg', sub_colour=f'IS {n} PY Color')
         # one reference line only: on these narrow cards a second line (prior-year value) squeezed and clipped the value;
         # the prior year is in the matrix beside them.
     # rule-based summary for the focus line
@@ -1095,7 +1094,7 @@ def page_isx():
     obj = p.axes({'dataPoint': [{'properties': {'fill': solid(SERIES['actual'])}, 'selector': {'metadata': '_Measures.Focus Monthly CY'}},
                                 {'properties': {'fill': solid(SERIES['py'])}, 'selector': {'metadata': '_Measures.Focus Monthly PY'}}],
                   'lineStyles': [{'properties': {'lineChartType': L('smooth'), 'strokeWidth': L(2), 'showMarker': L(True)}}],
-                  'labels': [{'properties': {'show': L(False)}}]}, value_axis=False)   # labels collided with the PY line; the summary bullets and tooltips carry the values
+                  'labels': [{'properties': {'show': L(False)}}]}, value_axis=True)   # labels collided with the PY line; the summary bullets and tooltips carry the values
     p.add('trend', 'lineChart', 16, 530, 470, 174, roles={'Category': ['Date[Month Name]'], 'Y': [('Focus Monthly CY', 'CY'), ('Focus Monthly PY', 'PY')]},
           objects=obj, title='=VT Focus Trend', subtitle='Sub Focus Trend', sort=[('Date[Month Name]', 'Ascending')])
     # right: unit toggle, expandable statement matrix, method notes
@@ -1108,11 +1107,11 @@ def page_isx():
     # and a P&L has no meaningful 'sum of all sections'
     obj['subTotals'] = [{'properties': {'rowSubtotals': L(False), 'columnSubtotals': L(False)}}]
     obj['rowHeaders'][0]['properties']['steppedLayout'] = L(True)
-    p.add('matrix', 'pivotTable', 496, 144, 768, 386, roles={'Rows': [('Report Line[Section]', 'Heads'), ('Report Line[LineName]', 'Line')], 'Values': vals},
+    p.add('matrix', 'pivotTable', 496, 144, 768, 364, roles={'Rows': [('Report Line[Section]', 'Heads'), ('Report Line[LineName]', 'Line')], 'Values': vals},
           objects=obj, title='=VT ISX', subtitle='Sub ISX',
           filters=[cat_filter(hexid(p.pid, 'matrix', 'f1'), 'Report Line', 'Statement', ['Income Statement']),
                    cat_filter(hexid(p.pid, 'matrix', 'f2'), 'Report Line', 'MatrixRow', ['Yes'])])
-    p.story('method', 496, 536, 768, 168, 'ISX Method', '=VT ISX Method', 'Sub ISX Method', size=8, head=('Topic', 'Note'))
+    p.story('method', 496, 514, 768, 190, 'ISX Method', '=VT ISX Method', 'Sub ISX Method', size=8, head=('Topic', 'Note'))
     return p
 
 
@@ -1137,13 +1136,13 @@ def page_rf():
     obj['grid'][0]['properties']['rowPadding'] = L(4)
     p.add('matrix', 'pivotTable', 16, 260, 740, 444, roles={'Rows': [('Entity[EntityName]', 'Entity')], 'Columns': ['Date[Month Name]'], 'Values': [('RF Value', 'Value')]},
           objects=obj, title='=VT RF Matrix', subtitle='Sub RF Matrix')
-    fields = ['Entity[EntityName]', 'RF Total', 'RF Target', 'RF Gap', 'RF Required per Month', 'RF Status']
+    fields = ['Entity[EntityName]', 'RF Total', 'RF Target', 'RF Gap', 'RF Required per Month', 'RF Status Short']
     heads = ['Entity', 'Forecast', 'Target', 'Gap', 'Need/mo', 'Status']
-    obj = p.table_objects(fields, size=9, colours={'_Measures.RF Gap': 'RF Status Color', '_Measures.RF Status': 'RF Status Color'})
+    obj = p.table_objects(fields, size=9, colours={'_Measures.RF Gap': 'RF Status Color', '_Measures.RF Status Short': 'RF Status Color'})
     obj['total'] = [{'properties': {'totals': L(True)}}]
     obj['grid'][0]['properties']['rowPadding'] = L(0)
     obj['columnWidth'] = [{'properties': {'value': L(wd)}, 'selector': {'metadata': m}}
-                          for m, wd in zip(['Entity.EntityName'] + ['_Measures.' + f for f in fields[1:]], [94, 56, 50, 50, 58, 92])]   # screen px (about 0.85 of the grid width)
+                          for m, wd in zip(['Entity.EntityName'] + ['_Measures.' + f for f in fields[1:]], [116, 54, 50, 52, 56, 74])]   # screen px (about 0.85 of the grid width)
     p.add('table', 'tableEx', 766, 260, 498, 284, roles={'Values': list(zip(fields, heads))}, objects=obj, title='=VT RF Table', subtitle='Sub RF Table',
           sort=[('RF Gap', 'Ascending')])
     # forecast methods backtested on the previous complete fiscal year (improvement #5): which forecast to trust

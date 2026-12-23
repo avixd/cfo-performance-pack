@@ -503,34 +503,6 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "KPI Target Text Revenue"
-                }
-              }
-            }
-          },
-          "selector": {
-            "data": [
-              {
-                "dataViewWildcard": {
-                  "matchingOption": 0
-                }
-              }
-            ],
-            "metadata": "_Measures.Revenue",
-            "id": "field-230ec6c5-9259-5cfe-87bc-15cc03280d4b",
-            "order": 1
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "_Measures"
-                    }
-                  },
                   "Property": "Revenue Growth Short"
                 }
               }
@@ -643,44 +615,6 @@
           "selector": {
             "metadata": "_Measures.Revenue",
             "id": "field-421c13aa-a01a-5d98-80bf-0635a7182416"
-          }
-        },
-        {
-          "properties": {
-            "valueFontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "7D"
-                }
-              }
-            },
-            "valueDisplayUnits": {
-              "expr": {
-                "Literal": {
-                  "Value": "1D"
-                }
-              }
-            },
-            "valueFontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
-                      "Property": "Col Muted"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "_Measures.Revenue",
-            "id": "field-230ec6c5-9259-5cfe-87bc-15cc03280d4b"
           }
         },
         {

@@ -613,34 +613,6 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "KPI Target Text Revenue"
-                }
-              }
-            }
-          },
-          "selector": {
-            "data": [
-              {
-                "dataViewWildcard": {
-                  "matchingOption": 0
-                }
-              }
-            ],
-            "metadata": "_Measures.Revenue",
-            "id": "field-9e5f3e8f-2339-5022-bb25-136dfc1e93f2",
-            "order": 1
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "_Measures"
-                    }
-                  },
                   "Property": "EBITDA vs Budget Core Text"
                 }
               }
@@ -657,34 +629,6 @@
             "metadata": "_Measures.EBITDA",
             "id": "field-25d8ffdd-d1de-595d-9234-3f27d485f3eb",
             "order": 0
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "_Measures"
-                    }
-                  },
-                  "Property": "KPI Target Text EBITDA"
-                }
-              }
-            }
-          },
-          "selector": {
-            "data": [
-              {
-                "dataViewWildcard": {
-                  "matchingOption": 0
-                }
-              }
-            ],
-            "metadata": "_Measures.EBITDA",
-            "id": "field-c3492806-b700-5187-bd64-8d2cfa941114",
-            "order": 1
           }
         },
         {
@@ -725,34 +669,6 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "KPI Target Text Net Income"
-                }
-              }
-            }
-          },
-          "selector": {
-            "data": [
-              {
-                "dataViewWildcard": {
-                  "matchingOption": 0
-                }
-              }
-            ],
-            "metadata": "_Measures.Net Income",
-            "id": "field-225d30af-3aec-57fe-857f-9eb1ed42af97",
-            "order": 1
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "_Measures"
-                    }
-                  },
                   "Property": "Net Income Outlook Gap Text"
                 }
               }
@@ -781,34 +697,6 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Net Income Outlook Progress Text"
-                }
-              }
-            }
-          },
-          "selector": {
-            "data": [
-              {
-                "dataViewWildcard": {
-                  "matchingOption": 0
-                }
-              }
-            ],
-            "metadata": "_Measures.Net Income Outlook FY",
-            "id": "field-829b98c8-0c25-56bc-bf89-29a4901d4b09",
-            "order": 1
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "_Measures"
-                    }
-                  },
                   "Property": "Cash Change Text"
                 }
               }
@@ -825,34 +713,6 @@
             "metadata": "_Measures.Cash",
             "id": "field-e0b176a4-21b0-52b3-aeff-f325c3585e28",
             "order": 0
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "_Measures"
-                    }
-                  },
-                  "Property": "Cash Progress Text"
-                }
-              }
-            }
-          },
-          "selector": {
-            "data": [
-              {
-                "dataViewWildcard": {
-                  "matchingOption": 0
-                }
-              }
-            ],
-            "metadata": "_Measures.Cash",
-            "id": "field-12ecbaa3-f4cc-5d50-83fa-5002e9f27da0",
-            "order": 1
           }
         }
       ],
@@ -921,44 +781,6 @@
                           "Entity": "_Measures"
                         }
                       },
-                      "Property": "Col Muted"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "_Measures.Revenue",
-            "id": "field-9e5f3e8f-2339-5022-bb25-136dfc1e93f2"
-          }
-        },
-        {
-          "properties": {
-            "valueFontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "7D"
-                }
-              }
-            },
-            "valueDisplayUnits": {
-              "expr": {
-                "Literal": {
-                  "Value": "1D"
-                }
-              }
-            },
-            "valueFontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
                       "Property": "EBITDA Core Color"
                     }
                   }
@@ -969,44 +791,6 @@
           "selector": {
             "metadata": "_Measures.EBITDA",
             "id": "field-25d8ffdd-d1de-595d-9234-3f27d485f3eb"
-          }
-        },
-        {
-          "properties": {
-            "valueFontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "7D"
-                }
-              }
-            },
-            "valueDisplayUnits": {
-              "expr": {
-                "Literal": {
-                  "Value": "1D"
-                }
-              }
-            },
-            "valueFontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
-                      "Property": "Col Muted"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "_Measures.EBITDA",
-            "id": "field-c3492806-b700-5187-bd64-8d2cfa941114"
           }
         },
         {
@@ -1073,44 +857,6 @@
                           "Entity": "_Measures"
                         }
                       },
-                      "Property": "Col Muted"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "_Measures.Net Income",
-            "id": "field-225d30af-3aec-57fe-857f-9eb1ed42af97"
-          }
-        },
-        {
-          "properties": {
-            "valueFontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "7D"
-                }
-              }
-            },
-            "valueDisplayUnits": {
-              "expr": {
-                "Literal": {
-                  "Value": "1D"
-                }
-              }
-            },
-            "valueFontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
                       "Property": "Net Income Outlook Gap Color"
                     }
                   }
@@ -1149,44 +895,6 @@
                           "Entity": "_Measures"
                         }
                       },
-                      "Property": "Col Muted"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "_Measures.Net Income Outlook FY",
-            "id": "field-829b98c8-0c25-56bc-bf89-29a4901d4b09"
-          }
-        },
-        {
-          "properties": {
-            "valueFontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "7D"
-                }
-              }
-            },
-            "valueDisplayUnits": {
-              "expr": {
-                "Literal": {
-                  "Value": "1D"
-                }
-              }
-            },
-            "valueFontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
                       "Property": "Cash Change Color"
                     }
                   }
@@ -1197,44 +905,6 @@
           "selector": {
             "metadata": "_Measures.Cash",
             "id": "field-e0b176a4-21b0-52b3-aeff-f325c3585e28"
-          }
-        },
-        {
-          "properties": {
-            "valueFontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "7D"
-                }
-              }
-            },
-            "valueDisplayUnits": {
-              "expr": {
-                "Literal": {
-                  "Value": "1D"
-                }
-              }
-            },
-            "valueFontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
-                      "Property": "Col Muted"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "_Measures.Cash",
-            "id": "field-12ecbaa3-f4cc-5d50-83fa-5002e9f27da0"
           }
         }
       ],

@@ -43,6 +43,21 @@ for n, m in measures.items():
 for (tn, cn), c in M.columns.items():
     check(c.hidden or M.table[tn].hidden or bool(c.desc), f"column without description: {tn}[{cn}]")
 
+# 1c shared DAX functions: documented, used, every call names a function that exists, and the blocks they replaced stay out of the measures
+#    (91 pasted money-text blocks, 110 pasted format strings and 101 pasted account filters until 23 Dec 2026)
+FUNCS = M.functions
+_calls = ' '.join(m.expr + ' ' + (m.fmt_expr or '') for m in measures.values())
+for _n, _f in FUNCS.items():
+    check(bool(_f.desc), f'function without description: {_n}')
+    check(f'{_n} (' in _calls or any(f'{_n} (' in g.expr for g in FUNCS.values() if g is not _f), f'unused function: {_n}')
+for _n in set(re.findall(r'\b((?:Fmt|Line|Fiscal)\.\w+) \(', _calls)):
+    check(_n in FUNCS, f'call to an unknown function: {_n}')
+for n, m in measures.items():
+    _e = m.expr + ' ' + (m.fmt_expr or '')
+    check('>= 1e6, FORMAT (' not in _e, f'measure {n}: inline money text; use Fmt.Money, Fmt.MoneySigned or Fmt.MoneyArrow')
+    check('"$#,0,,.0\\M' not in _e, f'measure {n}: inline money format string; use Fmt.MoneyFormat')
+    check("TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] )" not in _e, f'measure {n}: inline account filter; use Line.Accounts')
+
 # 2 DAX variable names must not be DAX function names or keywords (broke measures twice: use, start, cos, top)
 RESERVED = {'use', 'start', 'end', 'cos', 'sin', 'top', 'value', 'values', 'filter', 'all', 'sum', 'min', 'max', 'count', 'rank', 'date', 'time',
             'year', 'month', 'day', 'hour', 'now', 'today', 'left', 'right', 'mid', 'len', 'find', 'search', 'format', 'abs', 'round', 'int', 'trunc',
@@ -61,6 +76,12 @@ for n, m in measures.items():
     for ref in re.findall(r"(?<![\w'\]])\[([^\]@][^\]]*)\]", code):
         ok = ref in measures or any(c == ref for _, c in columns) or ref in ('Value', 'Value1', 'Value2')
         check(ok, f'measure {n}: unknown reference [{ref}]')
+
+# 3b the hand-run DAX test files only use measures that exist
+for _f in glob.glob(os.path.join(ROOT, 'tests', '*.dax')):
+    _code = re.sub(r'"(?:[^"]|"")*"', '""', re.sub(r'(//|--)[^\n]*', '', open(_f, encoding='utf-8').read()))
+    for ref in set(re.findall(r"(?<![\w'\]])\[([^\]@][^\]]*)\]", _code)):
+        check(ref in measures or any(c == ref for _, c in columns) or ref in ('Value', 'Value1', 'Value2'), f'{os.path.basename(_f)}: unknown reference [{ref}]')
 
 # 4 every field used by a visual exists in the model
 for vf in glob.glob(os.path.join(RP, 'pages', '*', 'visuals', '*', 'visual.json')):
@@ -198,6 +219,13 @@ def _balance(expr):
 
 for n, m in measures.items():
     check(_balance(m.expr), f'measure {n}: unbalanced parentheses, brackets or quotes')
+for n, f in FUNCS.items():
+    check(_balance(f.expr.replace('=>', '')), f'function {n}: unbalanced parentheses, brackets or quotes')
+
+# 16c budget credibility is decided by facts known when the budget was set: no measure may judge a budget by the actuals measured
+#     against it (until 23 Dec 2026 the rule was "actual within 2x budget", and it changed with the month selected)
+for n, m in measures.items():
+    check(not re.search(r'DIVIDE \( \[Revenue\], \[Revenue Budget\] \) (<=|>) 2', m.expr), f'measure {n}: budget credibility must use [Budget Is Credible]')
 
 def _top_level_comparison(expr):
     # True when the expression is a comparison outside any parentheses or strings: a >= b, ABS ( x ) < 0.5

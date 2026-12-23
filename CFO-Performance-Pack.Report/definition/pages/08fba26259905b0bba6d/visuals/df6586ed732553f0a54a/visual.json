@@ -95,6 +95,20 @@
                   }
                 }
               }
+            },
+            "preferredCategoryWidth": {
+              "expr": {
+                "Literal": {
+                  "Value": "13D"
+                }
+              }
+            },
+            "innerPadding": {
+              "expr": {
+                "Literal": {
+                  "Value": "25D"
+                }
+              }
             }
           }
         }
@@ -216,7 +230,7 @@
                           "Entity": "_Measures"
                         }
                       },
-                      "Property": "Metric Var Color"
+                      "Property": "Metric Var Entity Color"
                     }
                   }
                 }

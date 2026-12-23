@@ -50,7 +50,7 @@ table 'Cash Flow Line'
 				        { 13, "Debt drawn / (repaid)", "Financing", "Detail" },
 				        { 14, "Paid-in capital", "Financing", "Detail" },
 				        { 15, "Cash from financing activities", "Financing", "Subtotal" },
-				        { 16, "Unexplained retained-earnings movement", "Reconciliation", "Detail" },
+				        { 16, "Equity movement not explained by profit", "Reconciliation", "Detail" },
 				        { 17, "Net change in cash", "Total", "Total" },
 				        { 18, "Cash at previous fiscal year end", "Memo", "Memo" },
 				        { 19, "Cash at selected month end", "Memo", "Memo" },

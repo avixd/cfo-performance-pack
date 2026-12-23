@@ -1,0 +1,85 @@
+/// Fiscal year of a date as a number: April to March, named by the year it ends.
+function 'Fiscal.Year' =
+		( d : DATETIME ) =>
+		    YEAR ( d ) + IF ( MONTH ( d ) >= 4, 1, 0 )
+	lineageTag: 0c9e230a-75fc-51e3-99fb-4f30085ee5f1
+
+/// Filter for CALCULATE: the accounts mapped to a report line (Report Line Map), applied to Account. A statement line is data, not hard-coded DAX.
+function 'Line.Accounts' =
+		( lineKey : INT64 ) =>
+		    TREATAS (
+		        CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = lineKey ),
+		        Account[AccountKey]
+		    )
+	lineageTag: 659f0fd3-e357-5907-836a-53b65dff8b74
+
+/// Amount as text for a sentence: $ millions to one decimal, whole thousands below 1M, negatives in brackets. Blank stays blank.
+function 'Fmt.Money' =
+		( x : NUMERIC ) =>
+		    IF (
+		        NOT ISBLANK ( x ),
+		        SWITCH (
+		            TRUE (),
+		            ABS ( x ) >= 1e6, FORMAT ( x / 1e6, "$#,0.0\M;($#,0.0\M)" ),
+		            ABS ( x ) >= 1e3, FORMAT ( x / 1e3, "$#,0\K;($#,0\K)" ),
+		            FORMAT ( x, "$#,0;($#,0)" )
+		        )
+		    )
+	lineageTag: 8280a435-dfc3-5e0d-b36b-513dda89dfb1
+
+/// Variance as text for a sentence: the same units as Fmt.Money with an explicit + or -.
+function 'Fmt.MoneySigned' =
+		( x : NUMERIC ) =>
+		    IF (
+		        NOT ISBLANK ( x ),
+		        SWITCH (
+		            TRUE (),
+		            ABS ( x ) >= 1e6, FORMAT ( x / 1e6, "+$#,0.0\M;-$#,0.0\M;$0.0\M" ),
+		            ABS ( x ) >= 1e3, FORMAT ( x / 1e3, "+$#,0\K;-$#,0\K;$0\K" ),
+		            FORMAT ( x, "+$#,0;-$#,0;$0" )
+		        )
+		    )
+	lineageTag: bd56abe6-2ba1-583f-84e5-e0222e991abc
+
+/// Variance as text for a KPI card: the same units as Fmt.Money with an up or down arrow.
+function 'Fmt.MoneyArrow' =
+		( x : NUMERIC ) =>
+		    IF (
+		        NOT ISBLANK ( x ),
+		        SWITCH (
+		            TRUE (),
+		            ABS ( x ) >= 1e6, FORMAT ( x / 1e6, "▲ $#,0.0\M;▼ $#,0.0\M;$0.0\M" ),
+		            ABS ( x ) >= 1e3, FORMAT ( x / 1e3, "▲ $#,0\K;▼ $#,0\K;$0\K" ),
+		            FORMAT ( x, "▲ $#,0;▼ $#,0;$0" )
+		        )
+		    )
+	lineageTag: 5bb12cb4-5077-5a81-b106-6d7d456529c1
+
+/// Percentage as text with an explicit + or -. n.m. (not meaningful) when there is no base or the change is above 999%.
+function 'Fmt.PctSigned' =
+		( p : NUMERIC ) =>
+		    IF ( ISBLANK ( p ) || ABS ( p ) > 9.99, "n.m.", FORMAT ( p, "+0.0%;-0.0%;0.0%" ) )
+	lineageTag: df1ea4bb-2ac8-5a30-a3c9-af8472ab5332
+
+/// Percentage as text with an up or down arrow. n.m. (not meaningful) when there is no base or the change is above 999%.
+function 'Fmt.PctArrow' =
+		( p : NUMERIC ) =>
+		    IF ( ISBLANK ( p ) || ABS ( p ) > 9.99, "n.m.", FORMAT ( p, "▲ 0.0%;▼ 0.0%;0.0%" ) )
+	lineageTag: f43c6ef2-3e38-5b6e-a293-0855686b0b99
+
+/// Dynamic format string for money: the size of the amount picks millions, thousands or units, and the value stays a number.
+function 'Fmt.MoneyFormat' =
+		( x : NUMERIC ) =>
+		    SWITCH (
+		        TRUE (),
+		        ABS ( x ) >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-",
+		        ABS ( x ) >= 1e3, "$#,0,.\K;($#,0,.\K);-",
+		        "$#,0;($#,0);-"
+		    )
+	lineageTag: acb1d039-68bd-581b-bdb9-e73af61c34c2
+
+/// Dynamic format string for a percentage: the given pattern, or n.m. (not meaningful) above 999%.
+function 'Fmt.PctFormat' =
+		( p : NUMERIC, pattern : STRING ) =>
+		    IF ( ABS ( p ) > 9.99, """n.m.""", pattern )
+	lineageTag: a9201b5c-0906-5208-8955-bf56159e0f16

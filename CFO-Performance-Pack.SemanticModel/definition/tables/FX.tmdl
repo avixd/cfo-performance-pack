@@ -2,14 +2,6 @@
 table FX
 	lineageTag: 7632a779-3e03-5d8f-b6ed-0c60b8ad50ff
 
-	/// Currency code | yyyy-MM; lookup key used by the GL rate columns.
-	column FXKey
-		isAvailableInMdx: false
-		dataType: string
-		isHidden
-		lineageTag: 76d0e50f-7920-500e-9627-87b352d8b132
-		sourceColumn: FXKey
-
 	/// Currency the rate converts from.
 	column CurrencyCode
 		dataType: string
@@ -91,9 +83,7 @@ table FX
 				    FilledB = Table.FillDown(SortedB, {"BudgetRate"}),
 				    // First fiscal year has no previous year: fall back to the month's average rate.
 				    BudgetFix = Table.AddColumn(FilledB, "BudgetRate2", each if [BudgetRate] = null then [AvgRate] else [BudgetRate]),
-				    // Text key "CCY|yyyy-MM" used by LOOKUPVALUE in the GL rate columns.
-				    Keyed = Table.AddColumn(BudgetFix, "FXKey", each [CurrencyCode] & "|" & Date.ToText([Month], "yyyy-MM"), type text),
-				    Final = Table.RenameColumns(Table.SelectColumns(Keyed, {"FXKey", "CurrencyCode", "Month", "AvgRate", "EndRate", "BudgetRate2", "RateStatus"}), {{"BudgetRate2", "BudgetRate"}}),
+				    Final = Table.RenameColumns(Table.SelectColumns(BudgetFix, {"CurrencyCode", "Month", "AvgRate", "EndRate", "BudgetRate2", "RateStatus"}), {{"BudgetRate2", "BudgetRate"}}),
 				    Typed2 = Table.TransformColumnTypes(Final, {{"AvgRate", Currency.Type}, {"EndRate", Currency.Type}, {"BudgetRate", Currency.Type}})
 				in
 				    Typed2
