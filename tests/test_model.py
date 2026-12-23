@@ -178,6 +178,27 @@ for n, m in measures.items():
                and set(re.findall(r'VAR (\w+) = IF \(', m.expr)) & set(re.findall(r'IF \( ISBLANK \( (\w+) \)', m.expr))),
           f'measure {n}: tests a VAR that holds IF ( cond, boolean ) with ISBLANK; keep the condition in its own VAR')
 
+# 16b bracket balance (the static tests do not parse DAX; a missing quote or parenthesis only showed up in Desktop on 16 Dec 2026):
+#     outside strings and comments, ( ) and [ ] must balance and never close before they open
+def _balance(expr):
+    code = re.sub(r'"(?:[^"]|"")*"', '""', expr)          # DAX strings, with "" as an escaped quote
+    code = re.sub(r'(//|--)[^\n]*', '', code)
+    code = re.sub(r"'(?:[^']|'')*'", "''", code)            # quoted table names
+    depth = {'(': 0, '[': 0}
+    for ch in code:
+        if ch in '([':
+            depth[ch] += 1
+        elif ch == ')':
+            depth['('] -= 1
+        elif ch == ']':
+            depth['['] -= 1
+        if min(depth.values()) < 0:
+            return False
+    return depth == {'(': 0, '[': 0}
+
+for n, m in measures.items():
+    check(_balance(m.expr), f'measure {n}: unbalanced parentheses, brackets or quotes')
+
 def _top_level_comparison(expr):
     # True when the expression is a comparison outside any parentheses or strings: a >= b, ABS ( x ) < 0.5
     depth, i, q = 0, 0, False

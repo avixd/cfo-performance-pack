@@ -799,8 +799,10 @@ def page_executive():
         o = json.loads(json.dumps(wf))
         o['valueAxis'][0]['properties'].update({'start': {'expr': mfield(f'Axis Min {name} Bridge')}, 'end': {'expr': mfield(f'Axis Max {name} Bridge')}})
         return o
+    wf_comp = wf_range('Revenue')   # composition, not performance: neutral colours, so a planning gap is not shown as green (review 22 Dec 2026)
+    wf_comp['sentimentColors'][0]['properties'].update({'increaseFill': solid(SERIES['outlook']), 'decreaseFill': solid(SERIES['budget'])})
     p.add('wf_rev', 'waterfallChart', 16, 248, 619, 204, roles={'Category': ['Revenue Bridge[Step]'], 'Y': [('Revenue Bridge Value', 'Revenue variance')]},
-          objects=wf_range('Revenue'), title='=Title Revenue Bridge', subtitle='Sub Revenue Bridge', sort=[('Revenue Bridge[Step]', 'Ascending')])
+          objects=wf_comp, title='=Title Revenue Bridge', subtitle='Sub Revenue Bridge', sort=[('Revenue Bridge[Step]', 'Ascending')])
     p.add('wf_ebitda', 'waterfallChart', 645, 248, 619, 204, roles={'Category': ['EBITDA Bridge[Step]'], 'Y': [('EBITDA Bridge Value', 'EBITDA variance')]},
           objects=wf_range('EBITDA'), title='=Title EBITDA Bridge', subtitle='Sub EBITDA Bridge', sort=[('EBITDA Bridge[Step]', 'Ascending')])
     p.insights('ins', 16, 460, 619, 244, [6, 7, 8], title='=VT Answer', subtitle='Sub Answer')

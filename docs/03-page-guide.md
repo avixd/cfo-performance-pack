@@ -83,9 +83,9 @@ All company data is fictitious (Microsoft's AdventureWorksDW sample, seeded synt
 ## 3 · Budget vs Actual
 **Purpose.** Locate the variance and project the year.
 **On the page.** Metric selector (Revenue, Gross Profit, Operating Expenses, EBITDA, Net Income); three cards (actual with its target and % of target, prior year, full-year outlook as % of FY budget; budget is the target line, so it has no card of its own); monthly actual / outlook / budget / prior year; cumulative outlook vs budget; variance by entity; the five largest entity x P&L-line variances (moved from the Executive page); operating-expense variance by department.
-**How to read it.** Outlook = actual to the close + budget for the remaining months. The subtitle also gives the run-rate landing.
+**How to read it.** Outlook = actual to the close + budget for the remaining months. Forecast methods and the upside case are on H3 Rolling Forecast, so this page shows one outlook figure.
 **Walkthrough.** 1) Pick EBITDA in the selector and watch every visual change. 2) Read the entity chart subtitle: entities without a credible budget are named. 3) Show the department overrun.
-**Key measures.** `Metric Actual`, `Metric Outlook FY`, `Metric Outlook Run-Rate`, `Sub Entity Variance`.
+**Key measures.** `Metric Actual`, `Metric Outlook FY`, `Sub Entity Variance`.
 
 ## 4 · P&L
 **Purpose.** Line-by-line management P&L.

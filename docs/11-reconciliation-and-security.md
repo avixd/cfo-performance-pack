@@ -79,16 +79,18 @@ Roles are defined in `CFO-Performance-Pack.SemanticModel/definition/roles`. The 
 | controller.apac@example.com | Regional access → Pacific | 2 | 1,882,828 | 30,766 | | | |
 | fpa.analyst@example.com | Regional access → North America + Europe | 11 (no eliminations) | 34,302,643 | 10,456,590 | | | |
 
-Cross-check: North America + Europe + Pacific = 36,185,471; minus eliminations (1,819,221) = the Group total, 34,366,250. Eliminations are visible only to the Group role and "All" users, by design. A two-region user sees no eliminations, so their total is the simple sum of their regions.
+Cross-check: North America + Europe + Pacific = 36,185,471; minus eliminations (1,819,221) = the Group total, 34,366,250. *Entities visible* counts rows of the `Entity` table, which holds 15 rows: the 9 reporting entities, the eliminations entity and hierarchy nodes; the Overview's "9 reporting entities" counts only the first group.
 
-## 3 · Measure review (524 measures; 514 on main before this pass)
+**Known limitation (partial perimeter).** Eliminations are visible only to the Group role and "All" users. A user who sees two regions (the sample FP&A analyst) gets no eliminations, so their revenue includes intercompany sales between those two regions and is overstated by that amount. The fix in production is to tag each elimination row with both counterparty regions and keep it when both are visible; until then, a partial-perimeter view is a sum of regions, not a consolidation.
+
+## 3 · Measure review (522 measures; 514 on main before this pass)
 
 | Finding | Count | Action |
 |---|---:|---|
 | Measures bound to at least one visual | 354 | keep |
-| Helper measures used only by other measures | 170 | keep: each is referenced at least once |
+| Helper measures used only by other measures | 168 | keep: each is referenced at least once |
 | Measures referenced nowhere (no visual, measure or test) | 0 | none to remove |
-| Unused measures removed in this pass | 8 | VT Exec Entity, PS Overview, RF Run-Rate Status, RF Run-Rate Gap, RF Run-Rate Total, Revenue vs Budget Text Short, RF Attainment % and Sub FC Methods (their column and subtitle left the Rolling Forecast page) |
+| Unused measures removed in this pass | 10 | Metric Outlook Run-Rate (a third run-rate figure on Budget vs Actual) and Budget YTD (used only by it), VT Exec Entity, PS Overview, RF Run-Rate Status, RF Run-Rate Gap, RF Run-Rate Total, Revenue vs Budget Text Short, RF Attainment % and Sub FC Methods (their column and subtitle left the Rolling Forecast page) |
 | Measures added in this pass | 18 | answer sentences (Answer Short, Exec What Happened / Why / What To Do), credible and core tile texts and colours, Net Income Var Core, page titles for the answer and decisions, three bridge components |
 | Inline "money-text" blocks (amount → $1.2M / $345K text) | 95, spread over 50 text measures | **merge candidate:** one DAX user-defined function would replace them. Not done: DAX UDFs are still a preview feature, so it is listed as a recommendation, not a change |
 | Colour measures (Good / Bad / Muted by rule) | 46 | could become one calculation group; not done because each has its own business rule and a test |

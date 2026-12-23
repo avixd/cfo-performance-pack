@@ -86,13 +86,6 @@ table _Measures
 
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
-	/// Budget for the fiscal year (from 1 April) to the selected month. Ignores the date slicer except to find the selected month.
-	measure 'Budget YTD' = CALCULATE ( [Actual YTD], Comparison[Comparison] = "Budget" )
-		displayFolder: 1 Period (fiscal)
-		lineageTag: fcf51821-c2b9-5d89-a40e-c665c4d74061
-
-		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
-
 	/// Actual for the period chosen in the Period slicer (MTD, QTD or YTD) ending at the selected month.
 	measure 'Actual (Period)' = VAR m = [Selected Month] RETURN SWITCH ( [Period Code], "MTD", CALCULATE ( [Actual], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = m ), "QTD", [Actual QTD], "FY", [Actual FY], "OUTLOOK", [Actual YTD] + [Budget Rest of Year], [Actual YTD] )
 		displayFolder: 1 Period (fiscal)
@@ -695,7 +688,7 @@ table _Measures
 		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
 
 	/// Revenue variance to budget split by budget credibility: credible budgets, eliminations, weak budgets (actual > 2x budget) and no budget; the waterfall total is the revenue variance.
-	measure 'Revenue Bridge Value' = SWITCH ( SELECTEDVALUE ( 'Revenue Bridge'[Step] ), "Credible budgets", [Revenue Var Credible] - [Revenue Var Eliminations], "Eliminations", [Revenue Var Eliminations], "Weak budgets", [Revenue Var Weak Budget], "No budget", [Revenue Var No Budget] )
+	measure 'Revenue Bridge Value' = SWITCH ( SELECTEDVALUE ( 'Revenue Bridge'[Step] ), "Credible budgets", CALCULATE ( [Revenue Var Credible], KEEPFILTERS ( Entity[Region] <> "Eliminations" ) ), "Eliminations", [Revenue Var Eliminations], "Weak budgets", [Revenue Var Weak Budget], "No budget", [Revenue Var No Budget] )
 		displayFolder: 3 KPIs\Perimeter
 		lineageTag: e91a2c95-14ea-5c31-ad2e-a811c9497bda
 
@@ -1561,20 +1554,6 @@ table _Measures
 		displayFolder: 6 Narrative
 		lineageTag: 5eefb7ae-5e8a-56d1-b9cb-6b069b88dce5
 
-	/// Outlook if the remaining months beat budget by the same ratio as the year to date.
-	measure 'Metric Outlook Run-Rate' =
-			// Template pattern: the report line (or metric) in context decides which accounts are summed, via TREATAS.
-			VAR a = VAR lk = SELECTEDVALUE ( Metric[LineKey], 3 )
-			VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = lk )
-			RETURN CALCULATE ( [Actual YTD], TREATAS ( accts, Account[AccountKey] ) ) VAR b = VAR lk = SELECTEDVALUE ( Metric[LineKey], 3 )
-			VAR accts = CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = lk )
-			RETURN CALCULATE ( [Budget YTD], TREATAS ( accts, Account[AccountKey] ) )
-			RETURN a + ( [Metric Budget FY] - b ) * DIVIDE ( a, b )
-		displayFolder: 5 Metric Selector
-		lineageTag: 5fef84bd-259b-5427-b435-a33deb66edaa
-
-		formatStringDefinition = VAR _x = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-", _x >= 1e3, "$#,0,.\K;($#,0,.\K);-", "$#,0;($#,0);-" )
-
 	/// Dynamic visual title: updates with the period, currency and selection.
 	measure 'VT Story' = [Brand Sub] & " at a glance · " & [Selected Fiscal Year]
 		isHidden
@@ -1672,8 +1651,8 @@ table _Measures
 
 	/// Insight subtitle: one sentence computed from the data behind the visual; rewrites itself with every filter.
 	measure 'Sub Revenue Bridge' =
-			// Money-text pattern: each ( VAR _x = ... ) block returns a signed amount as text.
-			"Weak and missing budgets " & ( VAR _x = [Revenue Var Weak Budget] + [Revenue Var No Budget] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K" ), FORMAT ( _x, "+$#,0;-$#,0" ) ), "$0" ) ) & " · credible " & ( VAR _x = [Revenue Var Credible] - [Revenue Var Eliminations] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K" ), FORMAT ( _x, "+$#,0;-$#,0" ) ), "$0" ) ) & " · eliminations " & ( VAR _x = [Revenue Var Eliminations] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K" ), FORMAT ( _x, "+$#,0;-$#,0" ) ), "$0" ) ) & ". Credible = actual within 2x budget."
+			// Money-text pattern. Share of the beat outside credible budgets (net of eliminations) ties to the answer sentence (review 22 Dec 2026).
+			VAR tot = [Revenue Var vs Budget] VAR ce = CALCULATE ( [Revenue Var Credible], KEEPFILTERS ( Entity[Region] <> "Eliminations" ) ) VAR el = [Revenue Var Eliminations] RETURN IF ( tot > 0 && NOT ISBLANK ( [Revenue Budget] ), FORMAT ( DIVIDE ( tot - ce, tot ), "0%" ) & " of the beat is weak or missing budgets net of eliminations; credible budgets " & ( VAR _x = ce RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K" ), FORMAT ( _x, "+$#,0;-$#,0" ) ), "$0" ) ) & ". Credible = actual within 2x budget; neutral colours: these bars are composition, not performance.", "Weak and missing budgets " & ( VAR _x = [Revenue Var Weak Budget] + [Revenue Var No Budget] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K" ), FORMAT ( _x, "+$#,0;-$#,0" ) ), "$0" ) ) & " · credible " & ( VAR _x = ce RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K" ), FORMAT ( _x, "+$#,0;-$#,0" ) ), "$0" ) ) & " · eliminations " & ( VAR _x = el RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K" ), FORMAT ( _x, "+$#,0;-$#,0" ) ), "$0" ) ) & ". Credible = actual within 2x budget." )
 		isHidden
 		displayFolder: 6 Narrative\Subtitles
 		lineageTag: 31b75a08-c5e3-5860-9294-59fb687b373e
@@ -1739,8 +1718,8 @@ table _Measures
 	/// Insight subtitle: one sentence computed from the data behind the visual; rewrites itself with every filter.
 	measure 'Sub Cumulative' =
 			// Money-text pattern: each ( VAR _x = ... ) block returns an amount as text: $ with one decimal in millions, whole thousands below 1M.
-			VAR g = [Metric Outlook Gap] VAR rr = [Metric Outlook Run-Rate]
-			RETURN "Budget-based outlook " & ( VAR _x = g RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M;$0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K;$0\K" ), FORMAT ( _x, "+$#,0;-$#,0;$0" ) ) ) ) & " vs full-year budget (" & FORMAT ( DIVIDE ( g, ABS ( [Metric Budget FY] ) ), "+0.0%;-0.0%" ) & "). At the year-to-date run rate it would land at " & ( VAR _x = rr RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "$#,0.0\M;($#,0.0\M)" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "$#,0\K;($#,0\K)" ), FORMAT ( _x, "$#,0;($#,0)" ) ) ) ) & "."
+			VAR g = [Metric Outlook Gap]
+			RETURN "Budget-based outlook " & ( VAR _x = g RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M;$0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K;$0\K" ), FORMAT ( _x, "+$#,0;-$#,0;$0" ) ) ) ) & " vs full-year budget (" & FORMAT ( DIVIDE ( g, ABS ( [Metric Budget FY] ) ), "+0.0%;-0.0%" ) & "). Forecast methods and the upside case: Rolling Forecast page."
 		isHidden
 		displayFolder: 6 Narrative\Subtitles
 		lineageTag: f62b7458-62bc-57de-a653-8f4abbd3e1d6
@@ -1968,13 +1947,13 @@ table _Measures
 		lineageTag: 5ebb3f79-9f1e-5395-8fd3-439d9ee89bbe
 
 	/// Value-axis end for the revenue bridge: highest running total plus 18% of the range, so the labels above the bars have room.
-	measure 'Axis Max Revenue Bridge' = VAR a = [Revenue Var Credible] - [Revenue Var Eliminations] VAR b = a + [Revenue Var Eliminations] VAR c = b + [Revenue Var Weak Budget] VAR d = c + [Revenue Var No Budget] VAR hi = MAX ( 0, MAX ( MAX ( a, b ), MAX ( c, d ) ) ) VAR lo = MIN ( 0, MIN ( MIN ( a, b ), MIN ( c, d ) ) ) RETURN hi + 0.18 * ( hi - lo )
+	measure 'Axis Max Revenue Bridge' = VAR a = CALCULATE ( [Revenue Var Credible], KEEPFILTERS ( Entity[Region] <> "Eliminations" ) ) VAR b = a + [Revenue Var Eliminations] VAR c = b + [Revenue Var Weak Budget] VAR d = c + [Revenue Var No Budget] VAR hi = MAX ( 0, MAX ( MAX ( a, b ), MAX ( c, d ) ) ) VAR lo = MIN ( 0, MIN ( MIN ( a, b ), MIN ( c, d ) ) ) RETURN hi + 0.18 * ( hi - lo )
 		isHidden
 		displayFolder: 10 Layout
 		lineageTag: e3b84817-49df-5b77-b050-3abd399832ae
 
 	/// Value-axis start for the revenue bridge: lowest running total minus 12% of the range, so labels below falling bars have room.
-	measure 'Axis Min Revenue Bridge' = VAR a = [Revenue Var Credible] - [Revenue Var Eliminations] VAR b = a + [Revenue Var Eliminations] VAR c = b + [Revenue Var Weak Budget] VAR d = c + [Revenue Var No Budget] VAR hi = MAX ( 0, MAX ( MAX ( a, b ), MAX ( c, d ) ) ) VAR lo = MIN ( 0, MIN ( MIN ( a, b ), MIN ( c, d ) ) ) RETURN lo - 0.12 * ( hi - lo )
+	measure 'Axis Min Revenue Bridge' = VAR a = CALCULATE ( [Revenue Var Credible], KEEPFILTERS ( Entity[Region] <> "Eliminations" ) ) VAR b = a + [Revenue Var Eliminations] VAR c = b + [Revenue Var Weak Budget] VAR d = c + [Revenue Var No Budget] VAR hi = MAX ( 0, MAX ( MAX ( a, b ), MAX ( c, d ) ) ) VAR lo = MIN ( 0, MIN ( MIN ( a, b ), MIN ( c, d ) ) ) RETURN lo - 0.12 * ( hi - lo )
 		isHidden
 		displayFolder: 10 Layout
 		lineageTag: 94d51d54-5755-563d-b5ce-c148bec47f16
@@ -2000,7 +1979,8 @@ table _Measures
 
 	/// KPI card line: reported revenue variance beside the variance on credible budgets (actual within 2x budget); the card is coloured by the credible one.
 	measure 'Revenue vs Budget Credible Text' =
-			IF ( ISBLANK ( [Revenue Budget] ), "No budget", IF ( ISBLANK ( [Revenue Var % vs Budget] ) || ABS ( [Revenue Var % vs Budget] ) > 9.99, "n.m.", FORMAT ( [Revenue Var % vs Budget], "▲ 0.0%;▼ 0.0%;0.0%" ) ) & IF ( ISBLANK ( [Revenue Var % Credible] ), " · no credible budget", " · credible " & IF ( ABS ( [Revenue Var % Credible] ) > 9.99, "n.m.", FORMAT ( [Revenue Var % Credible], "▲ 0.0%;▼ 0.0%;0.0%" ) ) ) )
+			// The figure that sets the tile colour comes first; the reported variance follows in brackets with a sign, not an arrow (review 22 Dec 2026).
+			IF ( ISBLANK ( [Revenue Budget] ), "No budget", IF ( ISBLANK ( [Revenue Var % Credible] ), "No credible budget", "Credible " & IF ( ABS ( [Revenue Var % Credible] ) > 9.99, "n.m.", FORMAT ( [Revenue Var % Credible], "▲ 0.0%;▼ 0.0%;0.0%" ) ) ) & " (reported " & IF ( ISBLANK ( [Revenue Var % vs Budget] ) || ABS ( [Revenue Var % vs Budget] ) > 9.99, "n.m.", FORMAT ( [Revenue Var % vs Budget], "+0.0%;-0.0%;0.0%" ) ) & ")" )
 		isHidden
 		displayFolder: 11 KPI Cards
 		lineageTag: ef4b9077-831a-5979-9c4d-79b75f07642f
@@ -2014,8 +1994,8 @@ table _Measures
 
 	/// KPI card line: reported EBITDA variance beside the core region's EBITDA variance; the card is coloured by the core region.
 	measure 'EBITDA vs Budget Core Text' =
-			// Money-text pattern: each ( VAR _x = ... ) block returns an amount as text: $ with one decimal in millions, whole thousands below 1M.
-			IF ( ISBLANK ( [EBITDA Var % vs Budget] ) || ABS ( [EBITDA Var % vs Budget] ) > 9.99, "n.m.", FORMAT ( [EBITDA Var % vs Budget], "▲ 0.0%;▼ 0.0%;0.0%" ) ) & IF ( ISBLANK ( [EBITDA Var Core] ), "", " · " & [Core Region] & " " & ( VAR _x = [EBITDA Var Core] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M;$0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K;$0\K" ), FORMAT ( _x, "+$#,0;-$#,0;$0" ) ) ) ) )
+			// Money-text pattern. The core-region figure sets the colour and comes first; the reported variance follows in brackets (review 22 Dec 2026).
+			IF ( ISBLANK ( [EBITDA Var Core] ), IF ( ISBLANK ( [EBITDA Var % vs Budget] ) || ABS ( [EBITDA Var % vs Budget] ) > 9.99, "n.m.", FORMAT ( [EBITDA Var % vs Budget], "▲ 0.0%;▼ 0.0%;0.0%" ) ), [Core Region] & " " & ( VAR _x = [EBITDA Var Core] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K" ), FORMAT ( _x, "+$#,0;-$#,0" ) ), "" ) ) & " (reported " & IF ( ISBLANK ( [EBITDA Var % vs Budget] ) || ABS ( [EBITDA Var % vs Budget] ) > 9.99, "n.m.", FORMAT ( [EBITDA Var % vs Budget], "+0.0%;-0.0%;0.0%" ) ) & ")" )
 		isHidden
 		displayFolder: 11 KPI Cards
 		lineageTag: 15405e61-d848-586c-98bf-7dbc059122f5
@@ -2037,8 +2017,8 @@ table _Measures
 
 	/// KPI card line: reported net income variance beside the core region's; the card is coloured by the core region.
 	measure 'Net Income vs Budget Core Text' =
-			// Money-text pattern: each ( VAR _x = ... ) block returns an amount as text: $ with one decimal in millions, whole thousands below 1M.
-			IF ( ISBLANK ( [Net Income Var % vs Budget] ) || ABS ( [Net Income Var % vs Budget] ) > 9.99, "n.m.", FORMAT ( [Net Income Var % vs Budget], "▲ 0.0%;▼ 0.0%;0.0%" ) ) & IF ( ISBLANK ( [Net Income Var Core] ), "", " · " & [Core Region] & " " & ( VAR _x = [Net Income Var Core] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M;$0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K;$0\K" ), FORMAT ( _x, "+$#,0;-$#,0;$0" ) ) ) ) )
+			// Money-text pattern. The core-region figure sets the colour and comes first; the reported variance follows in brackets (review 22 Dec 2026).
+			IF ( ISBLANK ( [Net Income Var Core] ), IF ( ISBLANK ( [Net Income Var % vs Budget] ) || ABS ( [Net Income Var % vs Budget] ) > 9.99, "n.m.", FORMAT ( [Net Income Var % vs Budget], "▲ 0.0%;▼ 0.0%;0.0%" ) ), [Core Region] & " " & ( VAR _x = [Net Income Var Core] RETURN IF ( NOT ISBLANK ( _x ), SWITCH ( TRUE (), ABS ( _x ) >= 1e6, FORMAT ( _x / 1e6, "+$#,0.0\M;-$#,0.0\M" ), ABS ( _x ) >= 1e3, FORMAT ( _x / 1e3, "+$#,0\K;-$#,0\K" ), FORMAT ( _x, "+$#,0;-$#,0" ) ), "" ) ) & " (reported " & IF ( ISBLANK ( [Net Income Var % vs Budget] ) || ABS ( [Net Income Var % vs Budget] ) > 9.99, "n.m.", FORMAT ( [Net Income Var % vs Budget], "+0.0%;-0.0%;0.0%" ) ) & ")" )
 		isHidden
 		displayFolder: 11 KPI Cards
 		lineageTag: 8c22f2d4-524a-5e02-9af8-a8b0b7d28847
@@ -2093,7 +2073,7 @@ table _Measures
 		lineageTag: c59cfe92-ea72-5b91-9082-dce414d0132e
 
 	/// Executive: subtitle of the decisions list.
-	measure 'Sub Decisions' = "From the executive brief. Each decision has an owning role and a date in the close calendar."
+	measure 'Sub Decisions' = "The same five actions as the executive brief, most material first; each has an owning role and a date."
 		isHidden
 		displayFolder: 10 Layout
 		lineageTag: 1942e795-6005-555b-a075-979537e4cd63
@@ -3194,7 +3174,7 @@ table _Measures
 		displayFolder: 6 Narrative\Visual titles
 		lineageTag: 0dadcff2-a3b4-5f13-9539-ecdcac642fe4
 
-	/// Insight subtitle: one sentence computed from the data behind the visual; rewrites itself with every filter.
+	/// Fixed subtitle for the rolling-forecast matrix: how to read it and how to replay a month end.
 	measure 'Sub RF Matrix' = "Move the Actuals Until slicer to replay any month end: months up to it show actuals, later months show budget, and Total is the rolling forecast."
 		isHidden
 		displayFolder: 6 Narrative\Subtitles

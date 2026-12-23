@@ -118,20 +118,22 @@ FINDINGS = [
      'brief-2-bridge.png'),
     ('3. Operations made cash, yet cash fell.',
      'Operations generated CAD 8.4M (80% of EBITDA) and inventory days fell from 123 to 84, yet cash is down CAD 1.2M '
-     'since March. Receivables absorbed CAD 1.7M (days 52 to 56), and a CAD 9.3M fall in retained earnings that the '
-     'source ledger does not explain outweighs the rest.',
+     'since March. Receivables absorbed CAD 1.7M (days 52 to 56, against a 45-day target), and a CAD 9.3M equity movement '
+     'that net income does not explain (retained earnings fell only CAD 1.5M) outweighs the rest.',
      'brief-3-working-capital.png'),
 ]
 ACTIONS = [
-    'Judge performance on credible budgets (revenue -0.2%) and on North America (EBITDA CAD -0.87M), not on "+22% vs budget".',
-    'Rebase Europe\'s FY2028 budget on its run rate (Regional CFO Europe) and set a first budget for Australia (Country GM): FY2028 budget cycle, January 2027.',
-    'Review Northwest operating expenses (CAD +0.73M, 61% over) and the Northeast revenue shortfall (CAD -1.27M, 27% under): division heads, by the November 2026 close.',
-    'Explain the CAD 9.3M retained-earnings movement in the ledger (Group Controller) before the December 2026 board pack; hold receivable days at 52 or below.',
+    'Explain the CAD 9.3M equity movement that net income does not explain; it is larger than year-to-date net income (Group Controller, before the December 2026 board pack).',
+    'Review the opex overrun where it sits: Research and Development and Corporate are 77% of the CAD 3.3M (department heads, November 2026 close).',
+    'Rebase Europe\'s FY2028 budget on its run rate (Regional CFO Europe, FY2028 budget cycle, January 2027).',
+    'Set a first budget for Australia (Country GM Australia, January 2027).',
+    'Review the Northeast net-revenue shortfall (CAD -1.27M, 27% under) and flex Northwest\'s opex budget for its volume (revenue 62% over, opex 61% over) before judging it (division heads, November 2026 close).',
 ]
 OUTLOOK = ('Plan FY2027 revenue on CAD 52.0M (actuals to October plus the remaining budget) against a CAD 45.8M target; CAD 58.9M is '
            'the upside from the method with the lowest backtest error (average month, 10.0%). The planning method came in 11.6% low in the '
            'FY2026 backtest, so it is the conservative case; one backtest year cannot separate the methods with confidence. Only 2 of the '
-           '6 entities with a credible budget are on track. Net income is heading for CAD 11.1M against a CAD 10.5M budget.')
+           '6 entities with a credible budget are on track, and October alone was weak (EBITDA CAD -0.09M on revenue of CAD 2.7M), so treat the upside with care. '
+           'Net income is heading for CAD 11.1M against a CAD 10.5M budget. Judge performance on credible budgets and on North America, not on "+22% vs budget".')
 
 
 def build_pdf():

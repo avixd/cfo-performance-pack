@@ -73,7 +73,7 @@ Both are formula-engine bound: the storage engine answers in 0.7 s and the rest 
 
 ## Re-measured 16 Dec 2026: Desktop and the Power BI service, and the decision
 
-**Desktop** (Performance Analyzer export, warm cache, all 13 pages; "page done" = the last visual finished):
+**Desktop** (Performance Analyzer export, warm cache, all 13 pages; "page done" = the last visual finished; *Visuals* counts every row in the export, including the sidebar, header and footer items and the elements inside groups, so it is higher than the number of visual folders in the PBIR, for example Budget vs Actual 72 rows for 37 folders):
 
 | Page | Visuals | Visuals that query | Page done | Slowest visual's query (under load) |
 |---|---|---|---|---|
