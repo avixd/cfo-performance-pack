@@ -57,7 +57,7 @@ Full narrative: [docs/00-company-and-thesis.md](docs/00-company-and-thesis.md).
 
 | Page | Purpose | Highlights |
 |---|---|---|
-| Company Overview | Who the group is and what changed | Story and the CFO's four questions, revenue by fiscal year and region, perimeter table flagging unbudgeted entities |
+| Company Overview | Who the group is and what changed | The CFO's four questions with their answers beside them, the constant-currency effect, revenue share by region and year, and a perimeter table that flags weak and missing budgets |
 | Executive Summary | What is the answer, and what do we do? | One-sentence answer written by DAX; five KPI tiles coloured by credible budgets or the core region; revenue variance bridge by budget credibility (credible, eliminations, weak, no budget); EBITDA variance bridge by driver; what happened, why, what to do; five decisions with owner and date |
 | Budget vs Actual | Where are the variances? | Measure selector (revenue to net income), monthly actual / outlook / budget / PY, cumulative full-year outlook, variance by entity, the top 5 entity x P&L-line variances, and opex variance by department |
 | Income Statement | Line-by-line performance | Dynamic P&L (Goodly template method): actual, budget, variance, growth, % of revenue, full-year outlook |
@@ -85,14 +85,14 @@ All 13 pages, including the Income Statement Explorer, Data Dictionary and Notes
 
 ```
 CFO-Performance-Pack.pbip               open this in Power BI Desktop
-CFO-Performance-Pack.SemanticModel/     TMDL model (generated)
+CFO-Performance-Pack.SemanticModel/     TMDL model (source of truth), incl. nine shared DAX functions
 CFO-Performance-Pack.Report/            PBIR report pages + theme (generated)
 data/                                   reference, actuals, budget, fx, inbox (demo files)
 docs/00-company-and-thesis.md           company story and reporting thesis
 docs/01-semantic-model.md               model reference (generated: tables, relationships, every measure with DAX)
 docs/02-startup-guide.md                optional: free-to-start tenant and its security (reference only; not used to share)
 docs/03-page-guide.md                   what each page shows and what to click
-docs/04-methodology.md                  method, assumptions and limits of the deep-dive pages (incl. the forecast backtest)
+docs/04-methodology.md                  method, assumptions and limits (forecast backtest, budget credibility rule), all 22 policies
 docs/08-performance.md                  performance baseline, what changed and what is still slow
 docs/09-production-architecture.md      production design: Git and deployment pipelines, incremental refresh, security, BCBS 239 lineage
 docs/10-requirements-traceability.md    each requirement, where it is met, the measures behind it and the test that proves it

@@ -83,16 +83,16 @@ Cross-check: North America + Europe + Pacific = 36,185,471; minus eliminations (
 
 **Known limitation (partial perimeter).** Eliminations are visible only to the Group role and "All" users. A user who sees two regions (the sample FP&A analyst) gets no eliminations, so their revenue includes intercompany sales between those two regions and is overstated by that amount. The fix in production is to tag each elimination row with both counterparty regions and keep it when both are visible; until then, a partial-perimeter view is a sum of regions, not a consolidation.
 
-## 3 · Measure review (523 measures; 514 on main before this pass)
+## 3 · Measure review (504 measures)
 
 | Finding | Count | Action |
 |---|---:|---|
-| Measures bound to at least one visual | 355 | keep |
-| Helper measures used only by other measures | 168 | keep: each is referenced at least once |
+| Measures bound to at least one visual | 339 | keep |
+| Helper measures used only by other measures | 165 | keep: each is referenced at least once |
 | Measures referenced nowhere (no visual, measure or test) | 0 | none to remove |
-| Unused measures removed in this pass | 10 | Metric Outlook Run-Rate (a third run-rate figure on Budget vs Actual) and Budget YTD (used only by it), VT Exec Entity, PS Overview, RF Run-Rate Status, RF Run-Rate Gap, RF Run-Rate Total, Revenue vs Budget Text Short, RF Attainment % and Sub FC Methods (their column and subtitle left the Rolling Forecast page) |
-| Measures added in this pass | 19 | Revenue vs Budget Credible Short (Overview tile), answer sentences (Answer Short, Exec What Happened / Why / What To Do), credible and core tile texts and colours, Net Income Var Core, page titles for the answer and decisions, three bridge components |
-| Inline "money-text" blocks (amount → $1.2M / $345K text) | 95, spread over 50 text measures | **merge candidate:** one DAX user-defined function would replace them. Not done: DAX UDFs are still a preview feature, so it is listed as a recommendation, not a change |
+| Shared DAX functions | 9 | `functions.tmdl`: fiscal year, the accounts behind a report line, and seven money and percentage formats. They replaced about 390 pasted blocks and cut the DAX text by 29% (23 Dec 2026) |
+| Unused or duplicate measures removed on 23 Dec 2026 | 27 | "% of target" and progress texts (no longer shown on any tile), attainment ratios, variance texts replaced by the credible-budget ones, EBITDA and net income growth %, the people-cost sentence (the Executive page and the P&L already carry it), one direct alias |
+| Measures added on 23 Dec 2026 | 8 | `Budget Is Credible` (one rule used everywhere), the headline texts of Budget vs Actual, a short forecast status, revenue share by region |
 | Colour measures (Good / Bad / Muted by rule) | 46 | could become one calculation group; not done because each has its own business rule and a test |
 
 Method: every `measure` in `_Measures.tmdl` was searched for as `[Name]` in all TMDL, as a field reference in every PBIR visual, and in `tests/*.dax`.

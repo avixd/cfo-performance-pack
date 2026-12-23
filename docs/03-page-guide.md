@@ -63,10 +63,10 @@ Every page uses one card style (Power BI's new card visual, one visual per row o
 All company data is fictitious (Microsoft's AdventureWorksDW sample, seeded synthetic budgets); see [06-ai-safe-workflow.md](06-ai-safe-workflow.md) for the proof. When the model is pointed at another source, the **MaskData** and **MaskScale** parameters pseudonymise entity and department names and scale amounts while loading; every page footer then says *MASKED DATA* and the brand line reads *Masked group*.
 
 ## 1 · Overview
-**Purpose.** Context before numbers: the company, its history, and the four questions the pack answers.
-**On the page.** Story table (who we are, FY2025 to FY2027, the four questions, disclosure); four KPI cards (net revenue, organic growth, new-entity revenue, entities reporting); each region's share of revenue by fiscal year; group perimeter table with ownership and budget status; "What the numbers say".
+**Purpose.** The company, the four questions a CFO asks, and their answers beside them.
+**On the page.** Story table (who we are, FY2025 to FY2027, the four questions, disclosure); four KPI cards (net revenue, organic growth, new-entity revenue, entities reporting); "The four answers" (growth, cost, outlook, funding) with the constant-currency effect; group perimeter table with ownership and budget status; each region's share of revenue by fiscal year.
 **How to read it.** Start with the perimeter table: entities marked *No budget* or *Weak* (budget built on their start-up year) explain why a revenue beat can be a planning gap. Group Eliminations is the consolidation layer, not an entity, so its joined and budget columns show a dash; the regional share in the chart subtitle is measured before eliminations.
-**Walkthrough.** 1) Read the four questions. 2) Point at the regional mix shift: outside North America went from 0% to 23% of revenue in two years. 3) Show the amber and red budget statuses. 4) Use the sidebar to move to tab 2.
+**Walkthrough.** 1) Read the four questions, then the four answers. 2) Show the amber and red budget statuses. 3) Point at the regional mix shift: outside North America went from 0% to 23% of revenue in two years. 4) Use the sidebar to move to tab 2.
 **Key measures.** `Revenue`, `Organic Growth %`, `Revenue New Entities`, `Entity Budget Status`.
 
 ## 2 · Executive
@@ -81,7 +81,7 @@ All company data is fictitious (Microsoft's AdventureWorksDW sample, seeded synt
 **Purpose.** Locate the variance and project the year.
 **On the page.** Metric selector (Revenue, Gross Profit, Operating Expenses, EBITDA, Net Income); three cards (actual, judged like the Executive tiles: revenue on credible budgets, the other metrics on the core region, with the reported variance in brackets; prior year; full-year outlook with the count of credible-budget entities on track); monthly actual / outlook / budget / prior year; cumulative outlook vs budget; variance by entity; the five largest entity x P&L-line variances (moved from the Executive page); operating-expense variance by department.
 **How to read it.** Amber marks an entity whose budget is weak or missing: its variance is a planning gap, so it is neither green nor red. Outlook = actual to the close + budget for the remaining months. Forecast methods and the upside case are on H3 Rolling Forecast, so this page shows one outlook figure.
-**Walkthrough.** 1) Pick EBITDA in the selector and watch every visual change. 2) Read the entity chart subtitle: entities without a credible budget are named. 3) Show the department overrun.
+**Walkthrough.** 1) Pick EBITDA in the selector and watch every visual change. 2) Show the amber bars: the three entities whose budget is weak or missing. 3) Click a bar: the other visuals follow. 4) Show the department overrun.
 **Key measures.** `Metric Actual`, `Metric Headline Text`, `Metric Outlook FY`, `Entity Budget Status`.
 
 ## 4 · P&L

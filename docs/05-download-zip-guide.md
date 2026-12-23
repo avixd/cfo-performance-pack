@@ -6,7 +6,7 @@ This guide is for someone who downloads the repository as a ZIP (no Git, no Pyth
 
 | Requirement | Notes |
 |---|---|
-| Windows 10/11 with **Power BI Desktop** (current release, free) | From the Microsoft Store or microsoft.com/power-bi. The report uses the new card visual and the PBIR report format, so older Desktop builds may not open it. |
+| Windows 10/11 with **Power BI Desktop** (current release, free) | From the Microsoft Store or microsoft.com/power-bi. **June 2026 or later**: the model uses DAX user-defined functions (compatibility level 1702), so older builds cannot open it. |
 | About 50 MB of free disk space | The project itself is small; Desktop adds a local data cache after the first refresh. |
 | No Power BI account or licence | Everything runs locally. Signing in to Desktop is optional (see *Sharing safely* below). |
 

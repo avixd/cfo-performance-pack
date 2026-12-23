@@ -1491,7 +1491,7 @@ Amount as text for a sentence: $ millions to one decimal, whole thousands below 
     )
 ```
 
-**Fmt.MoneySigned** · used 39 times  
+**Fmt.MoneySigned** · used 38 times  
 Variance as text for a sentence: the same units as Fmt.Money with an explicit + or -.
 ```dax
 ( x : NUMERIC ) =>
@@ -3005,7 +3005,7 @@ Subtitle of the Budget vs Actual page: selected metric, amount, reported varianc
 **Title BvA Trend**  
 Title of the monthly actual / outlook / budget chart.
 ```dax
-[Metric Name] & " by month, " & [Selected Fiscal Year] & ": actual to " & FORMAT ( [As Of Month], "mmm yyyy" ) & ", budget as outlook thereafter"
+[Metric Name] & " by month, " & [Selected Fiscal Year] & ": actual to " & FORMAT ( [As Of Month], "mmm" ) & ", then budget"
 ```
 
 **Title BvA Outlook**  
@@ -3879,14 +3879,14 @@ Title of the ledger-detail table.
 **Sub Story**  
 Insight subtitle: one sentence computed from the data behind the visual; rewrites itself with every filter.
 ```dax
-"The context, and the four questions a CFO asks; the answers are beside it."
+"The context, and the four questions a CFO asks."
 ```
 
 **Sub Revenue Mix**  
 Insight subtitle: one sentence computed from the data behind the visual; rewrites itself with every filter.
 ```dax
 // Date pattern: the date slicers are removed and replaced by an explicit month window built from [Selected Month], so every visual agrees on the period.
-VAR core = [Core Region] VAR fy = Fiscal.Year ( [Selected Month] ) VAR cur = CALCULATE ( [Revenue Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy, 'Date'[IsClosed] = TRUE (), KEEPFILTERS ( Entity[Region] <> "Eliminations" ) ) VAR curCore = CALCULATE ( [Revenue Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy, 'Date'[IsClosed] = TRUE (), KEEPFILTERS ( Entity[Region] = core ) ) VAR py = CALCULATE ( [Revenue Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy - 1, KEEPFILTERS ( Entity[Region] <> "Eliminations" ) ) VAR pyCore = CALCULATE ( [Revenue Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy - 1, KEEPFILTERS ( Entity[Region] = core ) ) RETURN "Regions outside " & core & " are " & FORMAT ( DIVIDE ( cur - curCore, cur ), "0%" ) & " of FY" & fy & " revenue to date (FY" & ( fy - 1 ) & ": " & FORMAT ( DIVIDE ( py - pyCore, py ), "0%" ) & ")."
+VAR core = [Core Region] VAR fy = Fiscal.Year ( [Selected Month] ) VAR cur = CALCULATE ( [Revenue Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy, 'Date'[IsClosed] = TRUE (), KEEPFILTERS ( Entity[Region] <> "Eliminations" ) ) VAR curCore = CALCULATE ( [Revenue Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy, 'Date'[IsClosed] = TRUE (), KEEPFILTERS ( Entity[Region] = core ) ) VAR py = CALCULATE ( [Revenue Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy - 1, KEEPFILTERS ( Entity[Region] <> "Eliminations" ) ) VAR pyCore = CALCULATE ( [Revenue Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy - 1, KEEPFILTERS ( Entity[Region] = core ) ) RETURN "Outside " & core & ": " & FORMAT ( DIVIDE ( cur - curCore, cur ), "0%" ) & " of FY" & fy & " to date, " & FORMAT ( DIVIDE ( py - pyCore, py ), "0%" ) & " of FY" & ( fy - 1 ) & "."
 ```
 
 **Sub Entities**  
@@ -3900,7 +3900,7 @@ RETURN COUNTROWS ( t ) & " entities: " & nb & " with no budget, " & wb & " with 
 **Sub Insights**  
 Insight subtitle: one sentence computed from the data behind the visual; rewrites itself with every filter.
 ```dax
-"Plus the currency effect. Written by DAX; rewrites for every filter."
+"Plus currency. Written by DAX for every filter."
 ```
 
 **Sub Revenue Bridge**  
@@ -3941,14 +3941,14 @@ VAR ms = SELECTCOLUMNS ( FILTER ( ALL ( 'Date'[Month] ), 'Date'[Month] >= DATE (
 VAR t = ADDCOLUMNS ( ms, "@d", VAR m = [@m] RETURN CALCULATE ( [Metric Actual (in context)] - [Metric Budget (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = m ) )
 VAR beat = COUNTROWS ( FILTER ( t, [@d] > 0 ) ) + 0
 VAR best = TOPN ( 1, t, [@d], DESC )
-RETURN [Metric Name] & " beat budget in " & beat & " of " & COUNTROWS ( t ) & " closed months; strongest " & FORMAT ( MAXX ( best, [@m] ), "mmm yyyy" ) & " (" & Fmt.MoneySigned ( MAXX ( best, [@d] ) ) & ")."
+RETURN "Better than budget in " & beat & " of " & COUNTROWS ( t ) & " months; best " & FORMAT ( MAXX ( best, [@m] ), "mmm yyyy" ) & " (" & Fmt.MoneySigned ( MAXX ( best, [@d] ) ) & ")."
 ```
 
 **Sub Cumulative**  
 Insight subtitle: one sentence computed from the data behind the visual; rewrites itself with every filter.
 ```dax
 VAR g = [Metric Outlook Gap]
-RETURN "Budget-based outlook " & Fmt.MoneySigned ( g ) & " vs full-year budget (" & FORMAT ( DIVIDE ( g, ABS ( [Metric Budget FY] ) ), "+0.0%;-0.0%" ) & "). Upside case: Rolling Forecast."
+RETURN FORMAT ( DIVIDE ( g, ABS ( [Metric Budget FY] ) ), "+0.0%;-0.0%" ) & " vs full-year budget. Upside case: Rolling Forecast."
 ```
 
 **Sub Entity Variance**  
@@ -3964,7 +3964,7 @@ Insight subtitle: one sentence computed from the data behind the visual; rewrite
 VAR t = ADDCOLUMNS ( VALUES ( Department[DepartmentName] ), "@v", [Operating Expenses Var vs Budget] )
 VAR worst2 = TOPN ( 2, FILTER ( t, [@v] < 0 ), [@v], ASC )
 VAR o = [Operating Expenses Var vs Budget]
-RETURN IF ( o < 0, CONCATENATEX ( worst2, Department[DepartmentName], " and " ) & " account for " & FORMAT ( DIVIDE ( SUMX ( worst2, [@v] ), o ), "0%" ) & " of the overrun.", "Operating expenses are within budget." )
+RETURN IF ( o < 0, FORMAT ( DIVIDE ( SUMX ( worst2, [@v] ), o ), "0%" ) & " of the overrun: " & CONCATENATEX ( worst2, Department[DepartmentName], ", " ) & ".", "Operating expenses are within budget." )
 ```
 
 **Sub PL**  

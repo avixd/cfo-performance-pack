@@ -1,5 +1,25 @@
 # Change log
 
+## 23 Dec 2026 · Rescore, three refactors, one rule corrected (branch `improve/nine-bar`)
+
+**Why.** The project was scored again against its own brief before closing. The self-review found one real defect (a budget rule that judged budgets by their own results), code that was hard to maintain, and pages that told the story in slightly different ways.
+
+| Area | Before | After |
+|---|---|---|
+| Budget credibility | "Actual within twice the budget". In a single-month view it called Southwest (2.3x that month) weak and France (1.1x) credible | "Not built on the entity's start-up year": uses only facts known when the budget was set, so the label never moves with the period, the currency or the result. Year-to-date figures are unchanged ([04](04-methodology.md)) |
+| Repeated DAX | The amount-to-text block, the fiscal-year formula and the account lookup were pasted about 390 times | Nine DAX user-defined functions (generally available since June 2026; model compatibility level 1702). DAX text is 29% shorter; 523 measures became 504 |
+| Currency translation | Calculated columns with `LOOKUPVALUE` | Done once per row in Power Query, visible in the ledger drillthrough |
+| Intercompany eliminations | Account keys hard-coded in Power Query | Read from `data/reference/EliminationMap.csv` |
+| Overview | A regional amount chart that made seven months of FY2027 look like a fall; commentary on two topics | Share of revenue by region and year; the commentary answers the page's four questions in order. The constant-currency effect, a stated requirement that no page showed after 16 Dec, is back |
+| KPI tiles | "122% of target" under a red credible-budget line; different texts for the same KPI on different pages | One comparison per tile, the same on every page |
+| Budget vs Actual | Entity and department bars scrolled | All ten entities and seven departments visible |
+| Rolling Forecast | Single entities with a weak budget showed "On track" in green | "Weak budget" in amber |
+| Balance Sheet | Slanted step labels on the cash bridge, connectors drawn through the values | More height, horizontal labels |
+| Notes page | 22 policies, scrolled | 14 that a reader needs before quoting a number; the full list is in [04](04-methodology.md) |
+| Images, PDF, GIF, video | Captured with a warm screen tint | Captured again in true colours; the walkthrough is recorded in the Power BI service |
+
+**Checks.** 50,687 ledger rows, as before. DAX against the independent pandas recalculation: 251 of 251 values, largest difference CAD 0.0044. Ten live integrity checks pass. Every narrative sentence and headline number compared before and after the refactor, in two filter contexts: only the intended wording changed. Best Practice Analyzer: 0 findings, and two exemptions fewer than before.
+
 ## 17 Dec 2026 · The 10-second CFO pass (branch `improve/cfo-10-seconds`)
 
 **Why.** A sceptical review found the story contradicted itself: the headline read "+21.9% vs budget", the revenue tile was green, and the rolling forecast said "On track", while the evidence showed the beat was perimeter (entities with weak or no budgets) and only 2 of 6 credible-budget entities were on track. The brief: an executive should get the answer in ten seconds, and every number must come from a DAX query run in the session. Plan and decisions: [plans/2026-12-16-cfo-10-second-plan.md](plans/2026-12-16-cfo-10-second-plan.md).
@@ -57,12 +77,12 @@ Two independent agent reviews (a sceptical CFO and a Power BI architect, labelle
 
 | Item | Why it is open |
 |---|---|
-| Notes page scrolls | 22 policies do not fit one page at 9 pt without cutting content |
+| ~~Notes page scrolls~~ | Closed 23 Dec 2026 |
 | Pages whose layout changed are not re-measured | Performance Analyzer timings for Overview, Executive, Budget vs Actual, Data Quality and Rolling Forecast are from the 16 Dec layout |
 | RLS enforcement in the Power BI service | Role filters were checked with DAX; a "Test as role" check in the service is still to do |
 | Service copy and portfolio site | The published report and the portfolio tile still show the 16 Dec version until this branch is approved and merged |
-| Bar charts on Budget vs Actual scroll | They list every entity and department; they are charts, not commentary |
-| DAX duplication (the amount-to-text block repeated across fifty text measures, repeated format strings and thresholds) | Fix is DAX user-defined functions, a preview feature; or parameter measures for the thresholds |
-| Currency translation in six calculated columns with LOOKUPVALUE; elimination keys hard-coded in Power Query | Move translation into Power Query (or a lakehouse view) and drive eliminations from a mapping table |
+| ~~Bar charts on Budget vs Actual scroll~~ | Closed 23 Dec 2026 |
+| ~~DAX duplication~~ | Closed 23 Dec 2026: shared DAX functions (they left preview in June 2026; the earlier note here was out of date) |
+| ~~Currency translation in calculated columns; elimination keys hard-coded~~ | Closed 23 Dec 2026: both moved to Power Query, eliminations read a mapping table |
 | A two-region user's view includes intercompany sales between their regions | Documented in docs/11; production fix is counterparty-tagged eliminations |
 | Performance: 0 of 13 pages meet 2 s | Levers documented in docs/08 (theme-free frame visuals, fewer visuals on Budget vs Actual and H2, isolate the Cash Flow regression); not done by decision |

@@ -54,7 +54,7 @@ flowchart LR
 ## 3. Development, test and production
 
 **Git is the source of truth.** The PBIP format stores the semantic model as TMDL and the report as PBIR, so every
-change is a readable diff. This repository already works this way; the only production change is where the files go
+change is a readable diff. The model is at compatibility level 1702 (DAX user-defined functions), so tools that write to it over XMLA must support that level. This repository already works this way; the only production change is where the files go
 after merge.
 
 Microsoft documents three ways to publish a PBIP: Fabric Git integration, the Fabric REST APIs, and Publish from
