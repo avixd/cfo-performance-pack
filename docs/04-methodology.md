@@ -93,7 +93,7 @@ The three levels in the reference video and how they map here:
 
 ## Number formatting: dynamic format strings
 
-**What it is.** Every money measure (136 of them) carries a second DAX expression, its *format string expression*, instead of a fixed format. The measure stays a number; the expression returns the format to use for the value in the current filter context. Pattern after [SQLBI: Introducing dynamic format strings for DAX measures](https://www.sqlbi.com/articles/introducing-dynamic-format-strings-for-dax-measures/).
+**What it is.** Every money measure (108 of them) carries a second DAX expression, its *format string expression*, instead of a fixed format. The measure stays a number; the expression returns the format to use for the value in the current filter context. Pattern after [SQLBI: Introducing dynamic format strings for DAX measures](https://www.sqlbi.com/articles/introducing-dynamic-format-strings-for-dax-measures/).
 
 ```dax
 -- one shared function, called by every money measure as Fmt.MoneyFormat ( SELECTEDMEASURE () )
@@ -124,3 +124,32 @@ The statement explorer (H2) uses the second flavour: the *Thousand / Absolute* s
 **Legend.** Footer note 2 on every page spells out the short forms: n.m. = not meaningful, K = thousands, M = millions, pts = percentage points, bps = basis points, x = times.
 
 **Dark mode.** Every colour, including the text and background of the slicers inside the pages, is a theme measure switched by the Light / Dark slicer. The sidebar slicers stay light on the dark sidebar in both modes by design.
+
+## Assumptions and policies in full
+
+The Notes page in the report carries the 14 policies a reader needs before quoting a number, so that it fits one page. This is the full list.
+
+| # | Topic | Policy |
+|---:|---|---|
+| 1 | Fiscal calendar | Fiscal year runs 1 April to 31 March and is named by the year it ends (FY2027 = Apr 2026 to Mar 2027). YTD, QTD and MTD are fiscal. |
+| 2 | Close and as-of month | The reporting month is the latest month with an actuals file ("books closed"). Selecting a later month falls back to the close. |
+| 3 | Sign convention | Revenue is positive and costs are negative, so subtotals add up. Every variance is actual minus budget: positive is favourable, on revenue and on cost lines. |
+| 4 | Colour | Green = favourable, red = unfavourable, amber = caution (budget weak or missing), blue = actual, light blue = outlook, grey = budget or prior year. The revenue bridge uses blue tints because it shows composition, not performance. Arrows show direction only. |
+| 5 | Number format | Cards, chart labels and summary tables: $ with millions to one decimal, thousands whole, negatives in brackets. One dynamic format string on each measure sets this, so the value stays a number. Statements: thousands. Percentages to one decimal. "n.m." = not meaningful: no base to compare with, actual and base of opposite sign, or a change above 999%. |
+| 6 | Currency | Bank of Canada rates, CAD per unit. P&L at monthly average, balance sheet at month end, budget at the prior fiscal-year average. USD view translates the CAD result at the USD rate. |
+| 7 | Currency effect | Constant currency = actuals translated at budget rates. The difference to reported actuals is translation, not trading. Rates after the last published month are carried forward. |
+| 8 | Budget | FY2026 to FY2028 budgets are synthetic (prior-year actual x growth x seeded noise). Entities that joined after the budget was set have no budget and are flagged. |
+| 9 | Budget credibility | Reported variance = all entities vs budget. Credible-budget variance = only entities whose budget was not built on their start-up year; it is the one this pack judges performance on. No budget = the entity joined after the budget was set. Weak = budget built on the entity's first year in the group. Both leave a planning gap, not outperformance. The rule uses only facts known when the budget was set. |
+| 10 | Outlook | Plan on the outlook = actuals to the close + budget for the remaining months: it was the conservative method in the FY2026 backtest (always low). The lowest-error method is shown as upside. One backtest year cannot separate errors this close, so the range matters more than the point. |
+| 11 | Organic growth | Like-for-like revenue counts only entities that also traded in the same period last year. New-entity revenue is the rest. |
+| 12 | Ownership | Entities are consolidated at 100%: the group controls every entity, including the 25-50% holdings, through board majority and operating agreements (fictional assumption; without control they would be equity-accounted). Effective ownership (multiplied down the hierarchy) splits net income between the group and non-controlling interests. |
+| 13 | Cash bridge | Balance-sheet method: each step is the change in a balance since the year end, signed by cash effect, so the steps tie to the cash change. The full cash-flow statement (indirect method) is on the Cash Flow page. |
+| 14 | Consolidation | Group figures eliminate intercompany sales (with an equal cost of sales, so profit is unchanged) and intercompany balances; the mismatch sits in a suspense account. Region and entity views are before eliminations. The source does not close the year into retained earnings: the gap is shown on Data Quality. Revenue and cost of sales post to one department. |
+| 15 | Data is fictitious | Every company figure is fictitious: Microsoft's AdventureWorksDW sample (MIT licence), re-dated, plus seeded synthetic budgets and seeded source issues. Anyone can rebuild data/ byte for byte (scripts/build_data.py, seed 20261111; scripts/verify_data.py). FX rates are real public Bank of Canada rates. |
+| 16 | Collections target | Receivable days are measured against a 45-day target (B2B net-30 terms plus slippage); the balance sheet shows the cash a return to target would release. |
+| 17 | Departments | Departments are cost centres: operating expenses and headcount are booked to them, revenue and cash are not. The department filter is offered only on Budget vs Actual. |
+| 18 | Access (RLS) | Row-level security roles restrict the data to one region (North America, Europe, Pacific) or show the whole Group. People are assigned to roles in the Power BI service. |
+| 19 | Privacy mode | Parameters MaskData and MaskScale pseudonymise entity and department names and scale every amount while loading; ratios, % and trends are unchanged. Use them before pointing the model at a real source, sharing screenshots or working with an AI assistant. |
+| 20 | Cash-flow statement | Indirect method, fiscal year to date: net income + D&A + balance-sheet movements since the year end, grouped into operating, investing and financing. It ties to the change in cash (check row = 0). Capex is derived (change in net PP&E + D&A). The retained-earnings movement the source does not explain has its own row. Not a statutory statement: FX translation is inside the movements. |
+| 21 | Forecast accuracy | Five full-year forecasting methods are backtested on the last complete fiscal year: each is replayed at every month-end cut-off and scored by MAPE (mean absolute % error) and bias. The lowest-error method is the recommended reforecast on the Rolling Forecast page. Forecasts are built bottom-up per entity; an entity without a same-sign budget (or prior year) runs at its own average month, so acquisitions do not distort the ratios. |
+| 22 | Audit trail | Right-click a statement line or an entity > Drill through > Ledger detail: the ledger rows behind the number with local amount, rate and source file; the total ties to the statement. |

@@ -71,14 +71,6 @@ table GL
 		lineageTag: 8cd1a9ec-354f-57a6-baae-dc921c33fe52
 		sourceColumn: SourceFile
 
-	/// Which exchange rate the row uses: End (balance sheet), Budget (budget rows) or Avg (P&L actuals).
-	column 'Rate Type'
-		isAvailableInMdx: false
-		dataType: string
-		isHidden
-		lineageTag: b8359cb2-1fc9-5f81-8f75-3dac04e315a0
-		sourceColumn: Rate Type
-
 	/// CAD per unit of the entity currency for the row's month and rate type.
 	column 'Rate to CAD'
 		isAvailableInMdx: false
@@ -189,7 +181,7 @@ table GL
 				    // Constant currency: the same rows at the budget rate, so a variance can be split into trading and translation.
 				    ConstantCad = Table.AddColumn(AmountUsd, "Amount CAD (budget rate)", each Money([AmountLC] * [BudgetRate] * [Sign]), Currency.Type),
 				    ConstantUsd = Table.AddColumn(ConstantCad, "Amount USD (budget rate)", each Money([#"Amount CAD (budget rate)"] / [UsdBudget]), Currency.Type),
-				    Final = Table.RemoveColumns(ConstantUsd, {"Statement", "Sign", "AvgRate", "EndRate", "BudgetRate", "UsdAvg", "UsdEnd", "UsdBudget"})
+				    Final = Table.RemoveColumns(ConstantUsd, {"Rate Type", "Statement", "Sign", "AvgRate", "EndRate", "BudgetRate", "UsdAvg", "UsdEnd", "UsdBudget"})
 				in
 				    Final
 

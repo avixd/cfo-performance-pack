@@ -1286,12 +1286,6 @@ table _Measures
 		displayFolder: 10 Layout
 		lineageTag: 96dbbabc-218f-50e9-9ca1-819b3d1f1d50
 
-	/// Reporting currency currently in effect (the USD translation route, via CAD, is explained on the Notes page).
-	measure 'Ctx Currency' = [Currency Label]
-		isHidden
-		displayFolder: 10 Layout
-		lineageTag: 73d45ba0-8ecd-5897-b816-fdb961caf08b
-
 	/// Regions selected: "All regions", the names (up to two) or a count.
 	measure 'Ctx Region' = VAR n = COUNTROWS ( VALUES ( Entity[Region] ) ) RETURN IF ( NOT ISFILTERED ( Entity[Region] ), "All regions", IF ( n <= 2, CONCATENATEX ( VALUES ( Entity[Region] ), Entity[Region], ", " ), n & " selected" ) )
 		isHidden
@@ -1810,7 +1804,7 @@ table _Measures
 		lineageTag: f8da9815-ab05-5306-b301-f6fd445b9927
 
 	/// Header chip text: "Currency: <current selection>".
-	measure 'Ctx Line Currency' = "Currency: " & [Ctx Currency]
+	measure 'Ctx Line Currency' = "Currency: " & [Currency Label]
 		isHidden
 		displayFolder: 10 Layout
 		lineageTag: 0519fc77-1d26-5518-832a-474309b65570
