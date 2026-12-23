@@ -70,7 +70,11 @@ Three pages are hidden from report readers and exist to show technique. This doc
 
 **Planning basis (decided 16 Dec 2026).** Plan the year on *actual + remaining budget* (FY2027 revenue: CAD 52.0M against a CAD 45.8M target), and show the lowest-error method as the upside (average month: CAD 58.9M). Reasons a CFO would accept: the planning method was low at every FY2026 cut-off (bias -11.6%), so it is the conservative case and it ties to the budget the targets come from; average month is more accurate by 1.6 points on one backtest year, which is not enough evidence to plan on a figure CAD 6.9M higher. The Rolling Forecast cards say "Plan on" and "Upside", and the group on-track count uses only entities with a credible budget (2 of 6 in October 2026).
 
-**Budget credibility: what the rule is and where it is weak.** An entity's budget is *credible* when its actual is within twice the budget (`Revenue Var Credible`); *weak* above that; *no budget* when there is none. The rule is judged on the same actuals it then measures, so it is a screen, not a definition: an entity at 0.3x budget still counts as credible, one at 2.1x does not. It was chosen because the data has no record of when each budget was set; with that record, the production rule would be "budget set after the entity joined the group", decided before the year starts. Intercompany eliminations sit inside the credible figure (-0.2%; +1.3% without them), and the Executive bridge shows them as their own step so either reading can be checked.
+**Budget credibility: the rule (changed 23 Dec 2026).** Every synthetic budget is the prior year's actual plus growth, so a budget is only as good as the year it was built on. A budget is *weak* when that base year was the entity's first in the group (France and Germany: joined April 2025, budgeted from a start-up year); an entity that joined after the budget was set has *no budget* (Australia); every other budget is *credible*. The rule (`Budget Is Credible`) uses only facts known when the budget was set, so it never changes with the period, the currency or the result.
+
+*What it replaced and why.* Until 23 Dec 2026 a budget counted as credible when the actual was within twice the budget. That judged a budget by the actuals it was measured against, and the label moved with the filter: in the October 2026 month view Southwest (2.3x budget that month, in the group since the first ledger month) was called weak and France (1.1x) credible. For FY2027 year to date both rules select the same entities, so the headline figures did not move: +351,637 on credible budgets, -0.2% with eliminations.
+
+*Limits.* The rule needs the entity's first month, which the ledger gives, and assumes budgets are built on the prior year, which is true here by construction. In production the budget file should carry its own approval date and basis. Intercompany eliminations sit inside the credible figure (-0.2%; +1.3% without them), and the Executive bridge shows them as their own step so either reading can be checked.
 
 The three levels in the reference video and how they map here:
 
@@ -85,18 +89,19 @@ The three levels in the reference video and how they map here:
 | **Assumptions** | Remaining months land exactly on budget. The target is the original budget, not a reforecast. Cost metrics are negative, so a positive gap is always "on track". |
 | **Strengths** | Simple and auditable; no statistical model to maintain. Replayable: move the selector to see what the forecast said at any month end. The choice of method is backed by evidence (a backtest), not by preference, and it updates as the data does. |
 | **Weaknesses** | One backtest year only (the sample has two complete years), so the error estimates are indicative. MAPE weights early cut-offs, where every method is weakest, the same as late ones. No confidence interval. Entities without a budget have no target and show blank. |
-| **Considerations** | With more history, add more backtest years and weight recent cut-offs. In this data three entities have no or a non-credible budget, so their "on track" status reflects a planning gap: the table still shows them, but the subtitle counts only entities with a credible budget (2 of 6 on track in October 2026). A driver-based forecast (volume x price, headcount x cost) is the next step if more accuracy is needed. |
+| **Considerations** | With more history, add more backtest years and weight recent cut-offs. In this data three entities have no or a non-credible budget, so the table marks them "Weak budget" or "No target" instead of on track, and the count uses only entities with a credible budget (2 of 6 on track in October 2026). A driver-based forecast (volume x price, headcount x cost) is the next step if more accuracy is needed. |
 
 ## Number formatting: dynamic format strings
 
 **What it is.** Every money measure (136 of them) carries a second DAX expression, its *format string expression*, instead of a fixed format. The measure stays a number; the expression returns the format to use for the value in the current filter context. Pattern after [SQLBI: Introducing dynamic format strings for DAX measures](https://www.sqlbi.com/articles/introducing-dynamic-format-strings-for-dax-measures/).
 
 ```dax
-VAR _x = ABS ( SELECTEDMEASURE () )
-RETURN SWITCH ( TRUE (),
-    _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-",    -- $36.2M   ($2.6M)
-    _x >= 1e3, "$#,0,.\K;($#,0,.\K);-",        -- $795K    ($34K)
-    "$#,0;($#,0);-" )                          -- $506     ($506)   zero shows as a dash
+-- one shared function, called by every money measure as Fmt.MoneyFormat ( SELECTEDMEASURE () )
+FUNCTION Fmt.MoneyFormat = ( x : NUMERIC ) =>
+    SWITCH ( TRUE (),
+        ABS ( x ) >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-",    -- $36.2M   ($2.6M)
+        ABS ( x ) >= 1e3, "$#,0,.\K;($#,0,.\K);-",        -- $795K    ($34K)
+        "$#,0;($#,0);-" )                                 -- $506     ($506)   zero shows as a dash
 ```
 
 The statement explorer (H2) uses the second flavour: the *Thousand / Absolute* slicer picks the format string (`"#,0,;(#,0,);-"` or `"#,0;(#,0);-"`), so the toggle never changes the value, only how it is shown.

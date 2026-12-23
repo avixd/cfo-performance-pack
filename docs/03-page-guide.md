@@ -57,9 +57,6 @@ Every page uses one card style (Power BI's new card visual, one visual per row o
 | Accent bar (left edge) | Green favourable, red unfavourable, grey neutral |
 | Line 1 | Comparison: vs budget and/or prior year, in the accent colour |
 | Line 2 (headline cards) | **Target** for the selected period (= budget) and **% of target** reached, e.g. "Target $28.2M · 122% of target" |
-| Outlook cards | Line 2 reads "% of FY budget": the full-year outlook as a share of the full-year budget |
-
-Actual vs target is period-aware: switch Period to MTD or QTD and both the target and the % follow. Cards under 120px tall use a smaller value font so all three lines fit.
 
 ## Privacy mode and fictitious data
 
@@ -67,25 +64,25 @@ All company data is fictitious (Microsoft's AdventureWorksDW sample, seeded synt
 
 ## 1 · Overview
 **Purpose.** Context before numbers: the company, its history, and the four questions the pack answers.
-**On the page.** Story table (who we are, FY2025 to FY2027, the four questions, disclosure); four KPI cards (net revenue, organic growth, new-entity revenue, entities reporting); revenue by fiscal year and region; group perimeter table with ownership and budget status; "What the numbers say".
-**How to read it.** Start with the perimeter table: entities marked *Not budgeted* or *Under-budgeted* explain why a revenue beat can be a planning gap. Group Eliminations is the consolidation layer, not an entity, so its joined and budget columns show a dash; the regional share in the chart subtitle is measured before eliminations.
-**Walkthrough.** 1) Read the four questions. 2) Point at the regional mix shift in the stacked columns. 3) Show the amber and red budget statuses. 4) Use the sidebar to move to tab 2.
+**On the page.** Story table (who we are, FY2025 to FY2027, the four questions, disclosure); four KPI cards (net revenue, organic growth, new-entity revenue, entities reporting); each region's share of revenue by fiscal year; group perimeter table with ownership and budget status; "What the numbers say".
+**How to read it.** Start with the perimeter table: entities marked *No budget* or *Weak* (budget built on their start-up year) explain why a revenue beat can be a planning gap. Group Eliminations is the consolidation layer, not an entity, so its joined and budget columns show a dash; the regional share in the chart subtitle is measured before eliminations.
+**Walkthrough.** 1) Read the four questions. 2) Point at the regional mix shift: outside North America went from 0% to 23% of revenue in two years. 3) Show the amber and red budget statuses. 4) Use the sidebar to move to tab 2.
 **Key measures.** `Revenue`, `Organic Growth %`, `Revenue New Entities`, `Entity Budget Status`.
 
 ## 2 · Executive
 **Purpose.** The ten-second page: the answer, why, and what to do, for the board.
 **On the page.** One-sentence answer written by DAX; five KPI tiles (net revenue, EBITDA, net income, full-year net income outlook, cash), each line giving the reported variance beside the variance on credible budgets or for the core region, and the tile coloured by the latter; revenue variance bridge by budget credibility (credible budgets, intercompany eliminations, weak budgets, no budget, total = reported variance); EBITDA variance bridge by driver; "The answer" table (what happened, why, what to do); "Decisions needed" (five decisions, each with an owning role and a date).
-**How to read it.** *Reported* variance counts every entity; *credible-budget* variance counts only entities whose actual is within twice their budget (eliminations included). Red means unfavourable on the credible or core figure, whatever the reported one says; every coloured value also carries an arrow or a sign.
+**How to read it.** *Reported* variance counts every entity; *credible-budget* variance counts only entities whose budget was not built on their start-up year (intercompany eliminations included). Red means unfavourable on the credible or core figure, whatever the reported one says; every coloured value also carries an arrow or a sign.
 **Walkthrough.** 1) Read the answer: +21.9% reported, but 94% of the beat is from outside North America; -0.2% on credible budgets. 2) The revenue bridge shows the split: credible +$352K, eliminations -$406K, weak budgets +$4.3M, no budget +$1.9M. 3) The EBITDA bridge: costs absorbed 89% of the beat. 4) Read the five decisions. 5) Pick Europe, then Australia, in the Entity filter: the answer, the tiles and "what to do" switch to "no credible budget" and "no budget" wording. 6) Toggle Dark.
 **Key measures.** `Headline`, `Revenue Var Credible`, `Revenue Var Weak Budget`, `Revenue Var No Budget`, `Revenue Var Eliminations`, `Revenue Bridge Value`, `Exec What Happened`, `Exec Why`, `Exec What To Do`.
 **Moved here from elsewhere / moved away.** The top-five variance table and the revenue variance by entity are now on 3 Budget vs Actual (16 Dec 2026 review: the executive page carries at most five KPIs, two charts and three sentences).
 
 ## 3 · Budget vs Actual
 **Purpose.** Locate the variance and project the year.
-**On the page.** Metric selector (Revenue, Gross Profit, Operating Expenses, EBITDA, Net Income); three cards (actual with its target and % of target, prior year, full-year outlook as % of FY budget; budget is the target line, so it has no card of its own); monthly actual / outlook / budget / prior year; cumulative outlook vs budget; variance by entity; the five largest entity x P&L-line variances (moved from the Executive page); operating-expense variance by department.
-**How to read it.** Outlook = actual to the close + budget for the remaining months. Forecast methods and the upside case are on H3 Rolling Forecast, so this page shows one outlook figure.
+**On the page.** Metric selector (Revenue, Gross Profit, Operating Expenses, EBITDA, Net Income); three cards (actual, judged like the Executive tiles: revenue on credible budgets, the other metrics on the core region, with the reported variance in brackets; prior year; full-year outlook with the count of credible-budget entities on track); monthly actual / outlook / budget / prior year; cumulative outlook vs budget; variance by entity; the five largest entity x P&L-line variances (moved from the Executive page); operating-expense variance by department.
+**How to read it.** Amber marks an entity whose budget is weak or missing: its variance is a planning gap, so it is neither green nor red. Outlook = actual to the close + budget for the remaining months. Forecast methods and the upside case are on H3 Rolling Forecast, so this page shows one outlook figure.
 **Walkthrough.** 1) Pick EBITDA in the selector and watch every visual change. 2) Read the entity chart subtitle: entities without a credible budget are named. 3) Show the department overrun.
-**Key measures.** `Metric Actual`, `Metric Outlook FY`, `Sub Entity Variance`.
+**Key measures.** `Metric Actual`, `Metric Headline Text`, `Metric Outlook FY`, `Entity Budget Status`.
 
 ## 4 · P&L
 **Purpose.** Line-by-line management P&L.
@@ -103,9 +100,9 @@ All company data is fictitious (Microsoft's AdventureWorksDW sample, seeded synt
 
 ## 6 · Cash Flow
 **Purpose.** How much cash the business generated, where it went, and whether working capital is getting better or worse.
-**On the page.** Cash-flow statement (indirect method), fiscal year to date to the selected month, next to the prior year to date. Four tiles: cash from operations, free cash flow, cash conversion (operating cash / EBITDA) and cash at month end with its change since the year end. The retained-earnings movement the source data does not explain stays as its own statement line, so the statement still ties to the balance sheet; the check itself and its cause are on 7 Data Quality. A working-capital bridge, and a drivers table with days at the year end, days now and the cash effect.
+**On the page.** Cash-flow statement (indirect method), fiscal year to date to the selected month, next to the prior year to date. Four tiles: cash from operations, free cash flow, cash conversion (operating cash / EBITDA) and cash at month end with its change since the year end. The equity movement that profit does not explain stays as its own statement line, so the statement still ties to the balance sheet; the check itself and its cause are on 7 Data Quality. A working-capital bridge, and a drivers table with days at the year end, days now and the cash effect.
 **How to read it.** The statement starts from net income, adds back D&A, then adds each balance-sheet movement by its cash effect. The last row checks the result against the balance-sheet change in cash and must show 0 (green). The bridge splits each trade balance's change into **activity** (sales or cost growth at the year-end days) and **days** (collection, stock and payment speed). Green releases cash and red ties it up. The steps add up exactly to the balance changes.
-**Walkthrough.** 1) Operating cash is about 80% of EBITDA, which is healthy. 2) Inventory days fell sharply and released cash. Receivable days rose and tied some up again. 3) A large retained-earnings movement is not explained by profit. It is shown on its own row, not hidden in financing, and the Data Quality page flags the same figure.
+**Walkthrough.** 1) Operating cash is about 80% of EBITDA, which is healthy. 2) Inventory days fell sharply and released cash. Receivable days rose and tied some up again. 3) A large equity movement is not explained by profit. It is shown on its own row, not hidden in financing, and the Data Quality page flags the same figure.
 **Limits.** This is not a statutory statement. Balances use month-end FX rates, so the movements include translation. Capex is derived (change in net PP&E + D&A) because the source has no fixed-asset register.
 **Key measures.** `CF Value`, `Cash from Operations`, `Free Cash Flow`, `Cash Conversion %`, `WC Bridge Value`.
 
@@ -124,7 +121,7 @@ All company data is fictitious (Microsoft's AdventureWorksDW sample, seeded synt
 
 ## 9 · Notes
 **Purpose.** Assumptions, policies and definitions in one place.
-**On the page.** Nineteen assumptions and policies (calendar, sign convention, colour, number format, currency, budget, outlook, ownership, known gaps, collections target, departments, access (RLS), *data is fictitious*, *privacy mode*) and the metric definitions.
+**On the page.** The fourteen policies that change how a number is read (calendar, signs and colour, budget and its credibility, outlook, organic growth, ownership, consolidation, currency, cash flow, collections target, number format, audit trail, *data is fictitious*) and the metric definitions. The full policy list is in [04-methodology.md](04-methodology.md).
 **Walkthrough.** Use it as the reference when a viewer asks "how is that calculated?".
 
 ## H1 · Revenue Flow (Sankey) (hidden)
@@ -141,7 +138,7 @@ All company data is fictitious (Microsoft's AdventureWorksDW sample, seeded synt
 
 ## H3 · Rolling Forecast (hidden)
 **Purpose.** Will we reach the target? Same components as the Goodly Budget vs Actual page: an "Actuals Until" selector and a month matrix showing actuals up to that month and budget after it.
-**On the page.** Actuals Until and Metric selectors; four cards (*Plan on*: actual + remaining budget, with the on-track count and the method error; target; required per remaining month; *Upside*: the method with the lowest backtest error); entity by month matrix on the left (blue = actual, red tint = budget, Total = rolling forecast); on the right, the target table per entity (forecast, target, gap, need per remaining month, status; Group Eliminations shows a dash and is left out of the on-track count, which counts only entities with a credible budget) and the forecast-method table: five methods, their full-year forecast, gap to target, backtest error (MAPE) and bias on the last complete year, with the most accurate in green.
+**On the page.** Actuals Until and Metric selectors; four cards (*Plan on*: actual + remaining budget, with the on-track count and the gap to target; target; required per remaining month; *Upside*: the method with the lowest backtest error); entity by month matrix on the left (blue = actual, red tint = budget, Total = rolling forecast); on the right, the target table per entity (forecast, target, gap, need per remaining month, status in words, amber when the budget behind the target is weak; Group Eliminations shows a dash and is left out of the on-track count, which counts only entities with a credible budget) and the forecast-method table: five methods, their full-year forecast, gap to target, backtest error (MAPE) and bias on the last complete year, with the most accurate in green.
 **Planning basis.** Plan on actual + remaining budget (CAD 52.0M vs a 45.8M target for FY2027 revenue): it was always low in the FY2026 backtest, so it is the conservative case. The lowest-error method (average month, 10.0% error, CAD 58.9M) is shown as upside. One backtest year cannot separate the methods with confidence.
 **Walkthrough.** 1) Move Actuals Until back to June and watch blue months turn red. 2) Compare "required per month" with "average so far". 3) The table is sorted by gap, so the entities that will miss are at the top. 4) Read the method table: the most accurate method on last year's data is the one to trust, and its bias says whether the plan tends to run high or low.
 **Method and limits.** See [04-methodology.md](04-methodology.md).

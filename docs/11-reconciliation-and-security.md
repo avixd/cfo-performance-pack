@@ -53,13 +53,13 @@ The bridge splits the revenue variance to budget by budget credibility. Each ste
 
 | Step (FY2027 YTD Oct, CAD) | Variance to budget |
 |---|---:|
-| Credible budgets (actual within 2× budget) | +351,637 |
+| Credible budgets | +351,637 |
 | Intercompany eliminations | −406,445 |
-| Weak budgets (actual above 2× budget) | +4,335,322 |
+| Weak budgets (built on the entity's start-up year) | +4,335,322 |
 | No budget | +1,882,828 |
 | **Reported revenue variance** | **+6,163,343** |
 
-The "credible budgets −0.2%" on the KPI tile is credible budgets plus eliminations (−54,807 in total). Excluding eliminations it would be +1.3%, the same as North America. See the open decision in the change log.
+The "credible budgets −0.2%" on the KPI tile is credible budgets plus eliminations (−54,807 in total). Excluding eliminations it would be +1.3%, the same as North America. The owner decided on 22 Dec 2026 to keep the eliminations inside the figure; the bridge shows them as their own step.
 
 ## 2 · Row-level security: one named scenario per role
 

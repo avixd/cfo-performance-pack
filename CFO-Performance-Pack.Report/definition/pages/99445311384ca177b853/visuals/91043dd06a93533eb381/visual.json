@@ -3,11 +3,11 @@
   "name": "91043dd06a93533eb381",
   "position": {
     "x": 557.9,
-    "y": 426.8,
+    "y": 224.1,
     "z": 34000,
-    "height": 235.2,
-    "width": 326.2,
-    "tabOrder": 24000
+    "height": 437.9,
+    "width": 305.8,
+    "tabOrder": 22000
   },
   "visual": {
     "visualType": "tableEx",
@@ -290,7 +290,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "100D"
+                  "Value": "62D"
                 }
               }
             }
@@ -304,7 +304,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "182.15384615384613D"
+                  "Value": "199.76923076923077D"
                 }
               }
             }
@@ -579,14 +579,35 @@
                     [
                       {
                         "Literal": {
-                          "Value": "'Growth quality'"
+                          "Value": "'1 Growth'"
                         }
                       }
                     ],
                     [
                       {
                         "Literal": {
-                          "Value": "'Full-year outlook'"
+                          "Value": "'2 Cost'"
+                        }
+                      }
+                    ],
+                    [
+                      {
+                        "Literal": {
+                          "Value": "'3 Outlook'"
+                        }
+                      }
+                    ],
+                    [
+                      {
+                        "Literal": {
+                          "Value": "'4 Funding'"
+                        }
+                      }
+                    ],
+                    [
+                      {
+                        "Literal": {
+                          "Value": "'Currency'"
                         }
                       }
                     ]

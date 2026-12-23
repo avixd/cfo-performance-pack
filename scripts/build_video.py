@@ -81,7 +81,7 @@ def card(kind):
         d.text((92, 500), 'Fictional company · Microsoft AdventureWorksDW sample data', font=font(20, False), fill=(190, 200, 215))
     elif kind == 'code':
         d.text((90, 110), 'Built as code', font=font(48), fill='white')
-        rows = [('506', 'DAX measures, plus a calculation group'), ('13', 'report pages, generated in PBIR'),
+        rows = [('505', 'DAX measures, plus a calculation group'), ('13', 'report pages, generated in PBIR'),
                 ('1', 'Python generator writes every report page (PBIR)'), ('CI', 'privacy scan and model tests on every push'),
                 ('SHA-256', 'data rebuilt byte for byte from the public sample')]
         for i, (k, v) in enumerate(rows):

@@ -1040,7 +1040,7 @@ table _Measures
 
 	/// Fixed on operating expenses: in the source ledger all revenue and cost of sales post to one department, so only opex has a meaningful department split.
 	measure 'Title Variance by Department' =
-			"Opex vs budget by department: " & Fmt.MoneySigned ( [Operating Expenses Var vs Budget] ) & " in total (red = over budget)"
+			"Opex vs budget by department: " & Fmt.MoneySigned ( [Operating Expenses Var vs Budget] )
 		isHidden
 		displayFolder: 6 Narrative
 		lineageTag: acddc1b6-12d3-5771-b356-bc2aab3b7d8c
@@ -1123,7 +1123,7 @@ table _Measures
 		lineageTag: 00b8c171-9ba0-57c0-a588-bb7dcef307d7
 
 	/// Narrative for the topic on the row of an insight table.
-	measure 'Insight Text' = SWITCH ( SELECTEDVALUE ( Insight[Key] ), 1, [Insight Perimeter], 2, [Insight Cost Absorption], 3, [Insight Outlook], 4, [Insight People Cost], 5, [Insight Currency], 6, [Exec What Happened], 7, [Exec Why], 8, [Exec What To Do] )
+	measure 'Insight Text' = SWITCH ( SELECTEDVALUE ( Insight[Key] ), 1, [Insight Perimeter], 2, [Insight Cost Absorption], 3, [Insight Outlook], 4, [Sub Cash], 5, [Insight Currency], 6, [Exec What Happened], 7, [Exec Why], 8, [Exec What To Do] )
 		isHidden
 		displayFolder: 6 Narrative
 		lineageTag: 5743f2f0-129c-5925-92e7-cfc7cf45380c
@@ -1311,37 +1311,37 @@ table _Measures
 		lineageTag: 5b74bda3-fe94-5486-8caa-291190988e18
 
 	/// Footer of the Overview page: sources, exchange-rate policy, close month and page-specific caveats.
-	measure 'Footer Overview' = "Source: AdventureWorksDW (MIT), re-dated; FY2026-28 budgets synthetic · FX Bank of Canada: P&L monthly avg, BS month end, budget prior-FY avg · Closed " & FORMAT ( [As Of Month], "mmm yyyy" ) & " · Group % = effective ownership"
+	measure 'Footer Overview' = "Source: AdventureWorksDW (MIT), re-dated; synthetic budgets · Bank of Canada FX: P&L monthly average, balance sheet month end · Group % = effective ownership; region shares before eliminations"
 		isHidden
 		displayFolder: 10 Layout
 		lineageTag: a01a168f-9a93-53ef-a992-abd7693aa34d
 
 	/// Footer of the Executive page: sources, exchange-rate policy, close month and page-specific caveats.
-	measure 'Footer Executive' = "Source: AdventureWorksDW (MIT), re-dated; FY2026-28 budgets synthetic · FX Bank of Canada: P&L monthly avg, BS month end, budget prior-FY avg · Closed " & FORMAT ( [As Of Month], "mmm yyyy" ) & " · Var % shown only when actual and budget share a sign"
+	measure 'Footer Executive' = "Source: AdventureWorksDW (MIT), re-dated; synthetic budgets · Bank of Canada FX: P&L monthly average, balance sheet month end · Var % shown only when actual and budget share a sign"
 		isHidden
 		displayFolder: 10 Layout
 		lineageTag: 98014823-877a-5e0b-9e93-8a134086ac3e
 
 	/// Footer of the Budget vs Actual page: sources, exchange-rate policy, close month and page-specific caveats.
-	measure 'Footer BvA' = "Source: AdventureWorksDW (MIT), re-dated; FY2026-28 budgets synthetic · FX Bank of Canada: P&L monthly avg, BS month end, budget prior-FY avg · Closed " & FORMAT ( [As Of Month], "mmm yyyy" ) & " · Amber = weak or no budget"
+	measure 'Footer BvA' = "Source: AdventureWorksDW (MIT), re-dated; synthetic budgets · Bank of Canada FX: P&L monthly average, balance sheet month end · Amber = weak or no budget"
 		isHidden
 		displayFolder: 10 Layout
 		lineageTag: 3ee5b308-9ada-5982-a689-ff9b805b8d84
 
 	/// Footer of the P&L page: sources, exchange-rate policy, close month and page-specific caveats.
-	measure 'Footer IS' = "Source: AdventureWorksDW (MIT), re-dated; FY2026-28 budgets synthetic · FX Bank of Canada: P&L monthly avg, BS month end, budget prior-FY avg · Closed " & FORMAT ( [As Of Month], "mmm yyyy" ) & " · CAD/USD thousands; costs negative, + = favourable"
+	measure 'Footer IS' = "Source: AdventureWorksDW (MIT), re-dated; synthetic budgets · Bank of Canada FX: P&L monthly average, balance sheet month end · CAD/USD thousands; costs negative, + = favourable"
 		isHidden
 		displayFolder: 10 Layout
 		lineageTag: 747d299c-fe1e-5fc5-93c8-09a577a4fa4e
 
 	/// Footer of the Balance Sheet page: sources, exchange-rate policy, close month and page-specific caveats.
-	measure 'Footer BS' = "Source: AdventureWorksDW (MIT), re-dated; FY2026-28 budgets synthetic · FX Bank of Canada: P&L monthly avg, BS month end, budget prior-FY avg · Closed " & FORMAT ( [As Of Month], "mmm yyyy" ) & " · Equity roll-forward not reconciled in source data"
+	measure 'Footer BS' = "Source: AdventureWorksDW (MIT), re-dated; synthetic budgets · Bank of Canada FX: P&L monthly average, balance sheet month end · the bridge ties to the change in cash; equity roll-forward open in the source"
 		isHidden
 		displayFolder: 10 Layout
 		lineageTag: 99083275-2f68-5714-99c8-1833cc79d1bc
 
 	/// Footer of the Data Quality page: sources, exchange-rate policy, close month and page-specific caveats.
-	measure 'Footer DQ' = "Source: AdventureWorksDW (MIT), re-dated; FY2026-28 budgets synthetic · FX Bank of Canada: P&L monthly avg, BS month end, budget prior-FY avg · Closed " & FORMAT ( [As Of Month], "mmm yyyy" ) & " · Counts recompute on every refresh"
+	measure 'Footer DQ' = "Source: AdventureWorksDW (MIT), re-dated; synthetic budgets · Bank of Canada FX: P&L monthly average, balance sheet month end · Counts recompute on every refresh"
 		isHidden
 		displayFolder: 10 Layout
 		lineageTag: 4578e5f2-d396-5ab7-aed8-b3a772caa386
@@ -1500,16 +1500,6 @@ table _Measures
 
 		formatStringDefinition = Fmt.MoneyFormat ( SELECTEDMEASURE () )
 
-	/// Narrative: salaries versus budget, share of the opex overrun, headcount and cost per head versus last year.
-	measure 'Insight People Cost' =
-			VAR sv = [Salaries Var vs Budget] VAR ov = [Operating Expenses Var vs Budget] VAR hc = [Headcount] VAR hp = [Headcount PY]
-			VAR c = [Salary Cost per Head] VAR cp = [Salary Cost per Head PY]
-			RETURN "Salaries & benefits ran " & Fmt.Money ( ABS ( sv ) ) & IF ( sv < 0, " over", " under" ) & " budget" & IF ( ov < 0 && sv < 0, ", " & FORMAT ( DIVIDE ( sv, ov ), "0%" ) & " of the opex overrun", "" ) & ". Headcount "
-			    & FORMAT ( hc, "#,0" ) & " (" & FORMAT ( DIVIDE ( hc, hp ) - 1, "+0%;-0%" ) & " vs PY); salary cost per head " & FORMAT ( DIVIDE ( c, cp ) - 1, "+0.0%;-0.0%" ) & " vs PY."
-		isHidden
-		displayFolder: 6 Narrative
-		lineageTag: 5eefb7ae-5e8a-56d1-b9cb-6b069b88dce5
-
 	/// Dynamic visual title: updates with the period, currency and selection.
 	measure 'VT Story' = [Brand Sub] & " at a glance · " & [Selected Fiscal Year]
 		isHidden
@@ -1517,7 +1507,7 @@ table _Measures
 		lineageTag: 14528c37-9717-5874-b1c0-136e4dadf941
 
 	/// Dynamic visual title: updates with the period, currency and selection.
-	measure 'VT Revenue by FY' = "Where revenue comes from: share by region and fiscal year"
+	measure 'VT Revenue by FY' = "Revenue share by region and fiscal year"
 		isHidden
 		displayFolder: 6 Narrative\Visual titles
 		lineageTag: 2733d79b-4804-5491-b653-83c4bf2be635
@@ -1529,7 +1519,7 @@ table _Measures
 		lineageTag: 2760e732-430d-55f7-92be-ff96c8718003
 
 	/// Dynamic visual title: updates with the period, currency and selection.
-	measure 'VT Insights' = "What the numbers say · " & [Period Label]
+	measure 'VT Insights' = "The four answers · " & [Period Label]
 		isHidden
 		displayFolder: 6 Narrative\Visual titles
 		lineageTag: 2ccfc505-a0be-5b51-8401-d30003d88ba6
@@ -1577,7 +1567,7 @@ table _Measures
 		lineageTag: d6c40d47-9e77-5a85-a28b-c17a08fa975d
 
 	/// Insight subtitle: one sentence computed from the data behind the visual; rewrites itself with every filter.
-	measure 'Sub Story' = "Story and context behind the numbers; the CFO's four questions map to the next pages."
+	measure 'Sub Story' = "The context, and the four questions a CFO asks; the answers are beside it."
 		isHidden
 		displayFolder: 6 Narrative\Subtitles
 		lineageTag: 60f91958-6ade-5aa8-b196-024c67b5e4d1
@@ -1585,7 +1575,7 @@ table _Measures
 	/// Insight subtitle: one sentence computed from the data behind the visual; rewrites itself with every filter.
 	measure 'Sub Revenue Mix' =
 			// Date pattern: the date slicers are removed and replaced by an explicit month window built from [Selected Month], so every visual agrees on the period.
-			VAR core = [Core Region] VAR fy = Fiscal.Year ( [Selected Month] ) VAR cur = CALCULATE ( [Revenue Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy, 'Date'[IsClosed] = TRUE (), KEEPFILTERS ( Entity[Region] <> "Eliminations" ) ) VAR curCore = CALCULATE ( [Revenue Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy, 'Date'[IsClosed] = TRUE (), KEEPFILTERS ( Entity[Region] = core ) ) VAR py = CALCULATE ( [Revenue Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy - 1, KEEPFILTERS ( Entity[Region] <> "Eliminations" ) ) VAR pyCore = CALCULATE ( [Revenue Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy - 1, KEEPFILTERS ( Entity[Region] = core ) ) RETURN "Regions outside " & core & " are " & FORMAT ( DIVIDE ( cur - curCore, cur ), "0%" ) & " of FY" & fy & " revenue to date before intercompany eliminations (FY" & ( fy - 1 ) & ": " & FORMAT ( DIVIDE ( py - pyCore, py ), "0%" ) & ")."
+			VAR core = [Core Region] VAR fy = Fiscal.Year ( [Selected Month] ) VAR cur = CALCULATE ( [Revenue Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy, 'Date'[IsClosed] = TRUE (), KEEPFILTERS ( Entity[Region] <> "Eliminations" ) ) VAR curCore = CALCULATE ( [Revenue Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy, 'Date'[IsClosed] = TRUE (), KEEPFILTERS ( Entity[Region] = core ) ) VAR py = CALCULATE ( [Revenue Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy - 1, KEEPFILTERS ( Entity[Region] <> "Eliminations" ) ) VAR pyCore = CALCULATE ( [Revenue Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy - 1, KEEPFILTERS ( Entity[Region] = core ) ) RETURN "Regions outside " & core & " are " & FORMAT ( DIVIDE ( cur - curCore, cur ), "0%" ) & " of FY" & fy & " revenue to date (FY" & ( fy - 1 ) & ": " & FORMAT ( DIVIDE ( py - pyCore, py ), "0%" ) & ")."
 		isHidden
 		displayFolder: 6 Narrative\Subtitles
 		lineageTag: 0a617e96-2214-5c84-9a58-95428eff2f92
@@ -1594,13 +1584,13 @@ table _Measures
 	measure 'Sub Entities' =
 			VAR t = FILTER ( ADDCOLUMNS ( VALUES ( Entity[EntityName] ), "@s", [Entity Budget Status] ), NOT ISBLANK ( [@s] ) && [@s] <> "—" )
 			VAR nb = COUNTROWS ( FILTER ( t, [@s] = "No budget" ) ) + 0 VAR wb = COUNTROWS ( FILTER ( t, [@s] = "Weak" ) ) + 0
-			RETURN COUNTROWS ( t ) & " reporting entities: " & nb & " with no budget, " & wb & " with a weak one (built on their start-up year)."
+			RETURN COUNTROWS ( t ) & " entities: " & nb & " with no budget, " & wb & " with a weak one (built on start-up)."
 		isHidden
 		displayFolder: 6 Narrative\Subtitles
 		lineageTag: 07e12a22-1e75-58a2-b246-48e75c53be82
 
 	/// Insight subtitle: one sentence computed from the data behind the visual; rewrites itself with every filter.
-	measure 'Sub Insights' = "Written by DAX from the numbers on this page; rewrites itself for every filter."
+	measure 'Sub Insights' = "Plus the currency effect. Written by DAX; rewrites for every filter."
 		isHidden
 		displayFolder: 6 Narrative\Subtitles
 		lineageTag: 11f03c85-1aba-5fa9-9b68-35528c69c1fc
@@ -1675,7 +1665,7 @@ table _Measures
 	/// Insight subtitle: one sentence computed from the data behind the visual; rewrites itself with every filter.
 	measure 'Sub Cumulative' =
 			VAR g = [Metric Outlook Gap]
-			RETURN "Budget-based outlook " & Fmt.MoneySigned ( g ) & " vs full-year budget (" & FORMAT ( DIVIDE ( g, ABS ( [Metric Budget FY] ) ), "+0.0%;-0.0%" ) & "). Forecast methods and the upside case: Rolling Forecast page."
+			RETURN "Budget-based outlook " & Fmt.MoneySigned ( g ) & " vs full-year budget (" & FORMAT ( DIVIDE ( g, ABS ( [Metric Budget FY] ) ), "+0.0%;-0.0%" ) & "). Upside case: Rolling Forecast."
 		isHidden
 		displayFolder: 6 Narrative\Subtitles
 		lineageTag: f62b7458-62bc-57de-a653-8f4abbd3e1d6
@@ -1683,7 +1673,7 @@ table _Measures
 	/// Insight subtitle: one sentence computed from the data behind the visual; rewrites itself with every filter.
 	measure 'Sub Entity Variance' =
 			VAR t = FILTER ( ADDCOLUMNS ( VALUES ( Entity[EntityName] ), "@s", [Entity Budget Status] ), [@s] IN { "No budget", "Weak" } )
-			RETURN IF ( COUNTROWS ( t ) > 0, "Amber = weak or no budget, a planning gap: " & CONCATENATEX ( t, Entity[EntityName], ", ", Entity[EntityName] ) & ".", "Every entity in view has a credible budget." )
+			RETURN IF ( COUNTROWS ( t ) > 0, "Amber = weak or no budget: a planning gap.", "Every entity in view has a credible budget." )
 		isHidden
 		displayFolder: 6 Narrative\Subtitles
 		lineageTag: 76ecee31-c137-5b50-923b-8f39d94ce881
@@ -1694,7 +1684,6 @@ table _Measures
 			VAR worst2 = TOPN ( 2, FILTER ( t, [@v] < 0 ), [@v], ASC )
 			VAR o = [Operating Expenses Var vs Budget]
 			RETURN IF ( o < 0, CONCATENATEX ( worst2, Department[DepartmentName], " and " ) & " account for " & FORMAT ( DIVIDE ( SUMX ( worst2, [@v] ), o ), "0%" ) & " of the overrun.", "Operating expenses are within budget." )
-			    & " Cost centres only: no revenue."
 		isHidden
 		displayFolder: 6 Narrative\Subtitles
 		lineageTag: 984b73de-13c5-50a6-8c00-70811e63dedb
@@ -2309,7 +2298,7 @@ table _Measures
 	measure 'Sub Cash Bridge' =
 			VAR t = ADDCOLUMNS ( VALUES ( 'Cash Bridge'[Step] ), "@v", [Cash Bridge Value] )
 			VAR topUse = TOPN ( 1, t, [@v], ASC ) VAR topSrc = TOPN ( 1, t, [@v], DESC )
-			RETURN "Largest use: " & MAXX ( topUse, 'Cash Bridge'[Step] ) & " (" & Fmt.MoneySigned ( MAXX ( topUse, [@v] ) ) & "); largest source: " & MAXX ( topSrc, 'Cash Bridge'[Step] ) & " (" & Fmt.MoneySigned ( MAXX ( topSrc, [@v] ) ) & "). Balance-sheet method, so it ties to the cash change."
+			RETURN "Largest use: " & MAXX ( topUse, 'Cash Bridge'[Step] ) & " (" & Fmt.MoneySigned ( MAXX ( topUse, [@v] ) ) & "); largest source: " & MAXX ( topSrc, 'Cash Bridge'[Step] ) & " (" & Fmt.MoneySigned ( MAXX ( topSrc, [@v] ) ) & ")."
 		isHidden
 		displayFolder: 6 Narrative\Subtitles
 		lineageTag: 6efc4fef-3ef0-5ff3-8cb7-43f4288f53d6
@@ -2383,7 +2372,7 @@ table _Measures
 	measure 'Insight Currency' =
 			VAR fr = [Revenue FX Effect] VAR fe = [EBITDA FX Effect] VAR rv = [Revenue Var vs Budget]
 			RETURN IF ( ISBLANK ( fr ), "No foreign-currency activity in this selection.",
-			    "Exchange rates versus budget rates " & IF ( fr >= 0, "added ", "removed " ) & Fmt.Money ( ABS ( fr ) ) & " of revenue (equal to " & FORMAT ( ABS ( DIVIDE ( fr, rv ) ), "0%" ) & " of the variance) and "
+			    "Exchange rates versus budget rates " & IF ( fr >= 0, "added ", "removed " ) & Fmt.Money ( ABS ( fr ) ) & " of revenue (" & FORMAT ( ABS ( DIVIDE ( fr, rv ) ), "0%" ) & " of the variance) and "
 			        & IF ( fe >= 0, "added ", "removed " ) & Fmt.Money ( ABS ( fe ) ) & " of EBITDA. At constant currency revenue is " & Fmt.PctSigned ( [Revenue Var % vs Budget (constant currency)] ) & " vs budget." )
 		isHidden
 		displayFolder: 6 Narrative
@@ -2426,7 +2415,7 @@ table _Measures
 		lineageTag: 0dd53a21-ec79-579a-8f7e-9d97c28a4099
 
 	/// Footer of the Notes page: sources, exchange-rate policy, close month and page-specific caveats.
-	measure 'Footer Notes' = "Source: AdventureWorksDW (MIT), re-dated; FY2026-28 budgets synthetic · FX Bank of Canada: P&L monthly avg, BS month end, budget prior-FY avg · Closed " & FORMAT ( [As Of Month], "mmm yyyy" ) & " · Notes apply to all pages"
+	measure 'Footer Notes' = "Source: AdventureWorksDW (MIT), re-dated; synthetic budgets · Bank of Canada FX: P&L monthly average, balance sheet month end · Notes apply to all pages"
 		isHidden
 		displayFolder: 10 Layout
 		lineageTag: 5040e70e-cd13-5b67-b8c7-93c0565e4be1
@@ -2879,7 +2868,7 @@ table _Measures
 		lineageTag: 52c30150-8df4-5e1c-b9e9-42e93731a98a
 
 	/// Footer of the ISX page: sources, exchange-rate policy, close month and page-specific caveats.
-	measure 'Footer ISX' = "Source: AdventureWorksDW (MIT), re-dated; FY2026-28 budgets synthetic · FX Bank of Canada: P&L monthly avg, BS month end, budget prior-FY avg · Closed " & FORMAT ( [As Of Month], "mmm yyyy" ) & " · Layout after the Goodly dynamic P&L; comparison is prior year, not budget"
+	measure 'Footer ISX' = "Source: AdventureWorksDW (MIT), re-dated; synthetic budgets · Bank of Canada FX: P&L monthly average, balance sheet month end · Layout after the Goodly dynamic P&L; comparison is prior year, not budget"
 		isHidden
 		displayFolder: 10 Layout
 		lineageTag: 2404ab2e-3940-5ce9-8970-97db9c5f5cb3
@@ -3086,7 +3075,7 @@ table _Measures
 		lineageTag: 94fe2b10-e5c4-541f-bda8-4436b2b03f1c
 
 	/// Footer of the RF page: sources, exchange-rate policy, close month and page-specific caveats.
-	measure 'Footer RF' = "Source: AdventureWorksDW (MIT), re-dated; FY2026-28 budgets synthetic · FX Bank of Canada: P&L monthly avg, BS month end, budget prior-FY avg · Closed " & FORMAT ( [As Of Month], "mmm yyyy" ) & " · Layout after the Goodly Budget vs Actual; forecast = actual + remaining budget"
+	measure 'Footer RF' = "Source: AdventureWorksDW (MIT), re-dated; synthetic budgets · Bank of Canada FX: P&L monthly average, balance sheet month end · Layout after the Goodly Budget vs Actual; forecast = actual + remaining budget"
 		isHidden
 		displayFolder: 10 Layout
 		lineageTag: d1f69edc-9674-5422-9a2a-8f54158ab584
@@ -3171,7 +3160,7 @@ table _Measures
 		lineageTag: bdfa1050-20ad-5ca6-aa6a-f3a369b120ba
 
 	/// Footer of the Sankey page: sources, exchange-rate policy, close month and page-specific caveats.
-	measure 'Footer Sankey' = "Source: AdventureWorksDW (MIT), re-dated; FY2026-28 budgets synthetic · FX Bank of Canada: P&L monthly avg, BS month end, budget prior-FY avg · Closed " & FORMAT ( [As Of Month], "mmm yyyy" ) & " · Drawn by a DAX measure as SVG; no custom visual"
+	measure 'Footer Sankey' = "Source: AdventureWorksDW (MIT), re-dated; synthetic budgets · Bank of Canada FX: P&L monthly average, balance sheet month end · Drawn by a DAX measure as SVG; no custom visual"
 		isHidden
 		displayFolder: 10 Layout
 		lineageTag: 5be949d6-f520-5903-a721-01fa0cfefebb
