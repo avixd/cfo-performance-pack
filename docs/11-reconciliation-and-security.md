@@ -67,7 +67,14 @@ Roles are defined in `CFO-Performance-Pack.SemanticModel/definition/roles`. `Eur
 
 **How this was tested:** the modelling tool used here cannot open a role-restricted connection (a role hides the database list it starts from), so each role's exact filter expression was applied in a DAX query. This proves the filter logic and the numbers each role would see; it does not prove that the service enforces the role.
 
-**Enforced by the service (24 Dec 2026):** the published report was opened with *Test as role* as `Europe`. It showed only France and Germany, revenue CAD 6.3M and "no credible budget in view", as in the table below. `Pacific` was also tried, but the test view did not load the report in that session, so for the other roles the evidence is still the DAX check.
+**Enforced by the engine and the service (24 Dec 2026):**
+
+| Role | Where | What the viewer saw |
+|---|---|---|
+| Europe | Power BI service, *Test as role* | Only France and Germany, revenue CAD 6.3M, "no credible budget in view" |
+| Pacific | Power BI Desktop, *View as* | Only Australia, revenue CAD 1.9M, tiles "No budget"; the cash-flow page is filled (operations −406,567, cash 135,941) |
+
+Both match the table below. In the service the test view did not load for Pacific in that session. North America, Group and the dynamic role were not opened this way; for them the evidence is the DAX check.
 
 | Scenario | Role / user | Entities visible | Revenue | EBITDA | Cash | Balance sheet balances | What the answer sentence says |
 |---|---|---:|---:|---:|---:|:---:|---|
