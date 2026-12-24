@@ -115,6 +115,11 @@ def wildcard(meta=None):
     return s
 
 
+def for_value(table, col, value):
+    """Selector for one member of a series, so its colour does not depend on which members are visible."""
+    return {'data': [{'scopeId': {'Comparison': {'ComparisonKind': 0, 'Left': cfield(table, col), 'Right': {'Literal': {'Value': "'" + value + "'"}}}}}]}
+
+
 def cat_filter(name, table, col, values):
     vals = [[{'Literal': {'Value': v if v in ('true', 'false') else "'" + v + "'"}}] for v in values]
     return {'name': name, 'field': cfield(table, col), 'type': 'Categorical',
@@ -127,6 +132,7 @@ def cat_filter(name, table, col, values):
 REPO_URL = 'https://github.com/avixd/cfo-performance-pack'
 FONT = 'DIN'
 SERIES = dict(actual='#3E5C8A', outlook='#8DB3D9', budget='#9AA5B4', py='#B8C2CF', total='#3E5C8A', grid='#8A96A8')
+REGION_COLOURS = {'North America': SERIES['actual'], 'Europe': '#2A9DB0', 'Pacific': '#E0A33A'}
 HEADER_BG, HEADER_FG = '#1F3A5F', '#FFFFFF'   # table headers: readable on both themes
 
 # Standard grid (1280 x 720). Left panel: filters. Header: title + insight subtitle, utilities top right.
@@ -754,6 +760,8 @@ def page_overview():
     # share, not amount: FY2027 is seven months, so an amount chart made growth look like a fall (23 Dec 2026)
     robj = p.axes({'labels': [{'properties': {'show': L(True), 'labelDisplayUnits': L(1), 'fontSize': L(8.5), 'color': solid('#FFFFFF')}}]}, value_axis=False)
     robj['categoryAxis'][0]['properties'].update({'preferredCategoryWidth': L(20), 'innerPadding': L(20)})
+    robj['dataPoint'] = [{'properties': {'fill': solid(c)}, 'selector': for_value('Entity', 'Region', n)}   # fixed: a role that sees one region keeps its colour
+                         for n, c in REGION_COLOURS.items()]
     p.add('rev_fy', 'barChart', 798, 508, 466, 196,   # all three years visible (a scrollbar hid FY2027)
           roles={'Category': ['Date[Fiscal Year]'], 'Series': ['Entity[Region]'], 'Y': [('Revenue Share by Region %', 'Share of net revenue')]},
           objects=robj,
@@ -1171,7 +1179,7 @@ THEME_NAME = 'CFO-Performance-Pack-Theme.json'
 def theme():
     return {
         'name': 'CFO Performance Pack',
-        'dataColors': [SERIES['actual'], '#2A9DB0', '#E0A33A', SERIES['outlook'], SERIES['budget'], '#5B6676', SERIES['py'], '#29702D', '#B43628'],
+        'dataColors': [*REGION_COLOURS.values(), SERIES['outlook'], SERIES['budget'], '#5B6676', SERIES['py'], '#29702D', '#B43628'],
         'foreground': '#1F2A37', 'background': '#FFFFFF', 'backgroundLight': '#F4F6F9', 'tableAccent': HEADER_BG,
         'good': '#29702D', 'bad': '#B43628', 'neutral': SERIES['budget'],
         'textClasses': {'callout': {'fontSize': 19, 'fontFace': FONT, 'color': '#1F2A37'},
