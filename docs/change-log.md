@@ -51,11 +51,26 @@ A sceptical CFO and a Power BI architect (separate AI reviewers, not told the au
 | Picking a department called good budgets "weak", because revenue posts to one department | The rule ignores the department filter; the tile says "Not booked by department" |
 | "2 of 6 on track" was amber on one page and red on another | One rule: all = green, some = amber, none = red |
 | The cash bridge showed equity at -CAD 0.6M while the page said equity movements used CAD 8.4M | The bridge says what its equity step contains: profit and other movements |
-| The opex overrun by department mixed credible and weak budgets | The subtitle gives North America's part |
+| The opex overrun by department mixed credible and weak budgets | The title gives North America's part |
 
 **Why the tests had not caught the headline:** the independent recalculation covered revenue, budget and profit, but not the credible-budget variance. It now covers that figure, core EBITDA, operating cash flow and equity movements in every slicer scenario: 335 values instead of 251.
 
 **Not changed, with reasons.** Days for an entity in its first year are overstated (Australia: seven months of revenue in a twelve-month denominator; without it group receivable days would be 54.6, not 55.9): documented in the README. Headcount has no budget, so the calculation group's Budget item does not apply to it; no visual asks for it.
+
+### Final scores (24 Dec 2026, labelled self-review)
+
+Given by separate AI reviewers in the roles of a sceptical CFO and a Power BI architect, on the merged version. They count as a self-review, because AI also wrote most of the code. The closing scores are as given; the corrections made after them were not scored again.
+
+| Area | 23 Dec | Closing | What held it back |
+|---|---|---|---|
+| Clarity | 8.5 | 8.5 | Australia was told to compare with a prior year it does not have. Fixed after the score |
+| Financial correctness | 8.5 | 9 | |
+| Model design | 9 | 9 | |
+| DAX | 8 | 9 | |
+| Visual design | 8 | 8.5 | "No budget" was red on one page and amber elsewhere. Fixed after the score |
+| Documentation (CFO / architect) | 9 / 8 | 8.5 / 9 | One spoken sentence in the video said revenue is "up" 21.9% instead of "above budget". Fixed after the score |
+| Reproducibility | 8 | 8 | Not yet opened on a computer that has never seen the project |
+| Performance | not scored | not scored | 0 of 13 pages meet the 2 s target: accepted and documented ([08](08-performance.md)) |
 
 **Clean start.** Power BI Desktop was restarted and the project opened from files identical to `main`, with no data. A refresh from the public repository loaded 50,687 ledger rows, and the checks below were run on that copy before it was published.
 
@@ -120,7 +135,7 @@ Two independent agent reviews (a sceptical CFO and a Power BI architect, labelle
 |---|---|
 | ~~Notes page scrolls~~ | Closed 23 Dec 2026 |
 | Pages whose layout changed are not re-measured | Performance Analyzer timings for Overview, Executive, Budget vs Actual, Data Quality and Rolling Forecast are from the 16 Dec layout |
-| Row-level security in the Power BI service, roles other than Europe | *Test as role* confirmed Europe on 24 Dec 2026; the test view did not load for Pacific, so the other roles are checked with DAX only |
+| Row-level security: roles not yet opened as a viewer | Europe was confirmed in the service and Pacific in Desktop (24 Dec 2026). North America, Group and the dynamic role are checked with DAX only |
 | ~~Service copy and portfolio site~~ | Closed 24 Dec 2026: published, refreshed in the service, portfolio tile and video updated |
 | ~~Bar charts on Budget vs Actual scroll~~ | Closed 23 Dec 2026 |
 | ~~DAX duplication~~ | Closed 23 Dec 2026: shared DAX functions (they left preview in June 2026; the earlier note here was out of date) |

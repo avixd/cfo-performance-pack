@@ -65,7 +65,7 @@ All company data is fictitious (Microsoft's AdventureWorksDW sample, seeded synt
 **Purpose.** The company, the four questions a CFO asks, and their answers beside them.
 **On the page.** Story table (who we are, FY2025 to FY2027, the four questions, disclosure); four KPI cards (net revenue, organic growth, new-entity revenue, entities reporting); "The four answers" (growth, cost, outlook, funding) with the constant-currency effect; group perimeter table with ownership and budget status; each region's share of revenue by fiscal year.
 **How to read it.** Start with the perimeter table: entities marked *No budget* or *Weak* (budget built on their start-up year) explain why a revenue beat can be a planning gap. Group Eliminations is the consolidation layer, not an entity, so its joined and budget columns show a dash; the regional share in the chart subtitle is measured before eliminations.
-**Walkthrough.** 1) Read the four questions, then the four answers. 2) Show the amber and red budget statuses. 3) Point at the regional mix shift: outside North America went from 0% to 23% of revenue in two years. 4) Use the sidebar to move to tab 2.
+**Walkthrough.** 1) Read the four questions, then the four answers. 2) Show the amber budget statuses. 3) Point at the regional mix shift: outside North America went from 0% to 23% of revenue in two years. 4) Use the sidebar to move to tab 2.
 **Key measures.** `Revenue`, `Organic Growth %`, `Revenue New Entities`, `Entity Budget Status`.
 
 ## 2 · Executive

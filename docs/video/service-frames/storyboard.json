@@ -21,9 +21,9 @@
      "caption": "Page one answers the four questions a CFO asks. The sentences are written by DAX.",
      "spoken": "Page one answers the four questions a C F O asks. The sentences are written by the model itself.",
      "view": [
-      1010,
-      470,
-      520
+      1089,
+      508,
+      580
      ]
     }
    ]
@@ -33,7 +33,7 @@
     {
      "image": "executive.png",
      "caption": "The answer first: +21.9%, but 95% of the beat is from entities with weak or no budgets.",
-     "spoken": "The executive page gives the answer first. Revenue is up twenty-one point nine percent, but ninety-five percent of the beat came from entities with weak or no budgets.",
+     "spoken": "The executive page gives the answer first. Revenue is twenty-one point nine percent above budget, but ninety-five percent of the beat came from entities with weak or no budgets.",
      "view": [
       800,
       295,

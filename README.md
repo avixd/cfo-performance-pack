@@ -36,7 +36,7 @@ The project is a PBIP (TMDL + PBIR text files), so every measure, visual and col
 | See what changed and what is still open | [docs/change-log.md](docs/change-log.md) | |
 | Change measures, pages or data | [Rebuild everything from source](#rebuild-everything-from-source) below | Python 3.10+ |
 
-New to the project? Open the report first (row 2), then read the page guide with the report open beside it.
+New to the project? Open the report first (row 4), then read the page guide with the report open beside it.
 
 ---
 
