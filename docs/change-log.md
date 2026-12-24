@@ -51,7 +51,7 @@ A sceptical CFO and a Power BI architect (separate AI reviewers, not told the au
 | Picking a department called good budgets "weak", because revenue posts to one department | The rule ignores the department filter; the tile says "Not booked by department" |
 | "2 of 6 on track" was amber on one page and red on another | One rule: all = green, some = amber, none = red |
 | The cash bridge showed equity at -CAD 0.6M while the page said equity movements used CAD 8.4M | The bridge says what its equity step contains: profit and other movements |
-| The opex overrun by department mixed credible and weak budgets | The subtitle gives North America's part |
+| The opex overrun by department mixed credible and weak budgets | The title gives North America's part |
 
 **Why the tests had not caught the headline:** the independent recalculation covered revenue, budget and profit, but not the credible-budget variance. It now covers that figure, core EBITDA, operating cash flow and equity movements in every slicer scenario: 335 values instead of 251.
 

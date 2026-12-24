@@ -1946,7 +1946,7 @@ IF ( SELECTEDVALUE ( Entity[Region] ) = "Eliminations", [Col Muted], IF ( [Entit
 ```
 
 **Metric Gap Color**  
-Green when every credible-budget entity is heading for its full-year budget, red when one is short, amber when no budget in view is credible.
+Colour of the full-year outlook tile: green when every credible-budget entity is on track, amber when some are or when only weak budgets are in view, red when none is, grey without a budget.
 ```dax
 IF ( ISBLANK ( [Metric Budget FY] ), [Col Muted], IF ( ISBLANK ( [Metric Entities On Track] ), [Col Warn], SWITCH ( [Metric Entities On Track], 1, [Col Good], 0, [Col Bad], [Col Warn] ) ) )
 ```
@@ -1954,7 +1954,7 @@ IF ( ISBLANK ( [Metric Budget FY] ), [Col Muted], IF ( ISBLANK ( [Metric Entitie
 **Entity Budget Status Color**  
 Red for entities with no budget, amber for under-budgeted entities, neutral otherwise.
 ```dax
-SWITCH ( [Entity Budget Status], "No budget", [Col Bad], "Weak", [Col Warn], [Col Text] )
+SWITCH ( [Entity Budget Status], "No budget", [Col Warn], "Weak", [Col Warn], [Col Text] )
 ```
 
 **Net Income Outlook Gap Color**  
@@ -3202,7 +3202,7 @@ RETURN SWITCH ( TRUE (),
 **Exec What To Do**  
 Executive sentence 3: what to do (judge on credible budgets and the core region, rebase budgets, plan on the budget-based outlook).
 ```dax
-IF ( NOT [Has Revenue Budget], "Set a budget for this selection before judging its performance; until then compare it with the prior year and with the plan for the year.", IF ( ISBLANK ( [Revenue Var % Credible] ) || ISBLANK ( [EBITDA Var Core] ), "No entity in this selection has a credible budget (each was built on a start-up year): rebase them before using the variances, and plan the year on the budget-based outlook.", "Judge performance on credible budgets (revenue " & Fmt.PctSigned ( [Revenue Var % Credible] ) & ") and on " & [Core Label] & " (EBITDA " & Fmt.MoneySigned ( [EBITDA Var Core] ) & ")" & IF ( ISEMPTY ( FILTER ( VALUES ( Entity[EntityName] ), [Entity Budget Status] IN { "Weak", "No budget" } ) ), "", "; rebase the newer entities' budgets" ) & "; plan the year on the budget-based outlook and treat the run-rate view as upside." ) )
+IF ( NOT [Has Revenue Budget], "Set a budget for this selection before judging its performance; until then " & IF ( ISBLANK ( [Revenue PY] ), "judge it on margin and cash, because it has no prior year either.", "compare it with the prior year." ), IF ( ISBLANK ( [Revenue Var % Credible] ) || ISBLANK ( [EBITDA Var Core] ), "No entity in this selection has a credible budget (each was built on a start-up year): rebase them before using the variances, and plan the year on the budget-based outlook.", "Judge performance on credible budgets (revenue " & Fmt.PctSigned ( [Revenue Var % Credible] ) & ") and on " & [Core Label] & " (EBITDA " & Fmt.MoneySigned ( [EBITDA Var Core] ) & ")" & IF ( ISEMPTY ( FILTER ( VALUES ( Entity[EntityName] ), [Entity Budget Status] IN { "Weak", "No budget" } ) ), "", "; rebase the newer entities' budgets" ) & "; plan the year on the budget-based outlook and treat the run-rate view as upside." ) )
 ```
 
 **Insight Currency**  
@@ -3618,7 +3618,7 @@ Overview subtitle: the finding in one line (share of the revenue beat from outsi
 ```dax
 VAR share = [Beat Outside Core Text] VAR cr = [Revenue Var % Credible]
 RETURN SWITCH ( TRUE (),
-    NOT [Has Revenue Budget], "No budget for this selection: compare with last year instead.",
+    NOT [Has Revenue Budget], IF ( ISBLANK ( [Revenue PY] ), "No budget and no prior year for this selection: judge it on margin and cash.", "No budget for this selection: compare with last year instead." ),
     NOT ISBLANK ( share ), "Revenue " & Fmt.PctSigned ( [Revenue Var % vs Budget] ) & " vs budget, but " & share & " came from outside " & [Core Region] & "; on credible budgets " & Fmt.PctSigned ( cr ) & ".",
     "Revenue " & Fmt.PctSigned ( [Revenue Var % vs Budget] ) & " vs budget" & IF ( ISBLANK ( cr ), "; no credible budget in view.", "; on credible budgets " & Fmt.PctSigned ( cr ) & "." ) )
 ```
