@@ -12,19 +12,19 @@
 
 Highlights: consolidation with intercompany eliminations · an indirect cash-flow statement that ties to the balance sheet, with a working-capital bridge · a rolling forecast whose method is chosen by a backtest (MAPE) · drillthrough from any statement line to the ledger rows and source files · dynamic row-level security · light and dark mode.
 
-![Walkthrough: the answer first, budget vs actual, P&L, drill through to the ledger, rolling forecast, dark mode](docs/images/walkthrough.gif)
+![Walkthrough: the answer first, one entity without a budget, a click on a bar, drill through to the ledger, rolling forecast, dark mode](docs/images/walkthrough.gif)
 
 The project is a PBIP (TMDL + PBIR text files), so every measure, visual and colour is reviewable in a diff. The semantic model's TMDL is the source of truth, edited like any PBIP model; the 13 report pages are generated from Python (`scripts/build_report.py`), and automated checks guard both on every push.
 
 > **All company data in this repository is fictitious.** It is Microsoft's AdventureWorksDW sample (a fictional bicycle company, MIT licence), re-dated, with seeded synthetic budgets and seeded data-quality issues. Anyone can rebuild `data/` byte for byte from the public sample (`scripts/build_data.py`, seed 20261111) and check it against `data/MANIFEST.sha256` (`scripts/verify_data.py`); CI does this on every push. Exchange rates are real public Bank of Canada rates. Details and the AI-safe workflow (anonymise, fake data, swap source, schema only): [docs/06-ai-safe-workflow.md](docs/06-ai-safe-workflow.md).
 
-> **Report preview:** walkthrough GIF above · [narrated video, 1:38, finding first, recorded from Power BI Desktop](docs/video/cfo-performance-pack-walkthrough.mp4) · [PDF of all 13 pages](docs/CFO-Performance-Pack.pdf) (22 Dec 2026) · page images below · page-by-page guide: [docs/03-page-guide.md](docs/03-page-guide.md). There is deliberately no public Publish-to-web link: anyone with such a link can see the report, and it needs a licence the project does not pay for ([docs/07-review-and-share.md](docs/07-review-and-share.md)).
+> **Report preview:** walkthrough GIF above · [narrated video, 2:13, recorded in the Power BI service](docs/video/cfo-performance-pack-walkthrough.mp4) · [PDF of all 13 pages](docs/CFO-Performance-Pack.pdf) (24 Dec 2026) · page images below · page-by-page guide: [docs/03-page-guide.md](docs/03-page-guide.md). There is deliberately no public Publish-to-web link: anyone with such a link can see the report, and it needs a licence the project does not pay for ([docs/07-review-and-share.md](docs/07-review-and-share.md)).
 
 ## Start here
 
 | I want to… | Read | Needs |
 |---|---|---|
-| Watch a 98-second narrated walkthrough, finding first | [docs/video/cfo-performance-pack-walkthrough.mp4](docs/video/cfo-performance-pack-walkthrough.mp4) (synthetic voice, captions burnt in; [.srt](docs/video/cfo-performance-pack-walkthrough.srt)) | A video player |
+| Watch the report used in the Power BI service (2:13, narrated): filter, click, drill to the ledger, replay the forecast | [docs/video/cfo-performance-pack-walkthrough.mp4](docs/video/cfo-performance-pack-walkthrough.mp4) (synthetic voice, captions burnt in; [.srt](docs/video/cfo-performance-pack-walkthrough.srt)) | A video player |
 | Read the findings on one page | [Executive brief](docs/executive-brief.md) ([one-page PDF](docs/CFO-Executive-Brief.pdf)) | |
 | See the report without installing anything | [PDF](docs/CFO-Performance-Pack.pdf) and the images below | A PDF reader |
 | Open and explore it in Power BI | [docs/05-download-zip-guide.md](docs/05-download-zip-guide.md) (about 10 minutes) | Windows, free Power BI Desktop |
@@ -79,7 +79,7 @@ Every business page responds to the **fiscal year, month, currency, region and e
 | ![Revenue flow](docs/images/10-revenue-flow.jpg) **H1 Where the revenue goes** | ![Rolling forecast](docs/images/12-rolling-forecast.jpg) **H3 Rolling forecast** |
 | ![Ledger detail](docs/images/13-ledger-detail.jpg) **D1 Ledger detail (drillthrough)** | ![Data Quality](docs/images/06-data-quality.jpg) **Data Quality** |
 
-All 13 pages, including the Income Statement Explorer, Data Dictionary and Notes, are in the [PDF](docs/CFO-Performance-Pack.pdf). Images and PDF captured from Power BI Desktop on 17 and 22 Dec 2026 (consolidated figures, after eliminations); the viewer greeting is anonymised.
+All 13 pages, including the Income Statement Explorer, Data Dictionary and Notes, are in the [PDF](docs/CFO-Performance-Pack.pdf). Images, PDF, GIF and video captured in the Power BI service on 23 and 24 Dec 2026 (consolidated figures, after eliminations); the viewer greeting is anonymised.
 
 ## What is in the repo
 
@@ -100,9 +100,9 @@ docs/executive-brief.md                 one-page executive brief (also docs/CFO-
 docs/05-download-zip-guide.md           open and refresh the report from a GitHub ZIP download (no Git or Python)
 docs/06-ai-safe-workflow.md             fictitious-data proof; anonymise, fake data, swap source, schema-only sharing
 docs/07-review-and-share.md             how to review and share securely (GitHub, ZIP, PDF; no Python needed)
-docs/CFO-Performance-Pack.pdf           all 13 report pages as a PDF (captured 17 and 22 Dec 2026)
+docs/CFO-Performance-Pack.pdf           all 13 report pages as a PDF (captured 23 and 24 Dec 2026)
 docs/images/                            page images used in this README
-docs/video/                             narrated walkthrough (MP4, synthetic voice) and its captions (.srt)
+docs/video/                             narrated walkthrough (MP4, synthetic voice), its captions (.srt), captures and storyboard
 docs/eda/                               data-quality and exploratory analysis report + charts
 scripts/build_data.py                   builds data/ from AdventureWorksDW (seeded, deterministic)
 scripts/verify_data.py                  proves data/ (or a rebuild) matches the seeded build: data/MANIFEST.sha256
@@ -114,7 +114,7 @@ scripts/tmdl_model.py                   small TMDL reader used by the report bui
 scripts/report_config.py                report-only settings: branding, sidebar colours, header chips
 scripts/document_model.py               writes docs/01-semantic-model.md from the TMDL
 scripts/build_brief.py                  rebuilds the executive brief charts and PDF
-scripts/build_video.py                  builds the narrated walkthrough from docs/images (open-source Kokoro voice)
+scripts/build_video.py                  builds the narrated walkthrough from docs/video/service-frames (open-source Kokoro voice)
 scripts/privacy_check.sh                blocks commits containing local paths, tenant domains or personal e-mail addresses
 tests/test_model.py                     model, report, privacy and data checks (also run by CI)
 tests/live_checks.dax                   reconciliation checks to paste into Desktop's DAX query view

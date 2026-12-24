@@ -65,13 +65,15 @@ Until 23 Dec 2026 all eliminations were charged to the credible entities, which 
 
 Roles are defined in `CFO-Performance-Pack.SemanticModel/definition/roles`. `Europe`, `North America` and `Pacific` filter `Entity[Region]` and hide the user mapping table; `Group` sees everything; **Regional access** looks the signed-in user up in `User Access` (sample users are fictitious `example.com` addresses) and shows that user only their own mapping row.
 
-**How this was tested:** the modelling tool used here cannot open a role-restricted connection (a role hides the database list it starts from), so each role's exact filter expression was applied in a DAX query. This proves the filter logic and the numbers each role would see; it does not prove that the Service enforces the role. That last step is a Service "Test as role" check, listed as open in the change log.
+**How this was tested:** the modelling tool used here cannot open a role-restricted connection (a role hides the database list it starts from), so each role's exact filter expression was applied in a DAX query. This proves the filter logic and the numbers each role would see; it does not prove that the service enforces the role.
+
+**Enforced by the service (24 Dec 2026):** the published report was opened with *Test as role* as `Europe`. It showed only France and Germany, revenue CAD 6.3M and "no credible budget in view", as in the table below. `Pacific` was also tried, but the test view did not load the report in that session, so for the other roles the evidence is still the DAX check.
 
 | Scenario | Role / user | Entities visible | Revenue | EBITDA | Cash | Balance sheet balances | What the answer sentence says |
 |---|---|---:|---:|---:|---:|:---:|---|
 | Group CFO sees everything | Group | 15 (incl. eliminations) | 34,366,250 | 10,487,355 | 3,702,215 | ✓ | Revenue +21.9% vs budget, but 95% of the beat came from entities outside North America ... |
-| North America controller | North America | 8 | 27,972,192 | 8,565,755 | 3,179,655 | ✓ | Revenue +1.3% vs budget, EBITDA −9.2%. On credible budgets revenue is +1.3%. |
-| Europe controller | Europe | 3 | 6,330,450 | 1,890,834 | 386,619 | ✓ | Revenue +217.3% vs budget, EBITDA +402.3%. No entity in view has a credible budget. |
+| North America controller | North America | 8 | 27,972,192 | 8,565,755 | 3,179,655 | ✓ | Revenue +1.3% vs budget, EBITDA −9.2%. |
+| Europe controller | Europe | 3 | 6,330,450 | 1,890,834 | 386,619 | ✓ | Revenue +217.3% vs budget, EBITDA +402.3%; no entity in view has a credible budget. |
 | Pacific controller | Pacific | 2 | 1,882,828 | 30,766 | 135,941 | ✓ | No revenue budget in this selection: revenue $1.9M, EBITDA $31K. |
 | cfo@example.com | Regional access → All | 15 | 34,366,250 | 10,487,355 | | | |
 | controller.na@example.com | Regional access → North America | 8 | 27,972,192 | 8,565,755 | | | |

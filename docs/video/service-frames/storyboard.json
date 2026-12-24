@@ -1,0 +1,262 @@
+{
+ "speed": 1.0,
+ "scenes": [
+  {
+   "card": "title",
+   "lines": [
+    {
+     "caption": "Did we really beat budget?",
+     "spoken": "Seven months in, revenue is twenty-two percent above budget. Did we really beat it?"
+    }
+   ]
+  },
+  {
+   "lines": [
+    {
+     "image": "service.png",
+     "caption": "The finished report in the Power BI service: nine pages, one question each.",
+     "spoken": "This is the finished report in the Power BI service. Nine pages, one question each."
+    },
+    {
+     "caption": "Page one answers the four questions a CFO asks. The sentences are written by DAX.",
+     "spoken": "Page one answers the four questions a C F O asks. The sentences are written by the model itself.",
+     "view": [
+      1010,
+      470,
+      520
+     ]
+    }
+   ]
+  },
+  {
+   "lines": [
+    {
+     "image": "executive.png",
+     "caption": "The answer first: +21.9%, but 95% of the beat is from entities with weak or no budgets.",
+     "spoken": "The executive page gives the answer first. Revenue is up twenty-one point nine percent, but ninety-five percent of the beat came from entities with weak or no budgets.",
+     "view": [
+      800,
+      295,
+      1180
+     ]
+    },
+    {
+     "caption": "Where budgets are credible, revenue is only 1.1% ahead.",
+     "spoken": "Where budgets are credible, revenue is only one point one percent ahead.",
+     "view": [
+      512,
+      372,
+      620
+     ]
+    },
+    {
+     "caption": "And North America is $870K short on EBITDA, because costs ran over.",
+     "spoken": "And North America is eight hundred and seventy thousand dollars short on EBITDA, because costs ran over.",
+     "view": [
+      1081,
+      372,
+      620
+     ]
+    },
+    {
+     "caption": "The page ends with five decisions. Each has an owner and a date.",
+     "spoken": "The page ends with five decisions. Each has an owner and a date.",
+     "view": [
+      1081,
+      600,
+      620
+     ]
+    }
+   ]
+  },
+  {
+   "lines": [
+    {
+     "image": "executive.png",
+     "after": "executive-filter.png",
+     "click": [
+      184,
+      677
+     ],
+     "caption": "Now filter to one entity.",
+     "spoken": "Now, let's filter to one entity.",
+     "min": 2.6
+    },
+    {
+     "after": "executive-australia.png",
+     "click": [
+      27,
+      467
+     ],
+     "caption": "Australia never had a budget.",
+     "spoken": "Australia. It never had a budget.",
+     "min": 3.0
+    },
+    {
+     "caption": "So the tiles turn grey and the text rewrites itself. No budget, no verdict.",
+     "spoken": "So the tiles turn grey, and the text rewrites itself. No budget, no verdict.",
+     "view": [
+      800,
+      295,
+      1180
+     ]
+    }
+   ]
+  },
+  {
+   "lines": [
+    {
+     "image": "budget.png",
+     "after": "budget-northeast.png",
+     "click": [
+      413,
+      684
+     ],
+     "caption": "Click a bar, and the whole page follows. This is the Northeast division.",
+     "spoken": "On budget versus actual, click a bar and the whole page follows. This is the Northeast division."
+    },
+    {
+     "caption": "27% under budget, and behind in six of seven months.",
+     "spoken": "Twenty-seven percent under budget, and behind in six of seven months.",
+     "view": [
+      985,
+      365,
+      800
+     ]
+    }
+   ]
+  },
+  {
+   "lines": [
+    {
+     "image": "pnl.png",
+     "after": "pnl-menu.png",
+     "click": [
+      466,
+      610
+     ],
+     "caption": "Any number can be checked. Right-click net income …",
+     "spoken": "Any number can be checked. Right-click net income,",
+     "min": 3.2
+    },
+    {
+     "after": "ledger.png",
+     "click": [
+      772,
+      689
+     ],
+     "caption": "… and drill through to the ledger.",
+     "spoken": "and drill through to the ledger.",
+     "min": 2.6
+    },
+    {
+     "caption": "6,111 ledger rows, each with its rate and its source file.",
+     "spoken": "Six thousand one hundred and eleven ledger rows, each with its exchange rate and its source file.",
+     "view": [
+      640,
+      250,
+      1000
+     ]
+    },
+    {
+     "caption": "The total ties to the statement.",
+     "spoken": "And the total ties to the statement.",
+     "view": [
+      800,
+      560,
+      900
+     ]
+    }
+   ]
+  },
+  {
+   "lines": [
+    {
+     "image": "cashflow.png",
+     "caption": "Operations made $8.4M in cash.",
+     "spoken": "Operations made eight point four million in cash.",
+     "view": [
+      500,
+      430,
+      660
+     ]
+    },
+    {
+     "caption": "Just as much left through equity movements the ledger does not explain: decision one.",
+     "spoken": "Just as much left through equity movements that the ledger does not explain. That is decision number one.",
+     "view": [
+      500,
+      520,
+      660
+     ]
+    }
+   ]
+  },
+  {
+   "lines": [
+    {
+     "image": "forecast.png",
+     "after": "forecast-list.png",
+     "click": [
+      404,
+      151
+     ],
+     "caption": "The forecast can be replayed at any month-end.",
+     "spoken": "The forecast can be replayed at any month end."
+    },
+    {
+     "after": "forecast-july.png",
+     "click": [
+      251,
+      327
+     ],
+     "caption": "Back in July, the plan said $49.1M. Today it says $52.0M.",
+     "spoken": "Back in July, the plan said forty-nine point one million. Today, it says fifty-two."
+    },
+    {
+     "caption": "Five methods are tested against last year, and their errors are shown.",
+     "spoken": "Five methods are tested against last year, and their errors are shown.",
+     "view": [
+      1081,
+      560,
+      640
+     ]
+    }
+   ]
+  },
+  {
+   "lines": [
+    {
+     "image": "executive.png",
+     "after": "executive-dark.png",
+     "click": [
+      1357,
+      22
+     ],
+     "caption": "And one click for dark mode.",
+     "spoken": "And, one click for dark mode.",
+     "min": 3.6
+    }
+   ]
+  },
+  {
+   "card": "code",
+   "lines": [
+    {
+     "caption": "335 values match an independent check, and the whole report is code.",
+     "spoken": "The numbers match an independent recalculation, value by value. And the whole report is code: reviewable, and tested on every push."
+    }
+   ]
+  },
+  {
+   "card": "close",
+   "lines": [
+    {
+     "caption": "Fictional data. Real method.",
+     "spoken": "Fictional data. Real method. Everything is on GitHub.",
+     "min": 4.5
+    }
+   ]
+  }
+ ]
+}

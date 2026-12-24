@@ -1045,7 +1045,7 @@ table _Measures
 		lineageTag: c03ec82c-69bf-5300-9391-cb020134b121
 
 	/// Subtitle of the Budget vs Actual page: selected metric, amount, reported variance % and, for revenue, the variance on credible budgets.
-	measure 'Title BvA' = [Metric Name] & " · " & [Period Label] & ": " & IF ( [Metric Not Booked], "not booked by this department", Fmt.Money ( [Metric Actual] ) & IF ( [Has Revenue Budget], ", " & Fmt.PctSigned ( [Metric Var % vs Budget] ) & " vs budget" & IF ( [Metric Name] = "Revenue" && NOT ISBLANK ( [Revenue Var % Credible] ), "; " & Fmt.PctSigned ( [Revenue Var % Credible] ) & " on credible budgets", "" ), ", no budget in this selection" ) )
+	measure 'Title BvA' = [Metric Name] & " · " & [Period Label] & ": " & IF ( [Metric Not Booked], "not booked by this department", Fmt.Money ( [Metric Actual] ) & IF ( [Has Revenue Budget], ", " & Fmt.PctSigned ( [Metric Var % vs Budget] ) & " vs budget" & IF ( [Metric Name] = "Revenue" && NOT ISBLANK ( [Revenue Var % Credible] ) && ABS ( [Revenue Var % Credible] - [Metric Var % vs Budget] ) >= 0.0005, "; " & Fmt.PctSigned ( [Revenue Var % Credible] ) & " on credible budgets", "" ), ", no budget in this selection" ) )
 		isHidden
 		displayFolder: 6 Narrative
 		lineageTag: 0d12a3fb-1ec7-5261-875b-3eed66af936c
@@ -1069,7 +1069,9 @@ table _Measures
 		lineageTag: 9b2e15aa-000c-53be-bae9-8c33ab261e06
 
 	/// Fixed on operating expenses: in the source ledger all revenue and cost of sales post to one department, so only opex has a meaningful department split.
-	measure 'Title Variance by Department' = "Opex vs budget by department: " & IF ( [Has Revenue Budget], Fmt.MoneySigned ( [Operating Expenses Var vs Budget] ), "no budget in this selection" )
+	measure 'Title Variance by Department' =
+			VAR o = [Operating Expenses Var vs Budget] VAR oc = [Operating Expenses Var Core]
+			RETURN IF ( [Has Revenue Budget], "Opex by department: " & Fmt.MoneySigned ( o ) & IF ( NOT ISBLANK ( oc ) && ABS ( o - oc ) >= 1, " (" & [Core Label] & " " & Fmt.MoneySigned ( oc ) & ")", " vs budget" ), "Opex vs budget by department: no budget in this selection" )
 		isHidden
 		displayFolder: 6 Narrative
 		lineageTag: acddc1b6-12d3-5771-b356-bc2aab3b7d8c
@@ -1739,8 +1741,7 @@ table _Measures
 			VAR t = ADDCOLUMNS ( VALUES ( Department[DepartmentName] ), "@v", [Operating Expenses Var vs Budget] )
 			VAR worst2 = TOPN ( 2, FILTER ( t, [@v] < 0 ), [@v], ASC )
 			VAR o = [Operating Expenses Var vs Budget]
-			VAR oc = [Operating Expenses Var Core]
-			RETURN IF ( NOT [Has Revenue Budget], "No budget to compare with.", IF ( o < 0, FORMAT ( DIVIDE ( SUMX ( worst2, [@v] ), o ), "0%" ) & ": " & CONCATENATEX ( worst2, Department[DepartmentName], ", " ) & "." & IF ( ISBLANK ( oc ), " Weak budgets only.", IF ( ABS ( o - oc ) >= 1, " " & [Core Label] & " " & Fmt.MoneySigned ( oc ) & "; rest: weak or no budgets.", "" ) ), "Operating expenses are within budget." ) )
+			RETURN IF ( NOT [Has Revenue Budget], "No budget to compare with.", IF ( o < 0, FORMAT ( DIVIDE ( SUMX ( worst2, [@v] ), o ), "0%" ) & " of the overrun: " & CONCATENATEX ( worst2, Department[DepartmentName], ", " ) & ".", "Operating expenses are within budget." ) )
 		isHidden
 		displayFolder: 6 Narrative\Subtitles
 		lineageTag: 984b73de-13c5-50a6-8c00-70811e63dedb
