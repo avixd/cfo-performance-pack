@@ -67,14 +67,19 @@ Roles are defined in `CFO-Performance-Pack.SemanticModel/definition/roles`. `Eur
 
 **How this was tested:** the modelling tool used here cannot open a role-restricted connection (a role hides the database list it starts from), so each role's exact filter expression was applied in a DAX query. This proves the filter logic and the numbers each role would see; it does not prove that the service enforces the role.
 
-**Enforced by the engine and the service (24 Dec 2026):**
+**Enforced by the service (24 Dec 2026).** Each role was opened in the Power BI service with *Test as role*, on the Overview page:
 
-| Role | Where | What the viewer saw |
-|---|---|---|
-| Europe | Power BI service, *Test as role* | Only France and Germany, revenue CAD 6.3M, "no credible budget in view" |
-| Pacific | Power BI Desktop, *View as* | Only Australia, revenue CAD 1.9M, tiles "No budget"; the cash-flow page is filled (operations −406,567, cash 135,941) |
+| Role | What the viewer saw | Matches the table below |
+|---|---|:---:|
+| Group | 9 reporting entities and the eliminations, revenue CAD 34.4M, +1.1% on credible budgets | ✓ |
+| North America | The six North American divisions only, revenue CAD 28.0M, +1.3% on credible budgets | ✓ |
+| Europe | France and Germany only, revenue CAD 6.3M, "no credible budget in view" | ✓ |
+| Pacific | Australia only, revenue CAD 1.9M, "No budget". Also opened in Desktop with *View as*: the cash-flow page is filled (operations −406,567, cash 135,941) | ✓ |
+| Regional access | Opened by an account that is **not** in the mapping table: no entity and no figure, so access is denied by default | ✓ |
 
-Both match the table below. In the service the test view did not load for Pacific in that session. North America, Group and the dynamic role were not opened this way; for them the evidence is the DAX check.
+What this does not show: a mapped user of `Regional access` in the service. The sample users are fictitious, so for them the evidence is the DAX check.
+
+*To repeat it:* open **My workspace** first, then the semantic model's menu → **Security** → the role's menu → **Test as role**. Opening the security page from a saved link leaves the report area empty.
 
 | Scenario | Role / user | Entities visible | Revenue | EBITDA | Cash | Balance sheet balances | What the answer sentence says |
 |---|---|---:|---:|---:|---:|:---:|---|
@@ -90,7 +95,9 @@ Both match the table below. In the service the test view did not load for Pacifi
 
 Cross-check: North America + Europe + Pacific = 36,185,471; minus eliminations (1,819,221) = the Group total, 34,366,250. *Entities visible* counts rows of the `Entity` table, which holds 15 rows: the 9 reporting entities, the eliminations entity and hierarchy nodes; the Overview's "9 reporting entities" counts only the first group.
 
-**Known limitation (partial perimeter).** Eliminations are visible only to the Group role and "All" users. A user who sees two regions (the sample FP&A analyst) gets no eliminations, so their revenue includes intercompany sales between those two regions and is overstated by that amount. The fix in production is to tag each elimination row with both counterparty regions and keep it when both are visible; until then, a partial-perimeter view is a sum of regions, not a consolidation.
+**Known limitation (partial perimeter).** Eliminations are visible only to the Group role and "All" users. The North America role therefore sees its divisions before intercompany eliminations: +1.3% (CAD +352K) on credible budgets, where the Group role sees +1.1% (CAD +295K). A user who sees two regions (the sample FP&A analyst) gets no eliminations, so their revenue includes intercompany sales between those two regions and is overstated by that amount. The fix in production is to tag each elimination row with both counterparty regions and keep it when both are visible; until then, a partial-perimeter view is a sum of regions, not a consolidation.
+
+**Known limitation (fixed text).** The company story on the Overview is fixed text. It names every region and its ownership share to every role, but no amounts.
 
 ## 3 · Measure review (509 measures)
 
