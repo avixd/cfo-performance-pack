@@ -1,56 +1,96 @@
 1
-00:00:00,000 --> 00:00:07,723
-CFO Performance Pack: month-end reporting for a fictional Canadian group, built in Power BI as code.
+00:00:00,000 --> 00:00:05,376
+Did we really beat budget?
 
 2
-00:00:08,523 --> 00:00:11,765
-Revenue is 21.9% above budget.
+00:00:05,976 --> 00:00:12,184
+The finished report in the Power BI service: nine pages, one question each.
 
 3
-00:00:12,065 --> 00:00:18,337
-But 94% of that beat came from outside North America, where budgets are weak or missing.
+00:00:12,534 --> 00:00:19,659
+Page one answers the four questions a CFO asks. The sentences are written by DAX.
 
 4
-00:00:18,637 --> 00:00:23,331
-On credible budgets, revenue is 0.2% below budget.
+00:00:20,259 --> 00:00:31,502
+The answer first: +21.9%, but 95% of the beat is from entities with weak or no budgets.
 
 5
-00:00:24,131 --> 00:00:32,877
-The bridge shows it: credible budgets +$352K, eliminations -$406K,
+00:00:31,852 --> 00:00:36,503
+Where budgets are credible, revenue is only 1.1% ahead.
 
 6
-00:00:33,177 --> 00:00:38,873
-weak budgets +$4.3M and no budget +$1.9M.
+00:00:36,853 --> 00:00:43,359
+And North America is $870K short on EBITDA, because costs ran over.
 
 7
-00:00:39,673 --> 00:00:47,609
-Costs ran $5.5M over budget, and North America is $870K short on EBITDA.
+00:00:43,709 --> 00:00:48,125
+The page ends with five decisions. Each has an owner and a date.
 
 8
-00:00:47,909 --> 00:00:52,411
-So the page ends with five decisions, each with an owner and a date.
+00:00:48,725 --> 00:00:51,325
+Now filter to one entity.
 
 9
-00:00:53,211 --> 00:01:02,021
-For the year, plan on $52.0M against a $45.8M target; $58.9M is the upside.
+00:00:51,675 --> 00:00:54,675
+Australia never had a budget.
 
 10
-00:01:02,321 --> 00:01:06,481
-Only 2 of the 6 entities with credible budgets are on track.
+00:00:55,025 --> 00:01:00,380
+So the tiles turn grey and the text rewrites itself. No budget, no verdict.
 
 11
-00:01:07,281 --> 00:01:15,132
-Every number traces to the ledger: any line drills to its rows, with currency, rate and source file.
+00:01:00,980 --> 00:01:07,679
+Click a bar, and the whole page follows. This is the Northeast division.
 
 12
-00:01:15,932 --> 00:01:23,420
-An independent pandas recalculation matches the model on 251 values, within one dollar.
+00:01:08,029 --> 00:01:12,402
+27% under budget, and behind in six of seven months.
 
 13
-00:01:23,720 --> 00:01:31,976
-Measures are reviewable TMDL, pages are generated from Python, and tests run on every push.
+00:01:13,002 --> 00:01:16,223
+Any number can be checked. Right-click net income …
 
 14
-00:01:32,776 --> 00:01:37,235
-Fictional data, real method. The full project is on GitHub.
+00:01:16,573 --> 00:01:19,173
+… and drill through to the ledger.
+
+15
+00:01:19,523 --> 00:01:26,073
+6,111 ledger rows, each with its rate and its source file.
+
+16
+00:01:26,423 --> 00:01:28,535
+The total ties to the statement.
+
+17
+00:01:29,135 --> 00:01:32,377
+Operations made $8.4M in cash.
+
+18
+00:01:32,727 --> 00:01:39,575
+Just as much left through equity movements the ledger does not explain: decision one.
+
+19
+00:01:40,175 --> 00:01:42,693
+The forecast can be replayed at any month-end.
+
+20
+00:01:43,043 --> 00:01:48,696
+Back in July, the plan said $49.1M. Today it says $52.0M.
+
+21
+00:01:49,046 --> 00:01:53,419
+Five methods are tested against last year, and their errors are shown.
+
+22
+00:01:54,019 --> 00:01:57,619
+And one click for dark mode.
+
+23
+00:01:58,219 --> 00:02:07,606
+335 values match an independent check, and the whole report is code.
+
+24
+00:02:08,206 --> 00:02:12,706
+Fictional data. Real method.
 

@@ -11,6 +11,7 @@ and pass their folder:   python -I scripts/build_video.py <model-folder> <output
 Add  --stills <folder>  to write one still per sentence instead of the video (check these first; they take seconds).
 Needs ffmpeg, OpenCV, Pillow, numpy, soundfile and kokoro-onnx. Captions sit under the report, never on it; an .srt is written too.
 """
+import hashlib
 import json
 import subprocess
 import sys
@@ -202,10 +203,20 @@ def main(model_dir, out, stills=None):
     from kokoro_onnx import Kokoro
     story = json.loads((FRAMES / 'storyboard.json').read_text())
     tts = Kokoro(str(Path(model_dir) / 'kokoro-v1.0.int8.onnx'), str(Path(model_dir) / 'voices-v1.0.bin'))
+
+    def speak(text, speed):
+        """Speech is slow to generate and never changes for the same sentence, so keep it next to the model files."""
+        kept = Path(model_dir) / 'speech' / (hashlib.sha256(f'{speed}|{text}'.encode()).hexdigest()[:16] + '.wav')
+        if not kept.exists():
+            kept.parent.mkdir(exist_ok=True)
+            a, rate = tts.create(text, voice='am_michael', speed=speed, lang='en-us')
+            sf.write(kept, a, rate)
+        return sf.read(kept, dtype='float32')
+
     voice, seconds, sr = {}, {}, 24000
     for si, sc in enumerate(story['scenes']):
         for li, ln in enumerate(sc['lines']):
-            a, sr = tts.create(ln.get('spoken') or ln['caption'], voice='am_michael', speed=story.get('speed', 1.0), lang='en-us')
+            a, sr = speak(ln.get('spoken') or ln['caption'], story.get('speed', 1.0))
             voice[(si, li)], seconds[(si, li)] = a, max(len(a) / sr, ln.get('min', 0))
     stage, sprite = Stage(FRAMES), cursor_sprite()
     tl, total = build_timeline(story, stage, seconds)
@@ -220,7 +231,7 @@ def main(model_dir, out, stills=None):
         return
     work = Path(tempfile.mkdtemp(prefix='video-'))
     enc = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
-                            '-c:v', 'libx264', '-crf', '20', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', str(work / 'v.mp4')], stdin=subprocess.PIPE)
+                            '-c:v', 'libx264', '-crf', '23', '-preset', 'medium', '-pix_fmt', 'yuv420p', str(work / 'v.mp4')], stdin=subprocess.PIPE)
     navy, n = np.full((H, W, 3), NAVY, np.uint8), int(round(total * FPS))
     starts = [e['t0'] for e in tl if e['line'] == 0]
     j = 0

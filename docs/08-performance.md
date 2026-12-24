@@ -113,6 +113,8 @@ Both are formula-engine bound: the storage engine answers in 0.7 s and the rest 
 
 The open item above (every page's slowest visual under 3 s) is **not met**. It is kept as the target for a production deployment, not for this portfolio build.
 
+**24 Dec 2026, one observation in the service:** going back to a page that was already opened in the session sends no query at all; the browser keeps the results. The first visit is what costs time. The pages were not timed again after the 17-23 Dec layout changes, so the table above and the one below describe the earlier layouts.
+
 ## Against the 2-second target (17 Dec 2026)
 
 The 10-second review set a target of **2 s per page** (page done, warm cache) and asked for the misses to be reported, not optimised away (owner's decision, 16 Dec 2026: no further performance work in this build). The last measurement is the 16 Dec Desktop run above.

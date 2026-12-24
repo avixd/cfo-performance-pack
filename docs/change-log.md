@@ -1,6 +1,6 @@
 # Change log
 
-## 23 Dec 2026 · Rescore, three refactors, one rule corrected (branch `improve/nine-bar`)
+## 23-24 Dec 2026 · Close-out: rescore, three refactors, one rule corrected, two reviews
 
 **Why.** The project was scored again against its own brief before closing. The self-review found one real defect (a budget rule that judged budgets by their own results), code that was hard to maintain, and pages that told the story in slightly different ways.
 
@@ -56,6 +56,8 @@ A sceptical CFO and a Power BI architect (separate AI reviewers, not told the au
 **Why the tests had not caught the headline:** the independent recalculation covered revenue, budget and profit, but not the credible-budget variance. It now covers that figure, core EBITDA, operating cash flow and equity movements in every slicer scenario: 335 values instead of 251.
 
 **Not changed, with reasons.** Days for an entity in its first year are overstated (Australia: seven months of revenue in a twelve-month denominator; without it group receivable days would be 54.6, not 55.9): documented in the README. Headcount has no budget, so the calculation group's Budget item does not apply to it; no visual asks for it.
+
+**Clean start.** Power BI Desktop was restarted and the project opened from files identical to `main`, with no data. A refresh from the public repository loaded 50,687 ledger rows, and the checks below were run on that copy before it was published.
 
 **Checks.** 50,687 ledger rows, as before. DAX against the independent pandas recalculation: 335 of 335 values. Eleven live integrity checks pass. The new one exists because of a miss: one shared function used a reserved word (`absolute`) as a parameter name, so eight forecast measures failed in Power BI although every static test passed. Best Practice Analyzer: 0 findings, and two exemptions fewer than before.
 
@@ -118,8 +120,8 @@ Two independent agent reviews (a sceptical CFO and a Power BI architect, labelle
 |---|---|
 | ~~Notes page scrolls~~ | Closed 23 Dec 2026 |
 | Pages whose layout changed are not re-measured | Performance Analyzer timings for Overview, Executive, Budget vs Actual, Data Quality and Rolling Forecast are from the 16 Dec layout |
-| RLS enforcement in the Power BI service | Role filters were checked with DAX; a "Test as role" check in the service is still to do |
-| Service copy and portfolio site | The published report and the portfolio tile still show the 16 Dec version until this branch is approved and merged |
+| Row-level security in the Power BI service, roles other than Europe | *Test as role* confirmed Europe on 24 Dec 2026; the test view did not load for Pacific, so the other roles are checked with DAX only |
+| ~~Service copy and portfolio site~~ | Closed 24 Dec 2026: published, refreshed in the service, portfolio tile and video updated |
 | ~~Bar charts on Budget vs Actual scroll~~ | Closed 23 Dec 2026 |
 | ~~DAX duplication~~ | Closed 23 Dec 2026: shared DAX functions (they left preview in June 2026; the earlier note here was out of date) |
 | ~~Currency translation in calculated columns; elimination keys hard-coded~~ | Closed 23 Dec 2026: both moved to Power Query, eliminations read a mapping table |
