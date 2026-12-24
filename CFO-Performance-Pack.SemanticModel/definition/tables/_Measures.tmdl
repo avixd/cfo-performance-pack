@@ -33,7 +33,7 @@ table _Measures
 		lineageTag: 8f512a59-549d-527e-a031-5bd9c1089a5c
 
 	/// Fiscal-year label of the selected month, e.g. FY2027.
-	measure 'Selected Fiscal Year' = VAR m = [Selected Month] RETURN "FY" & Fiscal.Year ( m )
+	measure 'Selected Fiscal Year' = VAR m = [Selected Month] RETURN IF ( ISBLANK ( m ), "no data", "FY" & Fiscal.Year ( m ) )
 		isHidden
 		displayFolder: 0 Base
 		lineageTag: dbd056b0-2852-55be-b0a3-8b721dd86229
@@ -996,10 +996,10 @@ table _Measures
 	measure Headline =
 			VAR share = [Beat Outside Core Text] VAR cr = [Revenue Var % Credible]
 			VAR credible = IF ( ISBLANK ( cr ), "no entity in view has a credible budget.", "on credible budgets revenue is " & Fmt.PctSigned ( cr ) & "." )
-			RETURN SWITCH ( TRUE (),
+			RETURN IF ( ISBLANK ( [As Of Month] ), [Selection Note], SWITCH ( TRUE (),
 			    NOT [Has Revenue Budget], "No revenue budget in this selection: revenue " & Fmt.Money ( [Revenue] ) & ", EBITDA " & Fmt.Money ( [EBITDA] ) & ".",
 			    NOT ISBLANK ( share ), "Revenue " & Fmt.PctSigned ( [Revenue Var % vs Budget] ) & " vs budget, but " & share & " came from entities outside " & [Core Region] & " with weak or no budgets; " & credible,
-			    "Revenue " & Fmt.PctSigned ( [Revenue Var % vs Budget] ) & " vs budget, EBITDA " & Fmt.PctSigned ( [EBITDA Var % vs Budget] ) & IF ( ABS ( cr - [Revenue Var % vs Budget] ) < 0.0005 && NOT ISBLANK ( cr ), ".", "; " & credible ) )
+			    "Revenue " & Fmt.PctSigned ( [Revenue Var % vs Budget] ) & " vs budget, EBITDA " & Fmt.PctSigned ( [EBITDA Var % vs Budget] ) & IF ( ABS ( cr - [Revenue Var % vs Budget] ) < 0.0005 && NOT ISBLANK ( cr ), ".", "; " & credible ) ) )
 		isHidden
 		displayFolder: 6 Narrative
 		lineageTag: f25fa65d-ea2e-538e-810f-79f356ba544a
@@ -1015,10 +1015,10 @@ table _Measures
 	/// Answer 1, growth: total, like-for-like and core-region growth, unbudgeted revenue and the credible-budget variance.
 	measure 'Insight Perimeter' =
 			VAR nb = [Revenue Unbudgeted] VAR g = [Revenue Growth %] VAR og = [Organic Growth %] VAR gc = [Revenue Growth Core] VAR cr = [Revenue Var % Credible]
-			RETURN IF ( ISBLANK ( g ), "No revenue in the same period last year to compare with", "Revenue is " & Fmt.PctSigned ( g ) & " vs last year" & IF ( ABS ( g - og ) < 0.0005, "", ", " & Fmt.PctSigned ( og ) & " like for like" ) )
+			RETURN IF ( ISBLANK ( [As Of Month] ), [Selection Note], IF ( ISBLANK ( g ), "No revenue in the same period last year to compare with", "Revenue is " & Fmt.PctSigned ( g ) & " vs last year" & IF ( ABS ( g - og ) < 0.0005, "", ", " & Fmt.PctSigned ( og ) & " like for like" ) )
 			    & IF ( NOT ISBLANK ( gc ) && ABS ( g - gc ) > 0.0005, IF ( gc >= og, " and ", IF ( gc < 0, " but ", " but only " ) ) & Fmt.PctSigned ( gc ) & " in " & [Core Label], "" ) & ". "
 			    & IF ( nb > 0, [Currency Label] & " " & Fmt.Money ( nb ) & " has no budget behind it. ", "" )
-			    & IF ( ISBLANK ( cr ), "No entity in view has a credible budget.", "On credible budgets revenue is " & Fmt.PctSigned ( cr ) & " vs budget." )
+			    & IF ( ISBLANK ( cr ), "No entity in view has a credible budget.", "On credible budgets revenue is " & Fmt.PctSigned ( cr ) & " vs budget." ) )
 		isHidden
 		displayFolder: 6 Narrative
 		lineageTag: 1d0c2e8d-f8fa-5fa8-af9e-617136b3ac5a
@@ -1769,8 +1769,8 @@ table _Measures
 	/// The funding answer: what operations generated, what equity movements and capital expenditure used, and what that did to cash.
 	measure 'Sub Cash' =
 			VAR cfo = [Cash from Operations] VAR eq = [Equity Roll-forward Gap] VAR cx = [Capital Expenditure] VAR c = [Cash Change YTD]
-			RETURN IF ( NOT [Has Opening Balance], "No opening balance before the ledger starts (" & FORMAT ( [Ledger Start], "mmm yyyy" ) & "), so cash movements are not shown.",
-			    "Since " & [Year-End Label] & ": operations " & Fmt.MoneySigned ( cfo ) & ", equity movements other than profit " & Fmt.MoneySigned ( eq ) & ", capex " & Fmt.MoneySigned ( cx ) & "; cash " & Fmt.MoneySigned ( c ) & "." )
+			RETURN IF ( ISBLANK ( [As Of Month] ), "No data in view.", IF ( NOT [Has Opening Balance], "No opening balance before the ledger starts (" & FORMAT ( [Ledger Start], "mmm yyyy" ) & "), so cash movements are not shown.",
+			    "Since " & [Year-End Label] & ": operations " & Fmt.MoneySigned ( cfo ) & ", equity movements other than profit " & Fmt.MoneySigned ( eq ) & ", capex " & Fmt.MoneySigned ( cx ) & "; cash " & Fmt.MoneySigned ( c ) & "." ) )
 		isHidden
 		displayFolder: 6 Narrative\Subtitles
 		lineageTag: f5caa0f5-2252-5cd0-9fdb-d589dc98c2e2
@@ -1797,7 +1797,7 @@ table _Measures
 		lineageTag: 1688cde7-ddba-57dc-a38a-ba0be37e5120
 
 	/// Page title of the Overview page.
-	measure 'PT Overview' = "Company Overview · " & [Selected Fiscal Year] & " month " & [Fiscal Month Of Selection] & " of 12 · " & [Currency Label]
+	measure 'PT Overview' = IF ( ISBLANK ( [As Of Month] ), "Company Overview · no data", "Company Overview · " & [Selected Fiscal Year] & " month " & [Fiscal Month Of Selection] & " of 12 · " & [Currency Label] )
 		isHidden
 		displayFolder: 6 Narrative\Page headers
 		lineageTag: 377abf3f-178c-551a-8fc5-e17a4f5c62bf
@@ -1845,8 +1845,7 @@ table _Measures
 		lineageTag: 8a9a3799-ce47-554d-a2b3-a43ed169302c
 
 	/// Page subtitle of the Executive page: the key figures in one line.
-	measure 'PS Executive' =
-			IF ( NOT [Has Revenue Budget], "No budget for this selection · revenue " & Fmt.Money ( [Revenue] ) & " · EBITDA " & Fmt.Money ( [EBITDA] ), "Revenue " & Fmt.PctSigned ( [Revenue Var % vs Budget] ) & " vs budget · EBITDA " & Fmt.PctSigned ( [EBITDA Var % vs Budget] ) & " · net income outlook " & Fmt.MoneySigned ( [Net Income Outlook FY] - [Net Income Budget FY] ) & " vs FY budget" )
+	measure 'PS Executive' = IF ( ISBLANK ( [As Of Month] ), "No data in view", IF ( NOT [Has Revenue Budget], "No budget for this selection · revenue " & Fmt.Money ( [Revenue] ) & " · EBITDA " & Fmt.Money ( [EBITDA] ), "Revenue " & Fmt.PctSigned ( [Revenue Var % vs Budget] ) & " vs budget · EBITDA " & Fmt.PctSigned ( [EBITDA Var % vs Budget] ) & " · net income outlook " & Fmt.MoneySigned ( [Net Income Outlook FY] - [Net Income Budget FY] ) & " vs FY budget" ) )
 		isHidden
 		displayFolder: 6 Narrative\Page headers
 		lineageTag: d5f50349-82ea-5ad0-a2b7-0ab13ed0e3cb
@@ -1893,7 +1892,7 @@ table _Measures
 		lineageTag: d20ba948-6952-512f-8bf9-6e1c133e40f1
 
 	/// Refresh time (UTC) and the close month, shown top right on every page.
-	measure 'Last Refreshed' = "Refreshed " & FORMAT ( MAX ( 'Refresh Info'[Refreshed At] ), "dd mmm yyyy hh:nn" ) & " UTC · books closed " & FORMAT ( [As Of Month], "mmm yyyy" )
+	measure 'Last Refreshed' = "Refreshed " & FORMAT ( MAX ( 'Refresh Info'[Refreshed At] ), "dd mmm yyyy hh:nn" ) & " UTC" & IF ( ISBLANK ( [As Of Month] ), "", " · books closed " & FORMAT ( [As Of Month], "mmm yyyy" ) )
 		isHidden
 		displayFolder: 10 Layout
 		lineageTag: bb21370a-3a5c-5c68-a1ad-aac5c3eb8502
@@ -1968,10 +1967,10 @@ table _Measures
 	/// Overview subtitle: the finding in one line (share of the revenue beat from outside the core region, and revenue on credible budgets).
 	measure 'Answer Short' =
 			VAR share = [Beat Outside Core Text] VAR cr = [Revenue Var % Credible]
-			RETURN SWITCH ( TRUE (),
+			RETURN IF ( ISBLANK ( [As Of Month] ), [Selection Note], SWITCH ( TRUE (),
 			    NOT [Has Revenue Budget], IF ( ISBLANK ( [Revenue PY] ), "No budget and no prior year for this selection: judge it on margin and cash.", "No budget for this selection: compare with last year instead." ),
 			    NOT ISBLANK ( share ), "Revenue " & Fmt.PctSigned ( [Revenue Var % vs Budget] ) & " vs budget, but " & share & " came from outside " & [Core Region] & "; on credible budgets " & Fmt.PctSigned ( cr ) & ".",
-			    "Revenue " & Fmt.PctSigned ( [Revenue Var % vs Budget] ) & " vs budget" & IF ( ISBLANK ( cr ), "; no credible budget in view.", "; on credible budgets " & Fmt.PctSigned ( cr ) & "." ) )
+			    "Revenue " & Fmt.PctSigned ( [Revenue Var % vs Budget] ) & " vs budget" & IF ( ISBLANK ( cr ), "; no credible budget in view.", "; on credible budgets " & Fmt.PctSigned ( cr ) & "." ) ) )
 		isHidden
 		displayFolder: 10 Layout
 		lineageTag: e3c8ce99-c7b1-5c2b-9766-cf2c856c5367
@@ -2048,8 +2047,7 @@ table _Measures
 		lineageTag: dd1b6760-af7a-52b2-b7a6-6abb47cbd4ad
 
 	/// Executive sentence 1: what happened (revenue and EBITDA against budget, full-year net income outlook against budget).
-	measure 'Exec What Happened' =
-			IF ( NOT [Has Revenue Budget], "Revenue " & Fmt.Money ( [Revenue] ) & " and EBITDA " & Fmt.Money ( [EBITDA] ) & " with no budget for this selection; full-year net income " & IF ( MONTH ( [Selected Month] ) = 3, "closed at ", "is heading for " ) & Fmt.Money ( [Net Income Outlook FY] ) & ".", "Revenue " & Fmt.Money ( [Revenue] ) & " is " & Fmt.PctSigned ( [Revenue Var % vs Budget] ) & " vs budget and EBITDA " & Fmt.Money ( [EBITDA] ) & " is " & Fmt.PctSigned ( [EBITDA Var % vs Budget] ) & "; full-year net income " & IF ( MONTH ( [Selected Month] ) = 3, "closed at ", "is heading for " ) & Fmt.Money ( [Net Income Outlook FY] ) & " against a " & Fmt.Money ( [Net Income Budget FY] ) & " budget." )
+	measure 'Exec What Happened' = IF ( ISBLANK ( [As Of Month] ), [Selection Note], IF ( NOT [Has Revenue Budget], "Revenue " & Fmt.Money ( [Revenue] ) & " and EBITDA " & Fmt.Money ( [EBITDA] ) & " with no budget for this selection; full-year net income " & IF ( MONTH ( [Selected Month] ) = 3, "closed at ", "is heading for " ) & Fmt.Money ( [Net Income Outlook FY] ) & ".", "Revenue " & Fmt.Money ( [Revenue] ) & " is " & Fmt.PctSigned ( [Revenue Var % vs Budget] ) & " vs budget and EBITDA " & Fmt.Money ( [EBITDA] ) & " is " & Fmt.PctSigned ( [EBITDA Var % vs Budget] ) & "; full-year net income " & IF ( MONTH ( [Selected Month] ) = 3, "closed at ", "is heading for " ) & Fmt.Money ( [Net Income Outlook FY] ) & " against a " & Fmt.Money ( [Net Income Budget FY] ) & " budget." ) )
 		isHidden
 		displayFolder: 6 Narrative
 		lineageTag: 107a485d-4e38-5bb5-aa12-2c8733db3e33
@@ -2058,17 +2056,16 @@ table _Measures
 	measure 'Exec Why' =
 			VAR share = [Beat Outside Core Text] VAR rv = [Revenue Var vs Budget] VAR eb = [EBITDA Var vs Budget]
 			VAR rc = [Revenue Var Core] VAR ec = [EBITDA Var Core] VAR cc = ec - rc
-			RETURN SWITCH ( TRUE (),
+			RETURN IF ( ISBLANK ( [As Of Month] ), "No entity is visible to this account, or the model has not been refreshed.", SWITCH ( TRUE (),
 			    NOT [Has Revenue Budget], "There is no budget to explain a variance against in this selection.",
 			    NOT ISBLANK ( share ), "Perimeter, not performance: " & share & " came from entities with weak or no budgets. In " & [Core Label] & ", where budgets are credible, revenue is " & Fmt.MoneySigned ( rc ) & " but costs ran " & Fmt.Money ( ABS ( cc ) ) & IF ( cc < 0, " over", " under" ) & ", so EBITDA is " & Fmt.MoneySigned ( ec ) & ".",
-			    "Revenue is " & Fmt.MoneySigned ( rv ) & " vs budget and costs ran " & Fmt.Money ( ABS ( eb - rv ) ) & IF ( eb < rv, " over", " under" ) & ", so EBITDA is " & Fmt.MoneySigned ( eb ) & " vs budget." )
+			    "Revenue is " & Fmt.MoneySigned ( rv ) & " vs budget and costs ran " & Fmt.Money ( ABS ( eb - rv ) ) & IF ( eb < rv, " over", " under" ) & ", so EBITDA is " & Fmt.MoneySigned ( eb ) & " vs budget." ) )
 		isHidden
 		displayFolder: 6 Narrative
 		lineageTag: 1f3b4b2b-9b0b-5c3e-95e6-1b31e5bd8894
 
 	/// Executive sentence 3: what to do (judge on credible budgets and the core region, rebase budgets, plan on the budget-based outlook).
-	measure 'Exec What To Do' =
-			IF ( NOT [Has Revenue Budget], "Set a budget for this selection before judging its performance; until then " & IF ( ISBLANK ( [Revenue PY] ), "judge it on margin and cash, because it has no prior year either.", "compare it with the prior year." ), IF ( ISBLANK ( [Revenue Var % Credible] ) || ISBLANK ( [EBITDA Var Core] ), "No entity in this selection has a credible budget (each was built on a start-up year): rebase them before using the variances, and plan the year on the budget-based outlook.", "Judge performance on credible budgets (revenue " & Fmt.PctSigned ( [Revenue Var % Credible] ) & ") and on " & [Core Label] & " (EBITDA " & Fmt.MoneySigned ( [EBITDA Var Core] ) & ")" & IF ( ISEMPTY ( FILTER ( VALUES ( Entity[EntityName] ), [Entity Budget Status] IN { "Weak", "No budget" } ) ), "", "; rebase the newer entities' budgets" ) & "; plan the year on the budget-based outlook and treat the run-rate view as upside." ) )
+	measure 'Exec What To Do' = IF ( ISBLANK ( [As Of Month] ), "Use Request support to ask for access to a region.", IF ( NOT [Has Revenue Budget], "Set a budget for this selection before judging its performance; until then " & IF ( ISBLANK ( [Revenue PY] ), "judge it on margin and cash, because it has no prior year either.", "compare it with the prior year." ), IF ( ISBLANK ( [Revenue Var % Credible] ) || ISBLANK ( [EBITDA Var Core] ), "No entity in this selection has a credible budget (each was built on a start-up year): rebase them before using the variances, and plan the year on the budget-based outlook.", "Judge performance on credible budgets (revenue " & Fmt.PctSigned ( [Revenue Var % Credible] ) & ") and on " & [Core Label] & " (EBITDA " & Fmt.MoneySigned ( [EBITDA Var Core] ) & ")" & IF ( ISEMPTY ( FILTER ( VALUES ( Entity[EntityName] ), [Entity Budget Status] IN { "Weak", "No budget" } ) ), "", "; rebase the newer entities' budgets" ) & "; plan the year on the budget-based outlook and treat the run-rate view as upside." ) ) )
 		isHidden
 		displayFolder: 6 Narrative
 		lineageTag: a890a414-2ac9-5196-b9e8-1fccb3e878bc
@@ -2452,10 +2449,10 @@ table _Measures
 
 	/// Narrative: how much of the revenue and EBITDA result is exchange-rate translation rather than trading.
 	measure 'Insight Currency' =
-			VAR fr = [Revenue FX Effect] VAR fe = [EBITDA FX Effect] VAR rv = [Revenue Var vs Budget]
+			VAR fr = [Revenue FX Effect] VAR fe = [EBITDA FX Effect] VAR rv = [Revenue Var vs Budget] VAR b = [Has Revenue Budget]
 			RETURN IF ( ISBLANK ( fr ), "No foreign-currency activity in this selection.",
-			    "Exchange rates versus budget rates " & IF ( fr >= 0, "added ", "removed " ) & Fmt.Money ( ABS ( fr ) ) & " of revenue (" & FORMAT ( ABS ( DIVIDE ( fr, rv ) ), "0%" ) & " of the variance) and "
-			        & IF ( fe >= 0, "added ", "removed " ) & Fmt.Money ( ABS ( fe ) ) & " of EBITDA. At constant currency revenue is " & Fmt.PctSigned ( [Revenue Var % vs Budget (constant currency)] ) & " vs budget." )
+			    "Exchange rates versus budget rates " & IF ( fr >= 0, "added ", "removed " ) & Fmt.Money ( ABS ( fr ) ) & " of revenue" & IF ( b, " (" & FORMAT ( ABS ( DIVIDE ( fr, rv ) ), "0%" ) & " of the variance)", "" ) & " and "
+			        & IF ( fe >= 0, "added ", "removed " ) & Fmt.Money ( ABS ( fe ) ) & " of EBITDA." & IF ( b, " At constant currency revenue is " & Fmt.PctSigned ( [Revenue Var % vs Budget (constant currency)] ) & " vs budget.", "" ) )
 		isHidden
 		displayFolder: 6 Narrative
 		lineageTag: 8982f72e-e41b-5552-9093-c33f2cc178ab
@@ -3409,7 +3406,7 @@ table _Measures
 			VAR selected = CALCULATETABLE ( VALUES ( 'Date'[Month] ), ALLSELECTED ( 'Date' ) )
 			VAR picked = MAXX ( selected, 'Date'[Month] )
 			VAR anyClosed = NOT ISEMPTY ( FILTER ( selected, 'Date'[Month] <= asOf ) )
-			RETURN IF ( NOT anyClosed && picked > asOf, "Selected months are not closed yet: showing " & FORMAT ( asOf, "mmm yyyy" ), "" )
+			RETURN IF ( ISBLANK ( [As Of Month] ), "⚠ No data to show: ask for access with Request support", IF ( NOT anyClosed && picked > asOf, "Selected months are not closed yet: showing " & FORMAT ( asOf, "mmm yyyy" ), "" ) )
 		isHidden
 		displayFolder: 10 Layout
 		lineageTag: e60de794-5b4b-57e7-bad8-d8c210376a20
