@@ -4075,7 +4075,7 @@ Insight subtitle: one sentence computed from the data behind the visual; rewrite
 VAR t = ADDCOLUMNS ( VALUES ( Department[DepartmentName] ), "@v", [Operating Expenses Var vs Budget] )
 VAR worst2 = TOPN ( 2, FILTER ( t, [@v] < 0 ), [@v], ASC )
 VAR o = [Operating Expenses Var vs Budget]
-RETURN IF ( NOT [Has Revenue Budget], "No budget to compare with.", IF ( o < 0, FORMAT ( DIVIDE ( SUMX ( worst2, [@v] ), o ), "0%" ) & ": " & CONCATENATEX ( worst2, Department[DepartmentName], ", " ) & ".", "Operating expenses are within budget." ) )
+RETURN IF ( NOT [Has Revenue Budget], "No budget to compare with.", IF ( o < 0, FORMAT ( DIVIDE ( SUMX ( worst2, [@v] ), o ), "0%" ) & " of the overrun: " & CONCATENATEX ( worst2, Department[DepartmentName], ", " ) & ".", "Operating expenses are within budget." ) )
 ```
 
 **Sub PL**  
