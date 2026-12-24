@@ -1952,7 +1952,7 @@ IF ( ISBLANK ( [Metric Budget FY] ), [Col Muted], IF ( ISBLANK ( [Metric Entitie
 ```
 
 **Entity Budget Status Color**  
-Red for entities with no budget, amber for under-budgeted entities, neutral otherwise.
+Amber for entities with no budget or a weak one, neutral otherwise.
 ```dax
 SWITCH ( [Entity Budget Status], "No budget", [Col Warn], "Weak", [Col Warn], [Col Text] )
 ```

@@ -1158,7 +1158,7 @@ table _Measures
 		displayFolder: 6 Narrative
 		lineageTag: 5743f2f0-129c-5925-92e7-cfc7cf45380c
 
-	/// Red for entities with no budget, amber for under-budgeted entities, neutral otherwise.
+	/// Amber for entities with no budget or a weak one, neutral otherwise.
 	measure 'Entity Budget Status Color' = SWITCH ( [Entity Budget Status], "No budget", [Col Warn], "Weak", [Col Warn], [Col Text] )
 		isHidden
 		displayFolder: 8 Formatting
