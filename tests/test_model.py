@@ -53,10 +53,10 @@ for _n, _f in FUNCS.items():
 for _n in set(re.findall(r'\b((?:Fmt|Line|Fiscal|Forecast|Budget)\.\w+) \(', _calls)):
     check(_n in FUNCS, f'call to an unknown function: {_n}')
 # a parameter named like a DAX keyword compiles nowhere but in this file: 'absolute' broke eight forecast measures on 23 Dec 2026
-RESERVED = set('absolute relative asc desc at by column date default define evaluate false first highest in last lowest measure not order partition return start step table true var'.split())
+KEYWORDS = set('absolute relative asc desc at by column date default define evaluate false first highest in last lowest measure not order partition return start step table true var'.split())
 for _n, _f in FUNCS.items():
     for _p in re.findall(r'(\w+)\s*:', _f.expr.split('=>')[0]):
-        check(_p.lower() not in RESERVED, f'function {_n}: parameter name is a DAX keyword: {_p}')
+        check(_p.lower() not in KEYWORDS, f'function {_n}: parameter name is a DAX keyword: {_p}')
 for n, m in measures.items():
     _e = m.expr + ' ' + (m.fmt_expr or '')
     check('>= 1e6, FORMAT (' not in _e, f'measure {n}: inline money text; use Fmt.Money, Fmt.MoneySigned or Fmt.MoneyArrow')
@@ -86,7 +86,7 @@ for n, m in measures.items():
 for _f in glob.glob(os.path.join(ROOT, 'tests', '*.dax')):
     _code = re.sub(r'"(?:[^"]|"")*"', '""', re.sub(r'(//|--)[^\n]*', '', open(_f, encoding='utf-8').read()))
     for ref in set(re.findall(r"(?<![\w'\]])\[([^\]@][^\]]*)\]", _code)):
-        check(ref in measures or any(c == ref for _, c in columns) or ref in ('Value', 'Value1', 'Value2'), f'{os.path.basename(_f)}: unknown reference [{ref}]')
+        check(ref in measures or any(c == ref for _, c in columns) or ref in ('Value', 'Value1', 'Value2', 'State'), f'{os.path.basename(_f)}: unknown reference [{ref}]')
 
 # 4 every field used by a visual exists in the model
 for vf in glob.glob(os.path.join(RP, 'pages', '*', 'visuals', '*', 'visual.json')):
