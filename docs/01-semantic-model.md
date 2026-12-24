@@ -1428,7 +1428,7 @@ Filter for CALCULATE: the accounts mapped to a report line (Report Line Map), ap
     )
 ```
 
-**Fmt.Money** · used 50 times  
+**Fmt.Money** · used 47 times  
 Amount as text for a sentence: $ millions to one decimal, whole thousands below 1M, negatives in brackets. Blank stays blank.
 ```dax
 ( x : NUMERIC ) =>
@@ -1443,7 +1443,7 @@ Amount as text for a sentence: $ millions to one decimal, whole thousands below 
     )
 ```
 
-**Fmt.MoneySigned** · used 44 times  
+**Fmt.MoneySigned** · used 47 times  
 Variance as text for a sentence: the same units as Fmt.Money with an explicit + or -.
 ```dax
 ( x : NUMERIC ) =>
@@ -3062,7 +3062,7 @@ VAR credible = IF ( ISBLANK ( cr ), "no entity in view has a credible budget.", 
 RETURN SWITCH ( TRUE (),
     NOT [Has Revenue Budget], "No revenue budget in this selection: revenue " & Fmt.Money ( [Revenue] ) & ", EBITDA " & Fmt.Money ( [EBITDA] ) & ".",
     NOT ISBLANK ( share ), "Revenue " & Fmt.PctSigned ( [Revenue Var % vs Budget] ) & " vs budget, but " & share & " came from entities outside " & [Core Region] & " with weak or no budgets; " & credible,
-    "Revenue " & Fmt.PctSigned ( [Revenue Var % vs Budget] ) & " vs budget, EBITDA " & Fmt.PctSigned ( [EBITDA Var % vs Budget] ) & "; " & credible )
+    "Revenue " & Fmt.PctSigned ( [Revenue Var % vs Budget] ) & " vs budget, EBITDA " & Fmt.PctSigned ( [EBITDA Var % vs Budget] ) & IF ( ABS ( cr - [Revenue Var % vs Budget] ) < 0.0005 && NOT ISBLANK ( cr ), ".", "; " & credible ) )
 ```
 
 **Beat Outside Core Text**  
@@ -3075,9 +3075,9 @@ RETURN IF ( NOT ISBLANK ( rc ) && rv > 0 && rv - rc >= 1 && rv - rc > 0.5 * rv, 
 **Insight Perimeter**  
 Answer 1, growth: total, like-for-like and core-region growth, unbudgeted revenue and the credible-budget variance.
 ```dax
-VAR nb = [Revenue Unbudgeted] VAR g = [Revenue Growth %] VAR gc = [Revenue Growth Core] VAR cr = [Revenue Var % Credible]
-RETURN "Revenue is " & Fmt.PctSigned ( g ) & " vs last year, " & Fmt.PctSigned ( [Organic Growth %] ) & " like for like"
-    & IF ( NOT ISBLANK ( gc ) && ABS ( g - gc ) > 0.0005, IF ( gc >= g, " and ", IF ( gc < 0, " but ", " but only " ) ) & Fmt.PctSigned ( gc ) & " in " & [Core Label], "" ) & ". "
+VAR nb = [Revenue Unbudgeted] VAR g = [Revenue Growth %] VAR og = [Organic Growth %] VAR gc = [Revenue Growth Core] VAR cr = [Revenue Var % Credible]
+RETURN IF ( ISBLANK ( g ), "No revenue in the same period last year to compare with", "Revenue is " & Fmt.PctSigned ( g ) & " vs last year" & IF ( ABS ( g - og ) < 0.0005, "", ", " & Fmt.PctSigned ( og ) & " like for like" ) )
+    & IF ( NOT ISBLANK ( gc ) && ABS ( g - gc ) > 0.0005, IF ( gc >= og, " and ", IF ( gc < 0, " but ", " but only " ) ) & Fmt.PctSigned ( gc ) & " in " & [Core Label], "" ) & ". "
     & IF ( nb > 0, [Currency Label] & " " & Fmt.Money ( nb ) & " has no budget behind it. ", "" )
     & IF ( ISBLANK ( cr ), "No entity in view has a credible budget.", "On credible budgets revenue is " & Fmt.PctSigned ( cr ) & " vs budget." )
 ```
@@ -3097,7 +3097,7 @@ Answer 3, outlook: full-year net income against budget, the core region apart, a
 VAR g = [Net Income Outlook FY] - [Net Income Budget FY] VAR gc = [Net Income Outlook Gap Core]
 VAR nb = Budget.MissingAhead ( [Selected Month] )
 RETURN IF ( ISBLANK ( [Net Income Budget FY] ), "No full-year budget for this selection.",
-    IF ( MONTH ( [Selected Month] ) = 3, "Net income closed at ", "Net income is heading for " ) & [Currency Label] & " " & Fmt.Money ( [Net Income Outlook FY] ) & " vs budget " & Fmt.Money ( [Net Income Budget FY] ) & " (" & Fmt.MoneySigned ( g ) & IF ( ISBLANK ( gc ), "", "; " & [Core Label] & " " & Fmt.MoneySigned ( gc ) ) & ")" & IF ( MONTH ( [Selected Month] ) = 3, "", ", if the remaining months land on budget" )
+    IF ( MONTH ( [Selected Month] ) = 3, "Net income closed at ", "Net income is heading for " ) & [Currency Label] & " " & Fmt.Money ( [Net Income Outlook FY] ) & " vs budget " & Fmt.Money ( [Net Income Budget FY] ) & " (" & Fmt.MoneySigned ( g ) & IF ( ISBLANK ( gc ) || ABS ( g - gc ) < 1, "", "; " & [Core Label] & " " & Fmt.MoneySigned ( gc ) ) & ")" & IF ( MONTH ( [Selected Month] ) = 3, "", ", if the remaining months land on budget" )
         & IF ( ISBLANK ( nb ), ".", "; " & nb & " no budget, so later months there count as zero." ) )
 ```
 
@@ -3189,14 +3189,14 @@ VAR share = [Beat Outside Core Text] VAR rv = [Revenue Var vs Budget] VAR eb = [
 VAR rc = [Revenue Var Core] VAR ec = [EBITDA Var Core] VAR cc = ec - rc
 RETURN SWITCH ( TRUE (),
     NOT [Has Revenue Budget], "There is no budget to explain a variance against in this selection.",
-    NOT ISBLANK ( share ), "Perimeter, not performance: " & share & " came from entities with weak or no budgets. In " & [Core Label] & ", where budgets are credible, revenue is " & Fmt.MoneySigned ( rc ) & " but costs ran " & Fmt.Money ( ABS ( cc ) ) & IF ( cc < 0, " over", " under" ) & ", so EBITDA is " & Fmt.MoneySigned ( ec ) & " vs budget.",
+    NOT ISBLANK ( share ), "Perimeter, not performance: " & share & " came from entities with weak or no budgets. In " & [Core Label] & ", where budgets are credible, revenue is " & Fmt.MoneySigned ( rc ) & " but costs ran " & Fmt.Money ( ABS ( cc ) ) & IF ( cc < 0, " over", " under" ) & ", so EBITDA is " & Fmt.MoneySigned ( ec ) & ".",
     "Revenue is " & Fmt.MoneySigned ( rv ) & " vs budget and costs ran " & Fmt.Money ( ABS ( eb - rv ) ) & IF ( eb < rv, " over", " under" ) & ", so EBITDA is " & Fmt.MoneySigned ( eb ) & " vs budget." )
 ```
 
 **Exec What To Do**  
 Executive sentence 3: what to do (judge on credible budgets and the core region, rebase budgets, plan on the budget-based outlook).
 ```dax
-IF ( NOT [Has Revenue Budget], "Set a budget for this selection before judging its performance; until then compare it with the prior year and with the plan for the year.", IF ( ISBLANK ( [Revenue Var % Credible] ) || ISBLANK ( [EBITDA Var Core] ), "No entity in this selection has a credible budget (each was built on a start-up year): rebase them before using the variances, and plan the year on the budget-based outlook.", "Judge performance on credible budgets (revenue " & Fmt.PctSigned ( [Revenue Var % Credible] ) & ") and on " & [Core Label] & " (EBITDA " & Fmt.MoneySigned ( [EBITDA Var Core] ) & "); rebase the newer entities' budgets; plan the year on the budget-based outlook and treat the run-rate view as upside." ) )
+IF ( NOT [Has Revenue Budget], "Set a budget for this selection before judging its performance; until then compare it with the prior year and with the plan for the year.", IF ( ISBLANK ( [Revenue Var % Credible] ) || ISBLANK ( [EBITDA Var Core] ), "No entity in this selection has a credible budget (each was built on a start-up year): rebase them before using the variances, and plan the year on the budget-based outlook.", "Judge performance on credible budgets (revenue " & Fmt.PctSigned ( [Revenue Var % Credible] ) & ") and on " & [Core Label] & " (EBITDA " & Fmt.MoneySigned ( [EBITDA Var Core] ) & ")" & IF ( ISEMPTY ( FILTER ( VALUES ( Entity[EntityName] ), [Entity Budget Status] IN { "Weak", "No budget" } ) ), "", "; rebase the newer entities' budgets" ) & "; plan the year on the budget-based outlook and treat the run-rate view as upside." ) )
 ```
 
 **Insight Currency**  
@@ -3989,7 +3989,7 @@ Insight subtitle: one sentence computed from the data behind the visual; rewrite
 Insight subtitle: one sentence computed from the data behind the visual; rewrites itself with every filter.
 ```dax
 // Date pattern: the date slicers are removed and replaced by an explicit month window built from [Selected Month], so every visual agrees on the period.
-VAR core = [Core Region] VAR fy = Fiscal.Year ( [Selected Month] ) VAR cur = CALCULATE ( [Revenue Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy, 'Date'[IsClosed] = TRUE (), KEEPFILTERS ( Entity[Region] <> "Eliminations" ) ) VAR curCore = CALCULATE ( [Revenue Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy, 'Date'[IsClosed] = TRUE (), KEEPFILTERS ( Entity[Region] = core ) ) VAR py = CALCULATE ( [Revenue Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy - 1, KEEPFILTERS ( Entity[Region] <> "Eliminations" ) ) VAR pyCore = CALCULATE ( [Revenue Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy - 1, KEEPFILTERS ( Entity[Region] = core ) ) RETURN IF ( ISBLANK ( core ), "Share of revenue by region.", "Outside " & core & ": " & FORMAT ( DIVIDE ( cur - curCore, cur ), "0%" ) & " of FY" & fy & " to date, " & FORMAT ( DIVIDE ( py - pyCore, py ), "0%" ) & " of FY" & ( fy - 1 ) & "." )
+VAR core = [Core Region] VAR fy = Fiscal.Year ( [Selected Month] ) VAR cur = CALCULATE ( [Revenue Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy, 'Date'[IsClosed] = TRUE (), KEEPFILTERS ( Entity[Region] <> "Eliminations" ) ) VAR curCore = CALCULATE ( [Revenue Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy, 'Date'[IsClosed] = TRUE (), KEEPFILTERS ( Entity[Region] = core ) ) VAR py = CALCULATE ( [Revenue Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy - 1, KEEPFILTERS ( Entity[Region] <> "Eliminations" ) ) VAR pyCore = CALCULATE ( [Revenue Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Fiscal Year Number] = fy - 1, KEEPFILTERS ( Entity[Region] = core ) ) RETURN IF ( ISBLANK ( core ), "Share of revenue by region.", "Outside " & core & ": " & FORMAT ( DIVIDE ( cur - curCore, cur, 0 ), "0%" ) & " of FY" & fy & " to date, " & FORMAT ( DIVIDE ( py - pyCore, py, 0 ), "0%" ) & " of FY" & ( fy - 1 ) & "." )
 ```
 
 **Sub Entities**  
@@ -3997,7 +3997,7 @@ Insight subtitle: one sentence computed from the data behind the visual; rewrite
 ```dax
 VAR t = FILTER ( ADDCOLUMNS ( VALUES ( Entity[EntityName] ), "@s", [Entity Budget Status] ), NOT ISBLANK ( [@s] ) && [@s] <> "—" )
 VAR nb = COUNTROWS ( FILTER ( t, [@s] = "No budget" ) ) + 0 VAR wb = COUNTROWS ( FILTER ( t, [@s] = "Weak" ) ) + 0
-RETURN COUNTROWS ( t ) & " entities: " & nb & " with no budget, " & wb & " with a weak one (built on start-up)."
+RETURN COUNTROWS ( t ) & IF ( COUNTROWS ( t ) = 1, " entity: ", " entities: " ) & nb & " with no budget, " & wb & " with a weak one (built on start-up)."
 ```
 
 **Sub Insights**  
@@ -4095,7 +4095,7 @@ The funding answer: what operations generated, what equity movements and capital
 ```dax
 VAR cfo = [Cash from Operations] VAR eq = [Equity Roll-forward Gap] VAR cx = [Capital Expenditure] VAR c = [Cash Change YTD]
 RETURN IF ( NOT [Has Opening Balance], "No opening balance before the ledger starts (" & FORMAT ( [Ledger Start], "mmm yyyy" ) & "), so cash movements are not shown.",
-    "Since " & [Year-End Label] & " operations " & IF ( cfo >= 0, "generated ", "used " ) & Fmt.Money ( ABS ( cfo ) ) & "; equity movements other than profit " & IF ( eq < 0, "used ", "added " ) & Fmt.Money ( ABS ( eq ) ) & "; capex " & IF ( cx > 0, "added ", "used " ) & Fmt.Money ( ABS ( cx ) ) & ". Cash moved " & Fmt.MoneySigned ( c ) & "." )
+    "Since " & [Year-End Label] & ": operations " & Fmt.MoneySigned ( cfo ) & ", equity movements other than profit " & Fmt.MoneySigned ( eq ) & ", capex " & Fmt.MoneySigned ( cx ) & "; cash " & Fmt.MoneySigned ( c ) & "." )
 ```
 
 **Sub DQ Injected**  
