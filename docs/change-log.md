@@ -135,7 +135,9 @@ Two independent agent reviews (a sceptical CFO and a Power BI architect, labelle
 |---|---|
 | ~~Notes page scrolls~~ | Closed 23 Dec 2026 |
 | Pages whose layout changed are not re-measured | Performance Analyzer timings for Overview, Executive, Budget vs Actual, Data Quality and Rolling Forecast are from the 16 Dec layout |
-| Row-level security: roles not yet opened as a viewer | Europe was confirmed in the service and Pacific in Desktop (24 Dec 2026). North America, Group and the dynamic role are checked with DAX only |
+| ~~Row-level security: roles not yet opened as a viewer~~ | Closed 24 Dec 2026: all five roles opened in the service ([11](11-reconciliation-and-security.md)). Only a mapped user of the dynamic role is still checked with DAX alone |
+| What an account without access reads | It sees no figures, but texts such as "FY0" and advice about margin and cash instead of "no data". Found in the role test on 24 Dec 2026; the fix is written and waits for a live test |
+| Region colours under a role | The revenue-share chart gives Pacific the colour of Europe when a role sees only Pacific. Same fix |
 | ~~Service copy and portfolio site~~ | Closed 24 Dec 2026: published, refreshed in the service, portfolio tile and video updated |
 | ~~Bar charts on Budget vs Actual scroll~~ | Closed 23 Dec 2026 |
 | ~~DAX duplication~~ | Closed 23 Dec 2026: shared DAX functions (they left preview in June 2026; the earlier note here was out of date) |
