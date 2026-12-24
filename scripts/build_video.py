@@ -53,7 +53,7 @@ def card(kind):
     elif kind == 'code':
         d.text((90, 96), 'Why the numbers can be trusted', font=font(46), fill='white')
         rows = [('335 / 335', 'values match an independent pandas recalculation, within $1'),
-                ('508', 'DAX measures and 14 shared functions, reviewable as text'),
+                ('509', 'DAX measures and 14 shared functions, reviewable as text'),
                 ('13', 'report pages generated from Python'),
                 ('CI', 'tests, best-practice rules and a byte-for-byte data rebuild on every push')]
         for i, (k, v) in enumerate(rows):

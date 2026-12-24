@@ -7,7 +7,7 @@
 | Area | Before | After |
 |---|---|---|
 | Budget credibility | "Actual within twice the budget". In a single-month view it called Southwest (2.3x that month) weak and France (1.1x) credible | "Not built on the entity's start-up year": uses only facts known when the budget was set, so the label never moves with the period, the currency or the result. Year-to-date figures are unchanged ([04](04-methodology.md)) |
-| Repeated DAX | The amount-to-text block, the fiscal-year formula and the account lookup were pasted about 390 times | Shared DAX user-defined functions (generally available since June 2026; model compatibility level 1702). DAX text is 29% shorter; 508 measures, down from 523 |
+| Repeated DAX | The amount-to-text block, the fiscal-year formula and the account lookup were pasted about 390 times | Shared DAX user-defined functions (generally available since June 2026; model compatibility level 1702). DAX text is 29% shorter; 509 measures, down from 523 |
 | Currency translation | Calculated columns with `LOOKUPVALUE` | Done once per row in Power Query, visible in the ledger drillthrough |
 | Intercompany eliminations | Account keys hard-coded in Power Query | Read from `data/reference/EliminationMap.csv` |
 | Overview | A regional amount chart that made seven months of FY2027 look like a fall; commentary on two topics | Share of revenue by region and year; the commentary answers the page's four questions in order. The constant-currency effect, a stated requirement that no page showed after 16 Dec, is back |
@@ -48,6 +48,10 @@ A sceptical CFO and a Power BI architect (separate AI reviewers, not told the au
 | The first month of the ledger was read through row-level security, so a Pacific user would have seen an empty cash-flow page | Read from the calendar, which is the same for every role |
 | A region view is before eliminations, but one subtitle said otherwise | The subtitle says which |
 | The headline could be read as "North America's budgets are weak" | Reworded |
+| Picking a department called good budgets "weak", because revenue posts to one department | The rule ignores the department filter; the tile says "Not booked by department" |
+| "2 of 6 on track" was amber on one page and red on another | One rule: all = green, some = amber, none = red |
+| The cash bridge showed equity at -CAD 0.6M while the page said equity movements used CAD 8.4M | The bridge says what its equity step contains: profit and other movements |
+| The opex overrun by department mixed credible and weak budgets | The subtitle gives North America's part |
 
 **Why the tests had not caught the headline:** the independent recalculation covered revenue, budget and profit, but not the credible-budget variance. It now covers that figure, core EBITDA, operating cash flow and equity movements in every slicer scenario: 335 values instead of 251.
 
