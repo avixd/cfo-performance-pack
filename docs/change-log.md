@@ -72,7 +72,7 @@ Given by separate AI reviewers in the roles of a sceptical CFO and a Power BI ar
 | Reproducibility | 8 | 8 | Not yet opened on a computer that has never seen the project |
 | Performance | not scored | not scored | 0 of 13 pages meet the 2 s target: accepted and documented ([08](08-performance.md)) |
 
-**Clean start.** Power BI Desktop was restarted and the project opened from files identical to `main`, with no data. A refresh from the public repository loaded 50,687 ledger rows, and the checks below were run on that copy before it was published.
+**Clean start.** Power BI Desktop was restarted and the project opened from files identical to `main`, with no data. A refresh from the public repository loaded 50,687 rows (28,981 actual, 19,840 budget, 1,866 eliminations), and the checks below were run on that copy before it was published.
 
 **Checks.** 50,687 ledger rows, as before. DAX against the independent pandas recalculation: 335 of 335 values. Eleven live integrity checks pass. The new one exists because of a miss: one shared function used a reserved word (`absolute`) as a parameter name, so eight forecast measures failed in Power BI although every static test passed. Best Practice Analyzer: 0 findings, and two exemptions fewer than before.
 
