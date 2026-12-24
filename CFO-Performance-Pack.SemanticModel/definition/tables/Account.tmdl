@@ -37,11 +37,13 @@ table Account
 		sourceColumn: Statement
 
 	/// Ledger stores revenue and costs as positive values; costs are shown negative so subtotals sum and a positive variance is always favourable.
-	column Sign = SWITCH ( Account[AccountType], "Revenue", 1, "Expenditures", -1, "Assets", 1, "Liabilities", 1, 0 )
+	column Sign
 		isAvailableInMdx: false
+		dataType: int64
 		isHidden
 		lineageTag: edcb8f8d-93b1-51dc-ad84-ca733ea340d9
 		summarizeBy: none
+		sourceColumn: Sign
 
 	partition Account = m
 		mode: import
@@ -54,7 +56,9 @@ table Account
 				    // Consolidation: suspense account for intercompany receivables and payables that do not agree.
 				    WithSuspense = Table.InsertRows(Typed, Table.RowCount(Typed), {[AccountKey = 1999, ParentAccountKey = 27, AccountCode = "2399", AccountName = "Intercompany Difference (suspense)", AccountType = "Liabilities", UnaryOperator = "+", Statement = "Balance Sheet"]}),
 				    // Parent key and unary operator are not used by the model or the report.
-				    Out = Table.RemoveColumns(WithSuspense, {"ParentAccountKey", "UnaryOperator"})
+				    Trimmed = Table.RemoveColumns(WithSuspense, {"ParentAccountKey", "UnaryOperator"}),
+				    // Reporting sign: costs are stored positive and shown negative; statistical accounts (headcount) carry no money.
+				    Out = Table.AddColumn(Trimmed, "Sign", each if [AccountType] = "Expenditures" then -1 else if List.Contains({"Revenue", "Assets", "Liabilities"}, [AccountType]) then 1 else 0, Int64.Type)
 				in
 				    Out
 

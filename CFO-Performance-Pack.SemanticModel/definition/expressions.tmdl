@@ -76,8 +76,16 @@ expression fnLoadLedgerFolder =
 		    Files = Table.SelectRows(fnSourceFiles(), each [Folder] = Text.Lower(subfolder)),
 		    // Only ledger files: GL_*.csv. Dropping a file in adds a period; removing it removes the period.
 		    Csvs = Table.SelectRows(Files, each Text.Lower([Extension]) = ".csv" and Text.StartsWith([Name], "GL_")),
-		    // Per file: promote headers, pick the six columns BY NAME (survives reordered or extra columns; a missing column becomes null), drop exact duplicate rows.
-		    Parsed = Table.AddColumn(Csvs, "Data", each Table.Distinct(Table.SelectColumns(Table.PromoteHeaders(Csv.Document([Content], [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]), [PromoteAllScalars = true]), {"Month", "EntityKey", "DepartmentKey", "AccountKey", "AmountLC", "BudgetSource"}, MissingField.UseNull))),
+		    // Per file: promote headers, pick the columns BY NAME (survives reordered or extra columns), drop exact duplicate rows. A missing required column stops the refresh with the file name; only BudgetSource may be absent (actuals do not have it).
+		    Required = {"Month", "EntityKey", "DepartmentKey", "AccountKey", "AmountLC"},
+		    fnParse = (file as text, content as binary) as table =>
+		        let
+		            Promoted = Table.PromoteHeaders(Csv.Document(content, [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]), [PromoteAllScalars = true]),
+		            Missing = List.Difference(Required, Table.ColumnNames(Promoted))
+		        in
+		            if List.IsEmpty(Missing) then Table.Distinct(Table.SelectColumns(Promoted, Required & {"BudgetSource"}, MissingField.UseNull))
+		            else error Error.Record("Ledger file rejected", file & " has no column " & Text.Combine(Missing, ", ")),
+		    Parsed = Table.AddColumn(Csvs, "Data", each fnParse([Name], [Content])),
 		    Kept = Table.SelectColumns(Parsed, {"Name", "Data"}),
 		    Expanded = Table.ExpandTableColumn(Kept, "Data", {"Month", "EntityKey", "DepartmentKey", "AccountKey", "AmountLC", "BudgetSource"}),
 		    // Blank department (ERP migration gap) is mapped to key 0 = "Unassigned" so no row is lost in the Department relationship.
@@ -91,3 +99,44 @@ expression fnLoadLedgerFolder =
 
 	annotation PBI_ResultType = Function
 
+/// Bank of Canada rates (CAD per unit) as a complete currency x month grid: monthly average, month end and budget rate. Used by GL to translate each row at load; not loaded as a table, because every ledger row already carries its rate.
+expression FX =
+		// Bank of Canada rates (CAD per unit): monthly average for P&L, month-end for balance sheet, budget rate = prior fiscal-year average. Months after the last observed rate carry it forward.
+		let
+		    // Fiscal year of a date: April to March, named by the year it ends.
+		    FY = (d as date) as number => Date.Year(d) + (if Date.Month(d) >= 4 then 1 else 0),
+		    Src = fnReadCsv("fx", "FX_Rates.csv"),
+		    Typed = Table.TransformColumnTypes(Src, {{"Month", type date}, {"CurrencyCode", type text}, {"AvgRate", Currency.Type}, {"EndRate", Currency.Type}}, "en-US"),
+		    // Rates published by the Bank of Canada (CAD per unit).
+		    Observed = Table.SelectColumns(Typed, {"Month", "CurrencyCode", "AvgRate", "EndRate"}),
+		    LastObserved = List.Max(Observed[Month]),
+		    // Build a complete currency x month grid to the end of the fiscal year after the last published rate, so budget months always find a rate.
+		    GridEnd = #date(FY(LastObserved) + 1, 3, 1),
+		    FirstMonth = List.Min(Observed[Month]),
+		    Months = List.Generate(() => FirstMonth, each _ <= GridEnd, each Date.AddMonths(_, 1)),
+		    Currencies = List.Distinct(Observed[CurrencyCode]),
+		    Grid = Table.FromRows(List.TransformMany(Currencies, each Months, (c, m) => {c, m}), type table [CurrencyCode = text, Month = date]),
+		    Joined = Table.NestedJoin(Grid, {"CurrencyCode", "Month"}, Observed, {"CurrencyCode", "Month"}, "R", JoinKind.LeftOuter),
+		    Expanded = Table.ExpandTableColumn(Joined, "R", {"AvgRate", "EndRate"}),
+		    // Months with no published rate are flagged, then filled with the last published rate (FillDown below).
+		    Status = Table.AddColumn(Expanded, "RateStatus", each if [AvgRate] = null then "Carried forward" else "Observed", type text),
+		    EndFallback = Table.AddColumn(Status, "EndRate2", each if [EndRate] = null then [AvgRate] else [EndRate]),
+		    Sorted = Table.Sort(Table.RemoveColumns(EndFallback, {"EndRate"}), {{"CurrencyCode", Order.Ascending}, {"Month", Order.Ascending}}),
+		    Filled = Table.FillDown(Table.RenameColumns(Sorted, {{"EndRate2", "EndRate"}}), {"AvgRate", "EndRate"}),
+		    // Budget rate = average of the PREVIOUS fiscal year, so budget variances are not distorted by currency moves.
+		    FYAvg = Table.Group(Table.AddColumn(Table.SelectRows(Filled, each [RateStatus] = "Observed"), "FiscalYear", each FY([Month]), Int64.Type), {"CurrencyCode", "FiscalYear"}, {{"BudgetRate", each List.Average([AvgRate]), type number}}),
+		    WithBY = Table.AddColumn(Filled, "BudgetBaseFY", each FY([Month]) - 1, Int64.Type),
+		    JoinedB = Table.NestedJoin(WithBY, {"CurrencyCode", "BudgetBaseFY"}, FYAvg, {"CurrencyCode", "FiscalYear"}, "B", JoinKind.LeftOuter),
+		    ExpandedB = Table.ExpandTableColumn(JoinedB, "B", {"BudgetRate"}),
+		    SortedB = Table.Sort(ExpandedB, {{"CurrencyCode", Order.Ascending}, {"Month", Order.Ascending}}),
+		    FilledB = Table.FillDown(SortedB, {"BudgetRate"}),
+		    // First fiscal year has no previous year: fall back to the month's average rate.
+		    BudgetFix = Table.AddColumn(FilledB, "BudgetRate2", each if [BudgetRate] = null then [AvgRate] else [BudgetRate]),
+		    Final = Table.RenameColumns(Table.SelectColumns(BudgetFix, {"CurrencyCode", "Month", "AvgRate", "EndRate", "BudgetRate2", "RateStatus"}), {{"BudgetRate2", "BudgetRate"}}),
+		    Typed2 = Table.TransformColumnTypes(Final, {{"AvgRate", Currency.Type}, {"EndRate", Currency.Type}, {"BudgetRate", Currency.Type}})
+		in
+		    Typed2
+	lineageTag: d73f34c2-6978-536c-9682-1a199afa73c8
+	queryGroup: 'Parameters and functions'
+
+	annotation PBI_ResultType = Table

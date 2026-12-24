@@ -23,7 +23,7 @@ Three pages are hidden from report readers and exist to show technique. This doc
 **Model.**
 - **Rows are data.** `Report Line` holds sections and lines; `Report Line Map` lists the accounts of each line. Measures apply the account list with `TREATAS`. A section header is the union of the distinct accounts of its lines, so no subtotal is hard-coded and nothing is double-counted. Lines flagged `MatrixRow = No` are subtotals that the section header already shows.
 - **Periods.** CY = the Period slicer (YTD by default) ending at the selected month; PY = the same months one year earlier.
-- **Units.** `Display Unit` is a disconnected table; `Unit Divisor` divides amounts by 1,000 or 1.
+- **Units.** `Display Unit` is a disconnected table; it selects the format string, so the value never changes.
 - **Focus.** `PL Focus` is a disconnected table that maps six headline names to report lines; the summary and trend read it. Cost of sales is flipped to a positive size for the trend only.
 - **Summary bullets** are rules, not text generation: direction (average of the last three months vs the three before, ±2% counts as steady), peak month, year to date vs prior year with the count of months that beat prior year, and volatility (coefficient of variation above 20% is "volatile").
 
@@ -32,7 +32,7 @@ Three pages are hidden from report readers and exist to show technique. This doc
 | **Assumptions** | Costs are negative, so a positive change is favourable on every row. % Rev uses net revenue of the same year. Change % is blank when signs differ or the change exceeds 1,000%. |
 | **Strengths** | Adding, renaming or re-ordering a line is a data change. Cards, trend and matrix share one definition. The summary is explainable: each bullet has a stated rule. |
 | **Weaknesses** | Prior-year comparison only (budget is on tab 3). Rule-based bullets cannot explain *why*. The matrix needs one click to expand a section. |
-| **Considerations** | New entities inflate growth versus prior year; read organic growth on tab 2. Basis points move with revenue mix even when a cost is flat. |
+| **Considerations** | New entities inflate growth versus prior year; read organic and North American growth on tab 1. Basis points move with revenue mix even when a cost is flat. |
 | **Differences from the reference** | Year/Quarter slicers are replaced by the report's Fiscal year, Month and Period filters. Clickable cards are replaced by a Focus slicer, because a card cannot filter other visuals without bookmarks. The reference uses a calendar year; this model uses an April to March fiscal year. |
 
 ## H3 · Rolling Forecast (after Goodly, "The Budget vs Actual Dashboard Every CFO Asks For")
@@ -70,7 +70,13 @@ Three pages are hidden from report readers and exist to show technique. This doc
 
 **Planning basis (decided 16 Dec 2026).** Plan the year on *actual + remaining budget* (FY2027 revenue: CAD 52.0M against a CAD 45.8M target), and show the lowest-error method as the upside (average month: CAD 58.9M). Reasons a CFO would accept: the planning method was low at every FY2026 cut-off (bias -11.6%), so it is the conservative case and it ties to the budget the targets come from; average month is more accurate by 1.6 points on one backtest year, which is not enough evidence to plan on a figure CAD 6.9M higher. The Rolling Forecast cards say "Plan on" and "Upside", and the group on-track count uses only entities with a credible budget (2 of 6 in October 2026).
 
-**Budget credibility: what the rule is and where it is weak.** An entity's budget is *credible* when its actual is within twice the budget (`Revenue Var Credible`); *weak* above that; *no budget* when there is none. The rule is judged on the same actuals it then measures, so it is a screen, not a definition: an entity at 0.3x budget still counts as credible, one at 2.1x does not. It was chosen because the data has no record of when each budget was set; with that record, the production rule would be "budget set after the entity joined the group", decided before the year starts. Intercompany eliminations sit inside the credible figure (-0.2%; +1.3% without them), and the Executive bridge shows them as their own step so either reading can be checked.
+**Budget credibility: the rule (changed 23 Dec 2026).** Every synthetic budget is the prior year's actual plus growth, so a budget is only as good as the year it was built on. A budget is *weak* when that base year was the entity's first in the group (France and Germany: joined April 2025, budgeted from a start-up year); an entity that joined after the budget was set has *no budget* (Australia); every other budget is *credible*. The rule (`Budget Is Credible`) uses only facts known when the budget was set, so it never changes with the period, the currency or the result.
+
+*What it replaced and why.* Until 23 Dec 2026 a budget counted as credible when the actual was within twice the budget. That judged a budget by the actuals it was measured against, and the label moved with the filter: in the October 2026 month view Southwest (2.3x budget that month, in the group since the first ledger month) was called weak and France (1.1x) credible. For FY2027 year to date both rules select the same entities.
+
+*Limits.* The rule needs the entity's first month, which the ledger gives, and assumes budgets are built on the prior year, which is true here by construction. In production the budget file should carry its own approval date and basis. 
+
+**Eliminations follow the seller (corrected 23 Dec 2026).** A consolidated variance includes the elimination of intercompany sales. Those eliminations used to be charged to the credible entities as a block, which gave -0.2%. A review showed that 86% of the elimination variance (CAD 349K of 406K) comes from sales booked by France, Germany and Australia, so it does not belong to the credible entities. The ledger now keeps the selling entity on every elimination row (`GL[SellerKey]`), and each entity is judged net of its own intercompany sales: credible +CAD 294,685 (+1.1%), weak +4,076,994, no budget +1,791,664; the three still add up to the reported +6,163,343. `tests/slicer_reference.py` now recomputes the credible figure independently, which it did not before.
 
 The three levels in the reference video and how they map here:
 
@@ -85,25 +91,26 @@ The three levels in the reference video and how they map here:
 | **Assumptions** | Remaining months land exactly on budget. The target is the original budget, not a reforecast. Cost metrics are negative, so a positive gap is always "on track". |
 | **Strengths** | Simple and auditable; no statistical model to maintain. Replayable: move the selector to see what the forecast said at any month end. The choice of method is backed by evidence (a backtest), not by preference, and it updates as the data does. |
 | **Weaknesses** | One backtest year only (the sample has two complete years), so the error estimates are indicative. MAPE weights early cut-offs, where every method is weakest, the same as late ones. No confidence interval. Entities without a budget have no target and show blank. |
-| **Considerations** | With more history, add more backtest years and weight recent cut-offs. In this data three entities have no or a non-credible budget, so their "on track" status reflects a planning gap: the table still shows them, but the subtitle counts only entities with a credible budget (2 of 6 on track in October 2026). A driver-based forecast (volume x price, headcount x cost) is the next step if more accuracy is needed. |
+| **Considerations** | With more history, add more backtest years and weight recent cut-offs. In this data three entities have no or a non-credible budget, so the table marks them "Weak budget" or "No target" instead of on track, and the count uses only entities with a credible budget (2 of 6 on track in October 2026). A driver-based forecast (volume x price, headcount x cost) is the next step if more accuracy is needed. |
 
 ## Number formatting: dynamic format strings
 
-**What it is.** Every money measure (136 of them) carries a second DAX expression, its *format string expression*, instead of a fixed format. The measure stays a number; the expression returns the format to use for the value in the current filter context. Pattern after [SQLBI: Introducing dynamic format strings for DAX measures](https://www.sqlbi.com/articles/introducing-dynamic-format-strings-for-dax-measures/).
+**What it is.** Every money measure (108 of them) carries a second DAX expression, its *format string expression*, instead of a fixed format. The measure stays a number; the expression returns the format to use for the value in the current filter context. Pattern after [SQLBI: Introducing dynamic format strings for DAX measures](https://www.sqlbi.com/articles/introducing-dynamic-format-strings-for-dax-measures/).
 
 ```dax
-VAR _x = ABS ( SELECTEDMEASURE () )
-RETURN SWITCH ( TRUE (),
-    _x >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-",    -- $36.2M   ($2.6M)
-    _x >= 1e3, "$#,0,.\K;($#,0,.\K);-",        -- $795K    ($34K)
-    "$#,0;($#,0);-" )                          -- $506     ($506)   zero shows as a dash
+-- one shared function, called by every money measure as Fmt.MoneyFormat ( SELECTEDMEASURE () )
+FUNCTION Fmt.MoneyFormat = ( x : NUMERIC ) =>
+    SWITCH ( TRUE (),
+        ABS ( x ) >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-",    -- $36.2M   ($2.6M)
+        ABS ( x ) >= 1e3, "$#,0,.\K;($#,0,.\K);-",        -- $795K    ($34K)
+        "$#,0;($#,0);-" )                                 -- $506     ($506)   zero shows as a dash
 ```
 
 The statement explorer (H2) uses the second flavour: the *Thousand / Absolute* slicer picks the format string (`"#,0,;(#,0,);-"` or `"#,0;(#,0);-"`), so the toggle never changes the value, only how it is shown.
 
 **Where it shows.** KPI tiles (card visuals bound to the measure), chart data labels, tooltips and the summary tables. Display units are set to *None* on those visuals; with *Auto* a visual re-abbreviates the number and ignores the format string.
 
-**Why not `FORMAT()`.** `FORMAT()` returns text: the value can no longer be charted, sorted numerically or summed, and each tile needed a text copy of its measure. Moving to format string expressions removed 43 such copies (546 to 503 measures at the time). Narrative sentences still use `FORMAT()` through the same thresholds written inline in each narrative measure, because a sentence is text by nature.
+**Why not `FORMAT()`.** `FORMAT()` returns text: the value can no longer be charted, sorted numerically or summed, and each tile needed a text copy of its measure. Moving to format string expressions removed 43 such copies (546 to 503 measures at the time). Narrative sentences still need text, so they call the shared functions `Fmt.Money`, `Fmt.MoneySigned` and `Fmt.MoneyArrow`, which hold the same thresholds once.
 
 **Assumptions and trade-offs.**
 - One standard for the whole report: one decimal in millions, whole thousands, negatives in brackets. A statement keeps one unit per column (thousands) because mixed units in a column are hard to add up by eye.
@@ -114,8 +121,37 @@ The statement explorer (H2) uses the second flavour: the *Thousand / Absolute* s
 - Not available on a live connection to a remote model (report-level measures have no format string expression).
 - Measures plotted against a value axis (the monthly and cumulative trend charts on pages 3 and 5) keep a fixed format: an axis has no single value to choose a format from, and with a dynamic format it printed `$0MK`.
 
-**"n.m." above 999%.** A variance against a tiny base is noise (a new entity with a token budget showed +2,597%). The 23 variance, growth, attainment and progress percentages therefore carry `IF ( ABS ( SELECTEDMEASURE () ) > 9.99, """n.m.""", "0.0%;-0.0%;-" )`: the value is unchanged, only its display becomes the literal *n.m.* The same rule wraps every percentage that appears inside a sentence or card text. Trade-off: the size of an extreme variance is no longer visible on the page; it is still in the measure and in any export.
+**"n.m." above 999%.** A variance against a tiny base is noise (a new entity with a token budget showed +2,597%). The 14 variance and growth percentages therefore use the shared function `Fmt.PctFormat`, which returns `"n.m."` above 999% and `0.0%;-0.0%;-` otherwise: the value is unchanged, only its display becomes the literal *n.m.* The same rule wraps every percentage that appears inside a sentence or card text. Trade-off: the size of an extreme variance is no longer visible on the page; it is still in the measure and in any export.
 
 **Legend.** Footer note 2 on every page spells out the short forms: n.m. = not meaningful, K = thousands, M = millions, pts = percentage points, bps = basis points, x = times.
 
 **Dark mode.** Every colour, including the text and background of the slicers inside the pages, is a theme measure switched by the Light / Dark slicer. The sidebar slicers stay light on the dark sidebar in both modes by design.
+
+## Assumptions and policies in full
+
+The Notes page in the report carries the 14 policies a reader needs before quoting a number, so that it fits one page. This is the full list.
+
+| # | Topic | Policy |
+|---:|---|---|
+| 1 | Fiscal calendar | Fiscal year runs 1 April to 31 March and is named by the year it ends (FY2027 = Apr 2026 to Mar 2027). YTD, QTD and MTD are fiscal. |
+| 2 | Close and as-of month | The reporting month is the latest month with an actuals file ("books closed"). Selecting a later month falls back to the close. |
+| 3 | Sign convention | Revenue is positive and costs are negative, so subtotals add up. Every variance is actual minus budget: positive is favourable, on revenue and on cost lines. |
+| 4 | Colour | Green = favourable, red = unfavourable, amber = caution (budget weak or missing), blue = actual, light blue = outlook, grey = budget or prior year. The revenue bridge uses blue tints because it shows composition, not performance. Arrows show direction only. |
+| 5 | Number format | Cards, chart labels and summary tables: $ with millions to one decimal, thousands whole, negatives in brackets. One dynamic format string on each measure sets this, so the value stays a number. Statements: thousands. Percentages to one decimal. "n.m." = not meaningful: no base to compare with, actual and base of opposite sign, or a change above 999%. |
+| 6 | Currency | Bank of Canada rates, CAD per unit. P&L at monthly average, balance sheet at month end, budget at the prior fiscal-year average. USD view translates the CAD result at the USD rate. |
+| 7 | Currency effect | Constant currency = actuals translated at budget rates. The difference to reported actuals is translation, not trading. Rates after the last published month are carried forward. |
+| 8 | Budget | FY2026 to FY2028 budgets are synthetic (prior-year actual x growth x seeded noise). Entities that joined after the budget was set have no budget and are flagged. |
+| 9 | Budget credibility | Reported variance = all entities vs budget. Credible-budget variance = only entities whose budget was not built on their start-up year, net of their own intercompany sales; it is the one this pack judges performance on. No budget = the entity joined after the budget was set. Weak = budget built on the entity's first year in the group. Both leave a planning gap, not outperformance. The rule uses only facts known when the budget was set. |
+| 10 | Outlook | Plan on the outlook = actuals to the close + budget for the remaining months: it was the conservative method in the FY2026 backtest (always low). The lowest-error method is shown as upside. One backtest year cannot separate errors this close, so the range matters more than the point. |
+| 11 | Organic growth | Like-for-like revenue counts only entities that also traded in the same period last year. New-entity revenue is the rest. |
+| 12 | Ownership | Entities are consolidated at 100%: the group controls every entity, including the 25-50% holdings, through board majority and operating agreements (fictional assumption; without control they would be equity-accounted). Effective ownership (multiplied down the hierarchy) splits net income between the group and non-controlling interests. |
+| 13 | Cash bridge | Balance-sheet method: each step is the change in a balance since the year end, signed by cash effect, so the steps tie to the cash change. The full cash-flow statement (indirect method) is on the Cash Flow page. |
+| 14 | Consolidation | Group figures eliminate intercompany sales (with an equal cost of sales, so profit is unchanged) and intercompany balances; the mismatch sits in a suspense account. Region and entity views are before eliminations. Credible-budget variances are net of each entity's own intercompany sales. Revenue and cost of sales post to one department. |
+| 15 | Data is fictitious | Every company figure is fictitious: Microsoft's AdventureWorksDW sample (MIT licence), re-dated, plus seeded synthetic budgets and seeded source issues. Anyone can rebuild data/ byte for byte (scripts/build_data.py, seed 20261111; scripts/verify_data.py). FX rates are real public Bank of Canada rates. |
+| 16 | Collections target | Receivable days are measured against a 45-day target (B2B net-30 terms plus slippage); the balance sheet shows the cash a return to target would release. |
+| 17 | Departments | Departments are cost centres: operating expenses and headcount are booked to them, revenue and cash are not. The department filter is offered only on Budget vs Actual. |
+| 18 | Access (RLS) | Row-level security roles restrict the data to one region (North America, Europe, Pacific) or show the whole Group. People are assigned to roles in the Power BI service. |
+| 19 | Privacy mode | Parameters MaskData and MaskScale pseudonymise entity and department names and scale every amount while loading; ratios, % and trends are unchanged. Use them before pointing the model at a real source, sharing screenshots or working with an AI assistant. |
+| 20 | Cash-flow statement | Indirect method, fiscal year to date: net income + D&A + balance-sheet movements since the year end, grouped into operating, investing and financing. It ties to the change in cash (check row = 0). Capex is derived (change in net PP&E + D&A). Equity movements other than profit (change in total equity less net income: capital, distributions, translation) are one financing row; the ledger does not say what they are, so the first decision asks. FY2025 is blank, because there is no March 2024 balance to start from. Not a statutory statement: FX translation is inside the movements. |
+| 21 | Forecast accuracy | Five full-year forecasting methods are backtested on the last complete fiscal year: each is replayed at every month-end cut-off and scored by MAPE (mean absolute % error) and bias. The lowest-error method is the recommended reforecast on the Rolling Forecast page. Forecasts are built bottom-up per entity; an entity without a same-sign budget (or prior year) runs at its own average month, so acquisitions do not distort the ratios. |
+| 22 | Audit trail | Right-click a statement line or an entity > Drill through > Ledger detail: the ledger rows behind the number with local amount, rate and source file; the total ties to the statement. |

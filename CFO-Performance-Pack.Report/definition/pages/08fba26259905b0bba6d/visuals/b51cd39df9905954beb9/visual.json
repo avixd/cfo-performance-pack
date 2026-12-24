@@ -3,9 +3,9 @@
   "name": "b51cd39df9905954beb9",
   "position": {
     "x": 945.2,
-    "y": 435.8,
+    "y": 428.6,
     "z": 36000,
-    "height": 226.2,
+    "height": 233.4,
     "width": 322.8,
     "tabOrder": 27000
   },
@@ -93,6 +93,20 @@
                       "Property": "Col Muted"
                     }
                   }
+                }
+              }
+            },
+            "preferredCategoryWidth": {
+              "expr": {
+                "Literal": {
+                  "Value": "20D"
+                }
+              }
+            },
+            "innerPadding": {
+              "expr": {
+                "Literal": {
+                  "Value": "15D"
                 }
               }
             }

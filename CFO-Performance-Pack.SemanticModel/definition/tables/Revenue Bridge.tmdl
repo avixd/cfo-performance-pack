@@ -25,9 +25,8 @@ table 'Revenue Bridge'
 				let
 				    Source = #table(type table [Step = text, Sort = Int64.Type], {
 				        {"Credible budgets", 1},
-				        {"Eliminations", 2},
-				        {"Weak budgets", 3},
-				        {"No budget", 4}
+				        {"Weak budgets", 2},
+				        {"No budget", 3}
 				    })
 				in
 				    Source

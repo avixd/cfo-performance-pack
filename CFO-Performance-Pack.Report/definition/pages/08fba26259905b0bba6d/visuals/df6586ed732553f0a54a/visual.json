@@ -3,11 +3,11 @@
   "name": "df6586ed732553f0a54a",
   "position": {
     "x": 208.0,
-    "y": 435.8,
+    "y": 251.2,
     "z": 34000,
-    "height": 226.2,
+    "height": 410.8,
     "width": 322.8,
-    "tabOrder": 25000
+    "tabOrder": 23000
   },
   "visual": {
     "visualType": "clusteredBarChart",
@@ -93,6 +93,20 @@
                       "Property": "Col Muted"
                     }
                   }
+                }
+              }
+            },
+            "preferredCategoryWidth": {
+              "expr": {
+                "Literal": {
+                  "Value": "20D"
+                }
+              }
+            },
+            "innerPadding": {
+              "expr": {
+                "Literal": {
+                  "Value": "15D"
                 }
               }
             }
@@ -216,7 +230,7 @@
                           "Entity": "_Measures"
                         }
                       },
-                      "Property": "Metric Var Color"
+                      "Property": "Metric Var Entity Color"
                     }
                   }
                 }

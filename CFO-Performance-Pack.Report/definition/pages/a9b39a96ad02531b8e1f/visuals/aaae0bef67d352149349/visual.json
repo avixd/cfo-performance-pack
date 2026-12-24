@@ -475,7 +475,7 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Revenue vs Budget Text"
+                  "Property": "Revenue vs Budget Credible Text"
                 }
               }
             }
@@ -491,34 +491,6 @@
             "metadata": "_Measures.Revenue",
             "id": "field-9c0b94ba-0203-594a-9fe1-9fa875ddc03e",
             "order": 0
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "_Measures"
-                    }
-                  },
-                  "Property": "KPI Target Text Revenue"
-                }
-              }
-            }
-          },
-          "selector": {
-            "data": [
-              {
-                "dataViewWildcard": {
-                  "matchingOption": 0
-                }
-              }
-            ],
-            "metadata": "_Measures.Revenue",
-            "id": "field-baa45ba4-12a9-54fd-a09a-3d3816eb48c0",
-            "order": 1
           }
         },
         {
@@ -559,35 +531,7 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "KPI Target Text Gross Profit Margin %"
-                }
-              }
-            }
-          },
-          "selector": {
-            "data": [
-              {
-                "dataViewWildcard": {
-                  "matchingOption": 0
-                }
-              }
-            ],
-            "metadata": "_Measures.Gross Profit Margin %",
-            "id": "field-7eb28b74-c82e-5ddb-baef-f2af820e3b86",
-            "order": 1
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "_Measures"
-                    }
-                  },
-                  "Property": "EBITDA vs Budget Text"
+                  "Property": "EBITDA vs Budget Core Text"
                 }
               }
             }
@@ -615,35 +559,7 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "KPI Target Text EBITDA"
-                }
-              }
-            }
-          },
-          "selector": {
-            "data": [
-              {
-                "dataViewWildcard": {
-                  "matchingOption": 0
-                }
-              }
-            ],
-            "metadata": "_Measures.EBITDA",
-            "id": "field-f8f3737d-90fa-59b1-a020-f1431f9d521c",
-            "order": 1
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "_Measures"
-                    }
-                  },
-                  "Property": "Net Income vs Budget Text"
+                  "Property": "Net Income vs Budget Core Text"
                 }
               }
             }
@@ -659,34 +575,6 @@
             "metadata": "_Measures.Net Income",
             "id": "field-bce869b9-7d6d-5cb0-b091-2166e42395ea",
             "order": 0
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "_Measures"
-                    }
-                  },
-                  "Property": "KPI Target Text Net Income"
-                }
-              }
-            }
-          },
-          "selector": {
-            "data": [
-              {
-                "dataViewWildcard": {
-                  "matchingOption": 0
-                }
-              }
-            ],
-            "metadata": "_Measures.Net Income",
-            "id": "field-ae8b9b25-ba70-5461-8e8e-774b0776fc53",
-            "order": 1
           }
         }
       ],
@@ -717,7 +605,7 @@
                           "Entity": "_Measures"
                         }
                       },
-                      "Property": "Revenue Var Color"
+                      "Property": "Revenue Credible Color"
                     }
                   }
                 }
@@ -727,44 +615,6 @@
           "selector": {
             "metadata": "_Measures.Revenue",
             "id": "field-9c0b94ba-0203-594a-9fe1-9fa875ddc03e"
-          }
-        },
-        {
-          "properties": {
-            "valueFontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "7D"
-                }
-              }
-            },
-            "valueDisplayUnits": {
-              "expr": {
-                "Literal": {
-                  "Value": "1D"
-                }
-              }
-            },
-            "valueFontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
-                      "Property": "Col Muted"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "_Measures.Revenue",
-            "id": "field-baa45ba4-12a9-54fd-a09a-3d3816eb48c0"
           }
         },
         {
@@ -831,45 +681,7 @@
                           "Entity": "_Measures"
                         }
                       },
-                      "Property": "Col Muted"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "_Measures.Gross Profit Margin %",
-            "id": "field-7eb28b74-c82e-5ddb-baef-f2af820e3b86"
-          }
-        },
-        {
-          "properties": {
-            "valueFontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "7D"
-                }
-              }
-            },
-            "valueDisplayUnits": {
-              "expr": {
-                "Literal": {
-                  "Value": "1D"
-                }
-              }
-            },
-            "valueFontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
-                      "Property": "EBITDA Var Color"
+                      "Property": "EBITDA Core Color"
                     }
                   }
                 }
@@ -907,45 +719,7 @@
                           "Entity": "_Measures"
                         }
                       },
-                      "Property": "Col Muted"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "_Measures.EBITDA",
-            "id": "field-f8f3737d-90fa-59b1-a020-f1431f9d521c"
-          }
-        },
-        {
-          "properties": {
-            "valueFontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "7D"
-                }
-              }
-            },
-            "valueDisplayUnits": {
-              "expr": {
-                "Literal": {
-                  "Value": "1D"
-                }
-              }
-            },
-            "valueFontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
-                      "Property": "Net Income Var Color"
+                      "Property": "Net Income Core Color"
                     }
                   }
                 }
@@ -955,44 +729,6 @@
           "selector": {
             "metadata": "_Measures.Net Income",
             "id": "field-bce869b9-7d6d-5cb0-b091-2166e42395ea"
-          }
-        },
-        {
-          "properties": {
-            "valueFontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "7D"
-                }
-              }
-            },
-            "valueDisplayUnits": {
-              "expr": {
-                "Literal": {
-                  "Value": "1D"
-                }
-              }
-            },
-            "valueFontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
-                      "Property": "Col Muted"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "_Measures.Net Income",
-            "id": "field-ae8b9b25-ba70-5461-8e8e-774b0776fc53"
           }
         }
       ],
@@ -1232,7 +968,7 @@
                           "Entity": "_Measures"
                         }
                       },
-                      "Property": "Revenue Var Color"
+                      "Property": "Revenue Credible Color"
                     }
                   }
                 }
@@ -1320,7 +1056,7 @@
                           "Entity": "_Measures"
                         }
                       },
-                      "Property": "EBITDA Var Color"
+                      "Property": "EBITDA Core Color"
                     }
                   }
                 }
@@ -1364,7 +1100,7 @@
                           "Entity": "_Measures"
                         }
                       },
-                      "Property": "Net Income Var Color"
+                      "Property": "Net Income Core Color"
                     }
                   }
                 }

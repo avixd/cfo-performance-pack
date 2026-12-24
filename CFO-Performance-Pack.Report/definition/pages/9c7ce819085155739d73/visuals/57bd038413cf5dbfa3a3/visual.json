@@ -162,34 +162,6 @@
             "id": "field-bc0470ab-9dea-55dd-9aba-80aee52e6101",
             "order": 0
           }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "_Measures"
-                    }
-                  },
-                  "Property": "KPI Target Text Gross Profit Margin %"
-                }
-              }
-            }
-          },
-          "selector": {
-            "data": [
-              {
-                "dataViewWildcard": {
-                  "matchingOption": 0
-                }
-              }
-            ],
-            "metadata": "_Measures.Gross Profit Margin %",
-            "id": "field-5077616c-d2f3-5d25-9378-26e862c712de",
-            "order": 1
-          }
         }
       ],
       "referenceLabelValue": [
@@ -229,44 +201,6 @@
           "selector": {
             "metadata": "_Measures.Gross Profit Margin %",
             "id": "field-bc0470ab-9dea-55dd-9aba-80aee52e6101"
-          }
-        },
-        {
-          "properties": {
-            "valueFontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "7D"
-                }
-              }
-            },
-            "valueDisplayUnits": {
-              "expr": {
-                "Literal": {
-                  "Value": "1D"
-                }
-              }
-            },
-            "valueFontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
-                      "Property": "Col Muted"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "_Measures.Gross Profit Margin %",
-            "id": "field-5077616c-d2f3-5d25-9378-26e862c712de"
           }
         }
       ],

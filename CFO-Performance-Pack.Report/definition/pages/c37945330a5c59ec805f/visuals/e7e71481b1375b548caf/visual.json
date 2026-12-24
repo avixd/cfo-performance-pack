@@ -73,7 +73,7 @@
               },
               "queryRef": "_Measures.Equity Roll-forward Gap",
               "nativeQueryRef": "Equity Roll-forward Gap",
-              "displayName": "Equity gap"
+              "displayName": "Other equity"
             },
             {
               "field": {

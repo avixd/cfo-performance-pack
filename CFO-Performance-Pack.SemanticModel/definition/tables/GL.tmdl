@@ -1,4 +1,4 @@
-/// General ledger fact in local currency: actuals one file per month, budgets one file per fiscal year. Grain: month x entity x department x account x scenario.
+/// General ledger fact in local currency: actuals one file per month, budgets one file per fiscal year. Grain: one ledger line; several lines can share month, entity, department, account and scenario. Elimination lines also carry the selling entity (SellerKey).
 table GL
 	lineageTag: b23f94e1-9ba8-5689-a2ff-f6a4f3156d70
 
@@ -22,6 +22,15 @@ table GL
 		lineageTag: 8186d412-b8a6-5d3e-8dc6-35bfb1520143
 		summarizeBy: none
 		sourceColumn: EntityKey
+
+	/// Entity that booked the row. On elimination rows it is the seller, while EntityKey is Group Eliminations (99).
+	column SellerKey
+		isAvailableInMdx: false
+		dataType: int64
+		isHidden
+		lineageTag: 71fcfeb5-8274-518b-b634-282baa0f8596
+		summarizeBy: none
+		sourceColumn: SellerKey
 
 	/// Department; 0 when blank in the source.
 	column DepartmentKey
@@ -71,81 +80,55 @@ table GL
 		lineageTag: 8cd1a9ec-354f-57a6-baae-dc921c33fe52
 		sourceColumn: SourceFile
 
-	/// Which exchange rate the row uses: End (balance sheet), Budget (budget rows) or Avg (P&L actuals).
-	column 'Rate Type' = IF ( RELATED ( Account[Statement] ) = "Balance Sheet", "End", IF ( GL[Scenario] = "Budget", "Budget", "Avg" ) )
-		isAvailableInMdx: false
-		isHidden
-		lineageTag: b8359cb2-1fc9-5f81-8f75-3dac04e315a0
-
 	/// CAD per unit of the entity currency for the row's month and rate type.
-	column 'Rate to CAD' =
-			VAR k = GL[CurrencyCode] & "|" & FORMAT ( GL[Month], "yyyy-MM" )
-			RETURN
-			    SWITCH (
-			        GL[Rate Type],
-			        "End", LOOKUPVALUE ( FX[EndRate], FX[FXKey], k ),
-			        "Budget", LOOKUPVALUE ( FX[BudgetRate], FX[FXKey], k ),
-			        LOOKUPVALUE ( FX[AvgRate], FX[FXKey], k )
-			    )
+	column 'Rate to CAD'
 		isAvailableInMdx: false
+		dataType: decimal
 		isHidden
+		formatString: 0.0000
 		lineageTag: 2b579d5b-43a4-55a9-b568-5a87e3907794
 		summarizeBy: none
-
-	/// CAD per USD for the row's month and rate type; used to present results in USD.
-	column 'Rate USD to CAD' =
-			VAR k = "USD|" & FORMAT ( GL[Month], "yyyy-MM" )
-			RETURN
-			    SWITCH (
-			        GL[Rate Type],
-			        "End", LOOKUPVALUE ( FX[EndRate], FX[FXKey], k ),
-			        "Budget", LOOKUPVALUE ( FX[BudgetRate], FX[FXKey], k ),
-			        LOOKUPVALUE ( FX[AvgRate], FX[FXKey], k )
-			    )
-		isAvailableInMdx: false
-		isHidden
-		lineageTag: b88a6597-f683-585f-bdaf-35e3db495ba4
-		summarizeBy: none
+		sourceColumn: Rate to CAD
 
 	/// Amount in CAD with the reporting sign applied (costs negative). Base of [Amount].
-	column 'Amount CAD' = GL[AmountLC] * GL[Rate to CAD] * RELATED ( Account[Sign] )
+	column 'Amount CAD'
 		isAvailableInMdx: false
 		dataType: decimal
 		isHidden
 		formatString: #,0
 		lineageTag: aeef14f8-b7d5-5c27-aa95-c74b39da5dd8
 		summarizeBy: none
+		sourceColumn: Amount CAD
 
 	/// Amount in USD: the CAD amount divided by the USD rate.
-	column 'Amount USD' = DIVIDE ( GL[Amount CAD], GL[Rate USD to CAD] )
+	column 'Amount USD'
 		isAvailableInMdx: false
 		dataType: decimal
 		isHidden
 		formatString: #,0
 		lineageTag: f5e559a8-bd4b-57a4-8042-87b6ed6e43ac
 		summarizeBy: none
+		sourceColumn: Amount USD
 
 	/// Local-currency amount translated to CAD at the budget rate (prior fiscal-year average) instead of the actual rate: the constant-currency view of P&L rows.
-	column 'Amount CAD (budget rate)' =
-			VAR k = GL[CurrencyCode] & "|" & FORMAT ( GL[Month], "yyyy-MM" )
-			RETURN GL[AmountLC] * LOOKUPVALUE ( FX[BudgetRate], FX[FXKey], k ) * RELATED ( Account[Sign] )
+	column 'Amount CAD (budget rate)'
 		isAvailableInMdx: false
 		dataType: decimal
 		isHidden
 		formatString: #,0
 		lineageTag: 8775e706-4216-5db8-ad76-0799e6c7f40b
 		summarizeBy: none
+		sourceColumn: Amount CAD (budget rate)
 
 	/// Constant-currency amount expressed in USD, using the budget USD/CAD rate.
-	column 'Amount USD (budget rate)' =
-			VAR k = "USD|" & FORMAT ( GL[Month], "yyyy-MM" )
-			RETURN DIVIDE ( GL[Amount CAD (budget rate)], LOOKUPVALUE ( FX[BudgetRate], FX[FXKey], k ) )
+	column 'Amount USD (budget rate)'
 		isAvailableInMdx: false
 		dataType: decimal
 		isHidden
 		formatString: #,0
 		lineageTag: 396d31e5-abb2-5590-a92c-77455f7c8a4a
 		summarizeBy: none
+		sourceColumn: Amount USD (budget rate)
 
 	/// Currency of the posting: the entity's currency; eliminations keep the seller's currency.
 	column CurrencyCode
@@ -167,7 +150,7 @@ table GL
 		mode: import
 		queryGroup: Facts
 		source =
-				// General ledger fact in local currency: actuals one file per month, budgets one file per fiscal year. Grain: month x entity x department x account x scenario.
+				// General ledger fact in local currency: actuals one file per month, budgets one file per fiscal year. Grain: one ledger line; several lines can share month, entity, department, account and scenario. Elimination lines also carry the selling entity (SellerKey).
 				let
 				    // One file per month in actuals\, one file per fiscal year in budget\.
 				    Actuals = fnLoadLedgerFolder("actuals", "Actual"),
@@ -180,23 +163,36 @@ table GL
 				    Typed = Table.TransformColumnTypes(Source, {{"Month", type date}, {"EntityKey", Int64.Type}, {"DepartmentKey", Int64.Type}, {"AccountKey", Int64.Type}, {"AmountLC", Currency.Type}, {"BudgetSource", type text}, {"SourceFile", type text}}, "en-US"),
 				    // Privacy mode: every amount x MaskScale (ratios, % and trends unchanged).
 				    Scaled = if MaskData then Table.TransformColumns(Typed, {{"AmountLC", each if _ = null then null else _ * MaskScale, Currency.Type}}) else Typed,
-				    // Consolidation: intercompany eliminations as rows of the Group Eliminations entity, in the seller's currency.
+				    // Consolidation: intercompany eliminations as rows of the Group Eliminations entity, in the seller's currency. SellerKey keeps the entity that booked the sale, so a variance can be shown net of an entity's own intercompany sales.
 				    Currencies = Table.SelectColumns(Entity, {"EntityKey", "CurrencyCode"}),
 				    WithCcy = Table.ExpandTableColumn(Table.NestedJoin(Scaled, {"EntityKey"}, Currencies, {"EntityKey"}, "E", JoinKind.LeftOuter), "E", {"CurrencyCode"}),
-				    IC = Table.SelectRows(WithCcy, each List.Contains({52, 15, 34}, [AccountKey])),
-				    Elims = Table.TransformColumns(Table.AddColumn(Table.Combine({
-				            Table.TransformColumns(Table.SelectRows(IC, each [AccountKey] = 52), {{"AmountLC", each -_, Currency.Type}}),
-				            Table.TransformColumns(Table.ReplaceValue(Table.SelectRows(IC, each [AccountKey] = 52), 52, 56, Replacer.ReplaceValue, {"AccountKey"}), {{"AmountLC", each -_, Currency.Type}}),
-				            Table.TransformColumns(Table.SelectRows(IC, each [AccountKey] = 15), {{"AmountLC", each -_, Currency.Type}}),
-				            Table.TransformColumns(Table.ReplaceValue(Table.SelectRows(IC, each [AccountKey] = 15), 15, 1999, Replacer.ReplaceValue, {"AccountKey"}), {{"AmountLC", each -_, Currency.Type}}),
-				            Table.TransformColumns(Table.SelectRows(IC, each [AccountKey] = 34), {{"AmountLC", each -_, Currency.Type}}),
-				            Table.ReplaceValue(Table.SelectRows(IC, each [AccountKey] = 34), 34, 1999, Replacer.ReplaceValue, {"AccountKey"})}),
-				        "Layer", each "Elimination", type text), {{"EntityKey", each 99, Int64.Type}, {"SourceFile", each "Eliminations (generated)", type text}}),
-				    Consolidated = Table.Combine({Table.AddColumn(WithCcy, "Layer", each "Entity", type text), Elims}),
-				    // ReplaceValue drops the column type; restore the keys so the relationships join int64 to int64.
-				    Keys = Table.TransformColumnTypes(Consolidated, {{"AccountKey", Int64.Type}, {"EntityKey", Int64.Type}})
+				    // data/reference/EliminationMap.csv says which accounts are eliminated, against which account and with which sign.
+				    EliminationMap = Table.Buffer(Table.TransformColumnTypes(Table.SelectColumns(fnReadCsv("reference", "EliminationMap.csv"), {"SourceAccountKey", "EliminationAccountKey", "EliminationSign"}), {{"SourceAccountKey", Int64.Type}, {"EliminationAccountKey", Int64.Type}, {"EliminationSign", Int64.Type}})),
+				    ToEliminate = Table.ExpandTableColumn(Table.NestedJoin(WithCcy, {"AccountKey"}, EliminationMap, {"SourceAccountKey"}, "M", JoinKind.Inner), "M", {"EliminationAccountKey", "EliminationSign"}),
+				    Signed = Table.AddColumn(ToEliminate, "EliminationAmount", each [AmountLC] * [EliminationSign], Currency.Type),
+				    Mapped = Table.RenameColumns(Table.RemoveColumns(Signed, {"AccountKey", "AmountLC", "EliminationSign"}), {{"EliminationAccountKey", "AccountKey"}, {"EliminationAmount", "AmountLC"}}),
+				    Elims = Table.TransformColumns(Table.AddColumn(Table.DuplicateColumn(Mapped, "EntityKey", "SellerKey", Int64.Type), "Layer", each "Elimination", type text), {{"EntityKey", each 99, Int64.Type}, {"SourceFile", each "Eliminations (generated)", type text}}),
+				    Consolidated = Table.Combine({Table.AddColumn(Table.DuplicateColumn(WithCcy, "EntityKey", "SellerKey", Int64.Type), "Layer", each "Entity", type text), Elims}),
+				    Keys = Table.TransformColumnTypes(Consolidated, {{"AccountKey", Int64.Type}, {"EntityKey", Int64.Type}}),
+				    // Currency translation, once per row at load: balance sheet at the month-end rate, budget at the prior-year average, P&L actuals at the monthly average.
+				    AccountInfo = Table.Buffer(Table.SelectColumns(Account, {"AccountKey", "Statement", "Sign"})),
+				    WithAccount = Table.ExpandTableColumn(Table.NestedJoin(Keys, {"AccountKey"}, AccountInfo, {"AccountKey"}, "A", JoinKind.LeftOuter), "A", {"Statement", "Sign"}),
+				    WithType = Table.AddColumn(WithAccount, "Rate Type", each if [Statement] = "Balance Sheet" then "End" else if [Scenario] = "Budget" then "Budget" else "Avg", type text),
+				    Rates = Table.Buffer(Table.SelectColumns(FX, {"CurrencyCode", "Month", "AvgRate", "EndRate", "BudgetRate"})),
+				    UsdRates = Table.Buffer(Table.RenameColumns(Table.SelectColumns(Table.SelectRows(Rates, each [CurrencyCode] = "USD"), {"Month", "AvgRate", "EndRate", "BudgetRate"}), {{"AvgRate", "UsdAvg"}, {"EndRate", "UsdEnd"}, {"BudgetRate", "UsdBudget"}})),
+				    WithRates = Table.ExpandTableColumn(Table.NestedJoin(WithType, {"CurrencyCode", "Month"}, Rates, {"CurrencyCode", "Month"}, "R", JoinKind.LeftOuter), "R", {"AvgRate", "EndRate", "BudgetRate"}),
+				    WithUsd = Table.ExpandTableColumn(Table.NestedJoin(WithRates, {"Month"}, UsdRates, {"Month"}, "U", JoinKind.LeftOuter), "U", {"UsdAvg", "UsdEnd", "UsdBudget"}),
+				    PickRate = (rateType as text, avgRate, endRate, budgetRate) => if rateType = "End" then endRate else if rateType = "Budget" then budgetRate else avgRate,
+				    Money = (x) => if x = null then null else Number.Round(x, 4, RoundingMode.AwayFromZero),
+				    ToCad = Table.AddColumn(WithUsd, "Rate to CAD", each PickRate([Rate Type], [AvgRate], [EndRate], [BudgetRate]), Currency.Type),
+				    AmountCad = Table.AddColumn(ToCad, "Amount CAD", each Money([AmountLC] * [Rate to CAD] * [Sign]), Currency.Type),
+				    AmountUsd = Table.AddColumn(AmountCad, "Amount USD", each Money([Amount CAD] / PickRate([Rate Type], [UsdAvg], [UsdEnd], [UsdBudget])), Currency.Type),
+				    // Constant currency: the same rows at the budget rate, so a variance can be split into trading and translation.
+				    ConstantCad = Table.AddColumn(AmountUsd, "Amount CAD (budget rate)", each Money([AmountLC] * [BudgetRate] * [Sign]), Currency.Type),
+				    ConstantUsd = Table.AddColumn(ConstantCad, "Amount USD (budget rate)", each Money([#"Amount CAD (budget rate)"] / [UsdBudget]), Currency.Type),
+				    Final = Table.RemoveColumns(ConstantUsd, {"Rate Type", "Statement", "Sign", "AvgRate", "EndRate", "BudgetRate", "UsdAvg", "UsdEnd", "UsdBudget"})
 				in
-				    Keys
+				    Final
 
 	annotation PBI_ResultType = Table
 

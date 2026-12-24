@@ -28,7 +28,6 @@ A rule is exempted only where applying it would break the report or contradict a
 | `MINIMIZE_POWER_QUERY_TRANSFORMATIONS` | The source is CSV files with no database to push work to; the remaining steps are the data-quality fixes the Data Quality page reports, and the consolidation eliminations. | Data Quality page; `data/MANIFEST.sha256`. |
 | `REMOVE_ROLES_WITH_NO_MEMBERS` | Row-level security members are assigned in the Power BI service, never in the file (no user names in a public repo). | Check 6: every role filter names a real table. |
 | `RELATIONSHIP_COLUMNS_SHOULD_BE_OF_INTEGER_DATA_TYPE` | GL joins the calendar on a month date. VertiPaq stores dates as integers, so an extra integer key would add a column for no gain. | |
-| `REDUCE_USAGE_OF_CALCULATED_COLUMNS_THAT_USE_THE_RELATED_FUNCTION`, `REDUCE_NUMBER_OF_CALCULATED_COLUMNS` | Currency translation is stored once per GL row at refresh (about 51,000 rows), so reports never translate at query time, and the rates stay auditable in one table. | |
 
 ### Single objects
 

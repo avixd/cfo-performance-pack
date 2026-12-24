@@ -5,7 +5,7 @@
     "x": 557.9,
     "y": 92.0,
     "z": 35000,
-    "height": 123.0,
+    "height": 106.8,
     "width": 711.8,
     "tabOrder": 21000
   },
@@ -86,7 +86,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "15D"
+                  "Value": "12D"
                 }
               }
             },
@@ -137,7 +137,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "15D"
+                  "Value": "12D"
                 }
               }
             },
@@ -188,7 +188,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "15D"
+                  "Value": "12D"
                 }
               }
             },
@@ -239,7 +239,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "15D"
+                  "Value": "12D"
                 }
               }
             },
@@ -503,34 +503,6 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "KPI Target Text Revenue"
-                }
-              }
-            }
-          },
-          "selector": {
-            "data": [
-              {
-                "dataViewWildcard": {
-                  "matchingOption": 0
-                }
-              }
-            ],
-            "metadata": "_Measures.Revenue",
-            "id": "field-230ec6c5-9259-5cfe-87bc-15cc03280d4b",
-            "order": 1
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "_Measures"
-                    }
-                  },
                   "Property": "Revenue Growth Short"
                 }
               }
@@ -643,44 +615,6 @@
           "selector": {
             "metadata": "_Measures.Revenue",
             "id": "field-421c13aa-a01a-5d98-80bf-0635a7182416"
-          }
-        },
-        {
-          "properties": {
-            "valueFontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "7D"
-                }
-              }
-            },
-            "valueDisplayUnits": {
-              "expr": {
-                "Literal": {
-                  "Value": "1D"
-                }
-              }
-            },
-            "valueFontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
-                      "Property": "Col Muted"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "_Measures.Revenue",
-            "id": "field-230ec6c5-9259-5cfe-87bc-15cc03280d4b"
           }
         },
         {
@@ -864,7 +798,7 @@
             "cellPadding": {
               "expr": {
                 "Literal": {
-                  "Value": "6D"
+                  "Value": "4D"
                 }
               }
             },
@@ -892,7 +826,7 @@
             "calloutSize": {
               "expr": {
                 "Literal": {
-                  "Value": "45D"
+                  "Value": "53D"
                 }
               }
             }

@@ -71,6 +71,15 @@ wr(f'{OUT}/reference/Account.csv', ['AccountKey', 'ParentAccountKey', 'AccountCo
 wr(f'{OUT}/reference/Entity.csv', ['EntityKey', 'ParentEntityKey', 'EntityName', 'OwnershipPct', 'CurrencyCode'],
    [[o[0], o[1], o[3], o[2], cur[o[4]][1]] for o in org.values()])
 wr(f'{OUT}/reference/Department.csv', ['DepartmentKey', 'ParentDepartmentKey', 'DepartmentName'], dept)
+# Intercompany eliminations: each source account is posted again to EliminationAccountKey x EliminationSign on consolidation.
+# 1999 is the suspense account the model adds, so balances that do not agree stay visible instead of being forced to zero.
+wr(f'{OUT}/reference/EliminationMap.csv', ['SourceAccountKey', 'EliminationAccountKey', 'EliminationSign', 'Purpose'], [
+    ['52', '52', '-1', 'Intercompany sales out of revenue'],
+    ['52', '56', '-1', 'The same amount out of cost of sales, so profit is unchanged'],
+    ['15', '15', '-1', 'Intercompany receivables out of assets'],
+    ['15', '1999', '-1', 'Receivables side of the intercompany difference (suspense)'],
+    ['34', '34', '-1', 'Intercompany payables out of liabilities'],
+    ['34', '1999', '1', 'Payables side of the intercompany difference (suspense)']])
 
 HDR = ['Month', 'EntityKey', 'DepartmentKey', 'AccountKey', 'AmountLC']
 by_month = collections.defaultdict(list)

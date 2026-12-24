@@ -6,7 +6,7 @@ This guide is for someone who downloads the repository as a ZIP (no Git, no Pyth
 
 | Requirement | Notes |
 |---|---|
-| Windows 10/11 with **Power BI Desktop** (current release, free) | From the Microsoft Store or microsoft.com/power-bi. The report uses the new card visual and the PBIR report format, so older Desktop builds may not open it. |
+| Windows 10/11 with **Power BI Desktop** (current release, free) | From the Microsoft Store or microsoft.com/power-bi. **June 2026 or later**: the model uses DAX user-defined functions (compatibility level 1702), so older builds cannot open it. |
 | About 50 MB of free disk space | The project itself is small; Desktop adds a local data cache after the first refresh. |
 | No Power BI account or licence | Everything runs locally. Signing in to Desktop is optional (see *Sharing safely* below). |
 
@@ -59,10 +59,10 @@ The model does not read the `data` folder of your extracted copy. It reads the s
 | Page | What to try |
 |---|---|
 | 1 Overview to 9 Notes | Use the left-hand slicers: Fiscal year, Month, Period (YTD/QTD/MTD), Currency (CAD/USD), Region, Entity. Titles, headlines and KPI cards rewrite themselves. |
-| KPI cards | Each card shows the value, the comparison (vs budget or prior year, green = favourable) and, on headline cards, the target and % of target. All as text with arrows: no sparklines or bars. |
+| KPI cards | Each card shows the value, the comparison (vs budget or prior year, green = favourable). Text with arrows only: no sparklines or bars. |
 | Sun / moon toggle (top right) | Switches the whole report between light and dark themes. |
 | Charts and tables | Click a bar, entity or month to cross-filter the rest of the page; click again to clear. |
-| 6 Cash Flow | The check row at the bottom of the statement must show 0 (green): the statement ties to the balance sheet for any year, month, currency, region or entity you pick. |
+| 6 Cash Flow | The check row at the bottom of the statement must show 0 (green): the statement ties to the balance sheet for any month, currency, region or entity from FY2026 on (FY2025 is blank: the ledger has no earlier balance). |
 | Drill through | Right-click a line on the P&L or Balance Sheet, or an entity in a table: **Drill through → D1 · Ledger detail** lists the ledger rows behind the number with their source file. **Back** returns. |
 | H1 to H3 | Revenue flow (Sankey), income statement explorer and rolling forecast (with the forecast-method backtest). They are hidden from the left-hand navigation; open them from the page tabs at the bottom of Desktop. |
 | Row-level security | **Modeling → View as →** `Europe`, `North America` or `Pacific` to see the report as a regional user would. `Group` sees everything. The dynamic role `Regional access` reads the `User Access` table (fictitious example.com users); test it with **View as → Other user** (for example `controller.eu@example.com`) in the Power BI service, because Desktop cannot impersonate a local Windows sign-in. |

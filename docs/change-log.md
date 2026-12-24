@@ -1,5 +1,64 @@
 # Change log
 
+## 23 Dec 2026 · Rescore, three refactors, one rule corrected (branch `improve/nine-bar`)
+
+**Why.** The project was scored again against its own brief before closing. The self-review found one real defect (a budget rule that judged budgets by their own results), code that was hard to maintain, and pages that told the story in slightly different ways.
+
+| Area | Before | After |
+|---|---|---|
+| Budget credibility | "Actual within twice the budget". In a single-month view it called Southwest (2.3x that month) weak and France (1.1x) credible | "Not built on the entity's start-up year": uses only facts known when the budget was set, so the label never moves with the period, the currency or the result. Year-to-date figures are unchanged ([04](04-methodology.md)) |
+| Repeated DAX | The amount-to-text block, the fiscal-year formula and the account lookup were pasted about 390 times | Shared DAX user-defined functions (generally available since June 2026; model compatibility level 1702). DAX text is 29% shorter; 509 measures, down from 523 |
+| Currency translation | Calculated columns with `LOOKUPVALUE` | Done once per row in Power Query, visible in the ledger drillthrough |
+| Intercompany eliminations | Account keys hard-coded in Power Query | Read from `data/reference/EliminationMap.csv` |
+| Overview | A regional amount chart that made seven months of FY2027 look like a fall; commentary on two topics | Share of revenue by region and year; the commentary answers the page's four questions in order. The constant-currency effect, a stated requirement that no page showed after 16 Dec, is back |
+| KPI tiles | "122% of target" under a red credible-budget line; different texts for the same KPI on different pages | One comparison per tile, the same on every page |
+| Budget vs Actual | Entity and department bars scrolled | All ten entities and seven departments visible |
+| Rolling Forecast | Single entities with a weak budget showed "On track" in green | "Weak budget" in amber |
+| Balance Sheet | Slanted step labels on the cash bridge, connectors drawn through the values | More height, horizontal labels |
+| Notes page | 22 policies, scrolled | 14 that a reader needs before quoting a number; the full list is in [04](04-methodology.md) |
+| Images, PDF, GIF, video | Captured with a warm screen tint | Captured again in true colours; the walkthrough is recorded in the Power BI service |
+
+### What two independent reviews then found (23 Dec 2026, labelled self-reviews)
+
+A sceptical CFO and a Power BI architect (separate AI reviewers, not told the author's scores) recomputed the headline figures from the source files and traced the DAX. The arithmetic tied everywhere; the interpretation did not. Each claim was checked against the ledger before anything was changed.
+
+| Finding | Correction |
+|---|---|
+| **"-0.2% on credible budgets" was wrong.** Every intercompany elimination was charged to the credible entities, but 86% of that variance comes from sales by France, Germany and Australia | Eliminations now follow the seller (`GL[SellerKey]`): **+1.1%** (CAD +295K). 95%, not 94%, of the beat came from outside North America. The owner chose the corrected figure |
+| **"The source never closes the year into retained earnings" was false.** Current-year retained earnings equal net income in all 231 entity-months | Texts corrected. The real question is that CAD 8.4M left equity other than through profit. It is one financing line on the cash-flow statement (it was split into an inflow and a balancing item), and decision 1 asks for it |
+| "Growth is being financed through customer credit" | Operations generated CAD 8.4M after absorbing receivables; equity movements and capex used it. Sentence replaced everywhere |
+| The EBITDA bridge and decision 2 judged costs against budgets the pack itself calls weak | The bridge shows the core region (North America: EBITDA -CAD 870K); decision 2 points at its overrun |
+| 22.4% organic growth counted entities against their start-up year | North America's 7.5% is shown beside it |
+| The outlook did not say what it leaves out | Entities without a budget are named; the outlook tile follows the same colour rule as the others |
+| FY2025 cash flows treated a missing opening balance as zero | Left blank with the reason; trailing-twelve-month days need twelve months |
+| Pacific (no budget) showed variances against nothing; the headline could say "186% of the beat"; a department filter turned every bar amber; the trend title ignored the selected month | Guards and wording fixed |
+| The user mapping table was readable under every role; decision texts showed group figures to regional roles | The table is filtered in every role; the texts carry no figures |
+| A renamed required column in a ledger file would have loaded as blanks | The refresh stops and names the file and the column |
+| The account lookup, the year-end change and the forecast formula were still pasted in many measures | Five more shared functions (14 in all) |
+| Statements in eight documents were stale | Corrected |
+
+**A second round** by the same two reviewers, on the corrected code, found what the first round of corrections had missed or introduced:
+
+| Finding | Correction |
+|---|---|
+| With one division selected, texts still said "North America" beside that division's figure | The label follows the selection: the region, the entity, or how many entities |
+| A closed year named entities without a budget whose "later months count as zero", including one that had not joined yet | No such sentence at the fiscal year end; entities are listed only from the month they joined |
+| Europe showed green tiles on budgets the pack rejects; Pacific showed green against no budget | Amber "Weak budget", grey "No budget"; titles say when there is no budget |
+| FY2025 still showed closing balances as movements on the Balance Sheet and Working Capital pages | Left blank with the reason |
+| The first month of the ledger was read through row-level security, so a Pacific user would have seen an empty cash-flow page | Read from the calendar, which is the same for every role |
+| A region view is before eliminations, but one subtitle said otherwise | The subtitle says which |
+| The headline could be read as "North America's budgets are weak" | Reworded |
+| Picking a department called good budgets "weak", because revenue posts to one department | The rule ignores the department filter; the tile says "Not booked by department" |
+| "2 of 6 on track" was amber on one page and red on another | One rule: all = green, some = amber, none = red |
+| The cash bridge showed equity at -CAD 0.6M while the page said equity movements used CAD 8.4M | The bridge says what its equity step contains: profit and other movements |
+| The opex overrun by department mixed credible and weak budgets | The subtitle gives North America's part |
+
+**Why the tests had not caught the headline:** the independent recalculation covered revenue, budget and profit, but not the credible-budget variance. It now covers that figure, core EBITDA, operating cash flow and equity movements in every slicer scenario: 335 values instead of 251.
+
+**Not changed, with reasons.** Days for an entity in its first year are overstated (Australia: seven months of revenue in a twelve-month denominator; without it group receivable days would be 54.6, not 55.9): documented in the README. Headcount has no budget, so the calculation group's Budget item does not apply to it; no visual asks for it.
+
+**Checks.** 50,687 ledger rows, as before. DAX against the independent pandas recalculation: 335 of 335 values. Eleven live integrity checks pass. The new one exists because of a miss: one shared function used a reserved word (`absolute`) as a parameter name, so eight forecast measures failed in Power BI although every static test passed. Best Practice Analyzer: 0 findings, and two exemptions fewer than before.
+
 ## 17 Dec 2026 · The 10-second CFO pass (branch `improve/cfo-10-seconds`)
 
 **Why.** A sceptical review found the story contradicted itself: the headline read "+21.9% vs budget", the revenue tile was green, and the rolling forecast said "On track", while the evidence showed the beat was perimeter (entities with weak or no budgets) and only 2 of 6 credible-budget entities were on track. The brief: an executive should get the answer in ten seconds, and every number must come from a DAX query run in the session. Plan and decisions: [plans/2026-12-16-cfo-10-second-plan.md](plans/2026-12-16-cfo-10-second-plan.md).
@@ -57,12 +116,12 @@ Two independent agent reviews (a sceptical CFO and a Power BI architect, labelle
 
 | Item | Why it is open |
 |---|---|
-| Notes page scrolls | 22 policies do not fit one page at 9 pt without cutting content |
+| ~~Notes page scrolls~~ | Closed 23 Dec 2026 |
 | Pages whose layout changed are not re-measured | Performance Analyzer timings for Overview, Executive, Budget vs Actual, Data Quality and Rolling Forecast are from the 16 Dec layout |
 | RLS enforcement in the Power BI service | Role filters were checked with DAX; a "Test as role" check in the service is still to do |
 | Service copy and portfolio site | The published report and the portfolio tile still show the 16 Dec version until this branch is approved and merged |
-| Bar charts on Budget vs Actual scroll | They list every entity and department; they are charts, not commentary |
-| DAX duplication (the amount-to-text block repeated across fifty text measures, repeated format strings and thresholds) | Fix is DAX user-defined functions, a preview feature; or parameter measures for the thresholds |
-| Currency translation in six calculated columns with LOOKUPVALUE; elimination keys hard-coded in Power Query | Move translation into Power Query (or a lakehouse view) and drive eliminations from a mapping table |
+| ~~Bar charts on Budget vs Actual scroll~~ | Closed 23 Dec 2026 |
+| ~~DAX duplication~~ | Closed 23 Dec 2026: shared DAX functions (they left preview in June 2026; the earlier note here was out of date) |
+| ~~Currency translation in calculated columns; elimination keys hard-coded~~ | Closed 23 Dec 2026: both moved to Power Query, eliminations read a mapping table |
 | A two-region user's view includes intercompany sales between their regions | Documented in docs/11; production fix is counterparty-tagged eliminations |
 | Performance: 0 of 13 pages meet 2 s | Levers documented in docs/08 (theme-free frame visuals, fewer visuals on Budget vs Actual and H2, isolate the Cash Flow regression); not done by decision |

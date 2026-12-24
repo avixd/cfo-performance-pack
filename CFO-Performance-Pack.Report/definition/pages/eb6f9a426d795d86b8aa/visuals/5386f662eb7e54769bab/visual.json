@@ -3,9 +3,9 @@
   "name": "5386f662eb7e54769bab",
   "position": {
     "x": 845.0,
-    "y": 260.3,
+    "y": 267.5,
     "z": 32000,
-    "height": 257.0,
+    "height": 249.7,
     "width": 423.0,
     "tabOrder": 22000
   },
@@ -98,11 +98,11 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "RF Status"
+                  "Property": "RF Status Short"
                 }
               },
-              "queryRef": "_Measures.RF Status",
-              "nativeQueryRef": "RF Status",
+              "queryRef": "_Measures.RF Status Short",
+              "nativeQueryRef": "RF Status Short",
               "displayName": "Status"
             }
           ]
@@ -420,7 +420,7 @@
                 }
               }
             ],
-            "metadata": "_Measures.RF Status"
+            "metadata": "_Measures.RF Status Short"
           }
         }
       ],
@@ -534,7 +534,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "94D"
+                  "Value": "116D"
                 }
               }
             }
@@ -548,7 +548,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "56D"
+                  "Value": "54D"
                 }
               }
             }
@@ -576,7 +576,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "50D"
+                  "Value": "52D"
                 }
               }
             }
@@ -590,7 +590,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "58D"
+                  "Value": "56D"
                 }
               }
             }
@@ -604,13 +604,13 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "92D"
+                  "Value": "74D"
                 }
               }
             }
           },
           "selector": {
-            "metadata": "_Measures.RF Status"
+            "metadata": "_Measures.RF Status Short"
           }
         }
       ]

@@ -1,0 +1,166 @@
+/// Fiscal year of a date as a number: April to March, named by the year it ends.
+function 'Fiscal.Year' =
+		( d : DATETIME ) =>
+		    YEAR ( d ) + IF ( MONTH ( d ) >= 4, 1, 0 )
+	lineageTag: 0c9e230a-75fc-51e3-99fb-4f30085ee5f1
+
+/// Filter for CALCULATE: the accounts mapped to a report line (Report Line Map), applied to Account. A statement line is data, not hard-coded DAX.
+function 'Line.Accounts' =
+		( lineKey : INT64 ) =>
+		    TREATAS (
+		        CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = lineKey ),
+		        Account[AccountKey]
+		    )
+	lineageTag: 659f0fd3-e357-5907-836a-53b65dff8b74
+
+/// Amount as text for a sentence: $ millions to one decimal, whole thousands below 1M, negatives in brackets. Blank stays blank.
+function 'Fmt.Money' =
+		( x : NUMERIC ) =>
+		    IF (
+		        NOT ISBLANK ( x ),
+		        SWITCH (
+		            TRUE (),
+		            ABS ( x ) >= 1e6, FORMAT ( x / 1e6, "$#,0.0\M;($#,0.0\M)" ),
+		            ABS ( x ) >= 1e3, FORMAT ( x / 1e3, "$#,0\K;($#,0\K)" ),
+		            FORMAT ( x, "$#,0;($#,0)" )
+		        )
+		    )
+	lineageTag: 8280a435-dfc3-5e0d-b36b-513dda89dfb1
+
+/// Variance as text for a sentence: the same units as Fmt.Money with an explicit + or -.
+function 'Fmt.MoneySigned' =
+		( x : NUMERIC ) =>
+		    IF (
+		        NOT ISBLANK ( x ),
+		        SWITCH (
+		            TRUE (),
+		            ABS ( x ) >= 1e6, FORMAT ( x / 1e6, "+$#,0.0\M;-$#,0.0\M;$0.0\M" ),
+		            ABS ( x ) >= 1e3, FORMAT ( x / 1e3, "+$#,0\K;-$#,0\K;$0\K" ),
+		            FORMAT ( x, "+$#,0;-$#,0;$0" )
+		        )
+		    )
+	lineageTag: bd56abe6-2ba1-583f-84e5-e0222e991abc
+
+/// Variance as text for a KPI card: the same units as Fmt.Money with an up or down arrow.
+function 'Fmt.MoneyArrow' =
+		( x : NUMERIC ) =>
+		    IF (
+		        NOT ISBLANK ( x ),
+		        SWITCH (
+		            TRUE (),
+		            ABS ( x ) >= 1e6, FORMAT ( x / 1e6, "▲ $#,0.0\M;▼ $#,0.0\M;$0.0\M" ),
+		            ABS ( x ) >= 1e3, FORMAT ( x / 1e3, "▲ $#,0\K;▼ $#,0\K;$0\K" ),
+		            FORMAT ( x, "▲ $#,0;▼ $#,0;$0" )
+		        )
+		    )
+	lineageTag: 5bb12cb4-5077-5a81-b106-6d7d456529c1
+
+/// Percentage as text with an explicit + or -. n.m. (not meaningful) when there is no base or the change is above 999%.
+function 'Fmt.PctSigned' =
+		( p : NUMERIC ) =>
+		    IF ( ISBLANK ( p ) || ABS ( p ) > 9.99, "n.m.", FORMAT ( p, "+0.0%;-0.0%;0.0%" ) )
+	lineageTag: df1ea4bb-2ac8-5a30-a3c9-af8472ab5332
+
+/// Percentage as text with an up or down arrow. n.m. (not meaningful) when there is no base or the change is above 999%.
+function 'Fmt.PctArrow' =
+		( p : NUMERIC ) =>
+		    IF ( ISBLANK ( p ) || ABS ( p ) > 9.99, "n.m.", FORMAT ( p, "▲ 0.0%;▼ 0.0%;0.0%" ) )
+	lineageTag: f43c6ef2-3e38-5b6e-a293-0855686b0b99
+
+/// Dynamic format string for money: the size of the amount picks millions, thousands or units, and the value stays a number.
+function 'Fmt.MoneyFormat' =
+		( x : NUMERIC ) =>
+		    SWITCH (
+		        TRUE (),
+		        ABS ( x ) >= 1e6, "$#,0,,.0\M;($#,0,,.0\M);-",
+		        ABS ( x ) >= 1e3, "$#,0,.\K;($#,0,.\K);-",
+		        "$#,0;($#,0);-"
+		    )
+	lineageTag: acb1d039-68bd-581b-bdb9-e73af61c34c2
+
+/// Dynamic format string for a percentage: the given pattern, or n.m. (not meaningful) above 999%.
+function 'Fmt.PctFormat' =
+		( p : NUMERIC, pattern : STRING ) =>
+		    IF ( ABS ( p ) > 9.99, """n.m.""", pattern )
+	lineageTag: a9201b5c-0906-5208-8955-bf56159e0f16
+
+/// Filter for CALCULATE: the accounts of the report lines on the current row of a statement table.
+function 'Line.InContext' =
+		() =>
+		    TREATAS (
+		        CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), TREATAS ( VALUES ( 'Report Line'[LineKey] ), 'Report Line Map'[LineKey] ) ),
+		        Account[AccountKey]
+		    )
+	lineageTag: 45a2da74-db73-5877-957c-f90a435b89bb
+
+/// Change in a balance-sheet line since the previous fiscal year end. Blank when the ledger holds no opening balance (before the first March in the data), so a closing balance is never reported as a movement.
+function 'Line.Change' =
+		( lineKey : INT64 ) =>
+		    IF (
+		        [Has Opening Balance],
+		        CALCULATE ( [Closing Balance], Line.Accounts ( lineKey ) ) - CALCULATE ( [Prior Year-End Balance], Line.Accounts ( lineKey ) )
+		    )
+	lineageTag: b44e58b7-ad43-5102-adaf-18d98e16ed58
+
+/// Full-year forecast of one entity by method: 1 budget only, 2 actual + remaining budget, 3 budget-phased run rate, 4 prior-year seasonal, 5 average month. Methods 3 and 4 fall back to the average month when the base has another sign.
+function 'Forecast.Method' =
+		( method : INT64, months : INT64, actualToDate : NUMERIC, budgetToDate : NUMERIC, priorToDate : NUMERIC, budgetRest : NUMERIC, priorRest : NUMERIC ) =>
+		    VAR averageRest = DIVIDE ( actualToDate, months ) * ( 12 - months )
+		    RETURN
+		        SWITCH (
+		            method,
+		            1, budgetToDate + budgetRest,
+		            2, actualToDate + budgetRest,
+		            3, IF ( actualToDate * budgetToDate > 0, actualToDate + budgetRest * DIVIDE ( actualToDate, budgetToDate ), actualToDate + averageRest ),
+		            4, IF ( actualToDate * priorToDate > 0 && priorRest <> 0, actualToDate + priorRest * DIVIDE ( actualToDate, priorToDate ), actualToDate + averageRest ),
+		            5, actualToDate + averageRest
+		        )
+	lineageTag: 98f6c606-de41-5db8-b201-ec2fe098c778
+
+/// Average error of a forecast method when it is replayed at each of the 11 month-end cut-offs of the last complete fiscal year: unsigned = TRUE gives the MAPE, FALSE the bias.
+function 'Forecast.Backtest' =
+		( method : INT64, unsigned : BOOLEAN ) =>
+		    VAR cut = [RF Cutoff]
+		    VAR fy = Fiscal.Year ( cut ) - 1      -- backtest year: the last complete fiscal year before the cut-off's year
+		    VAR t =
+		        ADDCOLUMNS (
+		            ADDCOLUMNS ( CROSSJOIN ( VALUES ( Entity[EntityKey] ), SELECTCOLUMNS ( GENERATESERIES ( 1, 12, 1 ), "@m", [Value] ) ), "@d", DATE ( fy - 1, 3 + [@m], 1 ) ),
+		            "@a", VAR d = [@d] RETURN CALCULATE ( [Metric Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = d ),
+		            "@b", VAR d = [@d] RETURN CALCULATE ( [Metric Budget (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = d ),
+		            "@p", VAR d = EDATE ( [@d], -12 ) RETURN CALCULATE ( [Metric Actual (in context)], REMOVEFILTERS ( 'Date' ), 'Date'[Month] = d )
+		        )
+		    VAR actualFY = SUMX ( t, [@a] )
+		    VAR errs =
+		        ADDCOLUMNS (
+		            SELECTCOLUMNS ( GENERATESERIES ( 1, 11, 1 ), "@k", [Value] ),
+		            "@e",
+		                VAR k = [@k]
+		                VAR forecast =
+		                    SUMX (
+		                        DISTINCT ( SELECTCOLUMNS ( t, "@ent", Entity[EntityKey] ) ),
+		                        VAR e = [@ent]
+		                        VAR te = FILTER ( t, Entity[EntityKey] = e )
+		                        VAR done = FILTER ( te, [@m] <= k )
+		                        VAR rest = FILTER ( te, [@m] > k )
+		                        RETURN Forecast.Method ( method, k, SUMX ( done, [@a] ), SUMX ( done, [@b] ), SUMX ( done, [@p] ), SUMX ( rest, [@b] ), SUMX ( rest, [@p] ) )
+		                    )
+		                RETURN DIVIDE ( forecast - actualFY, ABS ( actualFY ) )
+		        )
+		    RETURN
+		        IF ( NOT ISBLANK ( actualFY ), IF ( unsigned, AVERAGEX ( errs, ABS ( [@e] ) ), AVERAGEX ( errs, [@e] ) ) )
+	lineageTag: df30d23a-6237-5e27-8dc1-df6ff7499d79
+
+/// Entities whose remaining months count as zero in an outlook, as "Australia has" or "France and Germany have". Blank at the fiscal year end (no months remain) and for entities that had not joined yet.
+function 'Budget.MissingAhead' =
+		( cutoff : ANYVAL ) =>
+		    VAR ents =
+		        FILTER (
+		            CALCULATETABLE ( VALUES ( Entity[EntityName] ), KEEPFILTERS ( Entity[Region] <> "Eliminations" ) ),
+		            [Entity Budget Status] = "No budget" && [Entity First Month] <= cutoff
+		        )
+		    RETURN
+		        IF (
+		            MONTH ( cutoff ) <> 3 && NOT ISEMPTY ( ents ),
+		            CONCATENATEX ( ents, Entity[EntityName], " and ", Entity[EntityName], ASC ) & IF ( COUNTROWS ( ents ) = 1, " has", " have" )
+		        )
+	lineageTag: 407338bc-a14f-534b-869e-b7139677efc7

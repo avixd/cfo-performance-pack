@@ -27,7 +27,7 @@ The steps below map to the video's chapters. The method is credited to the video
 
 ### Validate it yourself
 
-`data/MANIFEST.sha256` holds a SHA-256 hash of each of the 44 generated files. Rebuilding from the public sample reproduces every file byte for byte:
+`data/MANIFEST.sha256` holds a SHA-256 hash of each of the 45 generated files. Rebuilding from the public sample reproduces every file byte for byte:
 
 ```bash
 # 1. Download Microsoft's public sample (about 16 MB) and unzip it into a folder, e.g. aw/
@@ -35,7 +35,7 @@ The steps below map to the video's chapters. The method is credited to the video
 # 2. Rebuild the data with the fixed seed
 python -I scripts/build_data.py aw rebuilt
 # 3. Compare the rebuild, then the committed data, with the manifest
-python -I scripts/verify_data.py rebuilt   # "44 generated files match the seeded build byte for byte"
+python -I scripts/verify_data.py rebuilt   # "45 generated files match the seeded build byte for byte"
 python -I scripts/verify_data.py           # the same check on data/ itself
 ```
 
@@ -117,7 +117,7 @@ The project is saved as a **Power BI Project (PBIP)**, a folder of text files:
 
 | Shareable (schema, logic, layout) | Never share (data or personal) |
 |---|---|
-| `*.SemanticModel/definition/` TMDL: tables, columns, relationships, 523 measures, Power Query, roles | `**/.pbi/cache.abf`: the imported data rows |
+| `*.SemanticModel/definition/` TMDL: tables, columns, relationships, 509 measures, Power Query, roles | `**/.pbi/cache.abf`: the imported data rows |
 | `*.Report/definition/` PBIR: pages, visuals, theme | `**/.pbi/localSettings.json`: local settings |
 | `scripts/`, `tests/`, `docs/` | Any `fnSourceFiles()` version that points at a real or masked source, and local paths (they name your user folder) |
 | | Screenshots or PDFs showing the "Hello, …" greeting (it shows the sign-in name, or the Windows user name when signed out) |

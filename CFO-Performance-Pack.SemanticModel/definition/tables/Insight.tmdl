@@ -24,11 +24,11 @@ table Insight
 				// Rows for the insight tables: each topic shows one narrative measure.
 				let
 				    Source = #table(type table [Key = Int64.Type, Topic = text], {
-				        {1, "Growth quality"},
-				        {2, "Cost absorption"},
-				        {3, "Full-year outlook"},
-				        {4, "People cost"},
-				        {5, "Currency effect"},
+				        {1, "1 Growth"},
+				        {2, "2 Cost"},
+				        {3, "3 Outlook"},
+				        {4, "4 Funding"},
+				        {5, "Currency"},
 				        {6, "What happened"},
 				        {7, "Why"},
 				        {8, "What to do"}

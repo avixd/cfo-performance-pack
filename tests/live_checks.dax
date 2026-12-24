@@ -5,14 +5,14 @@ VAR tol = 1
 RETURN UNION (
     ROW ( "Check", "Balance sheet balances (assets = liabilities + equity)", "Difference", [DQ Balance Sheet Difference], "Pass", ABS ( [DQ Balance Sheet Difference] ) < tol ),
     ROW ( "Check", "Cash bridge steps add up to the change in cash since year end", "Difference",
-          SUMX ( VALUES ( 'Cash Bridge'[Step] ), [Cash Bridge Value] ) - ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 101 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 101 ), Account[AccountKey] ) ) ),
-          "Pass", ABS ( SUMX ( VALUES ( 'Cash Bridge'[Step] ), [Cash Bridge Value] ) - ( CALCULATE ( [Closing Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 101 ), Account[AccountKey] ) ) - CALCULATE ( [Prior Year-End Balance], TREATAS ( CALCULATETABLE ( VALUES ( 'Report Line Map'[AccountKey] ), 'Report Line Map'[LineKey] = 101 ), Account[AccountKey] ) ) ) ) < tol ),
-    ROW ( "Check", "Revenue bridge = revenue variance to budget (credible + eliminations + weak + no budget)", "Difference",
+          SUMX ( VALUES ( 'Cash Bridge'[Step] ), [Cash Bridge Value] ) - ( CALCULATE ( [Closing Balance], Line.Accounts ( 101 ) ) - CALCULATE ( [Prior Year-End Balance], Line.Accounts ( 101 ) ) ),
+          "Pass", ABS ( SUMX ( VALUES ( 'Cash Bridge'[Step] ), [Cash Bridge Value] ) - ( CALCULATE ( [Closing Balance], Line.Accounts ( 101 ) ) - CALCULATE ( [Prior Year-End Balance], Line.Accounts ( 101 ) ) ) ) < tol ),
+    ROW ( "Check", "Revenue bridge = revenue variance to budget (credible + weak + no budget, each net of its own intercompany sales)", "Difference",
           SUMX ( VALUES ( 'Revenue Bridge'[Step] ), [Revenue Bridge Value] ) - [Revenue Var vs Budget],
           "Pass", ABS ( SUMX ( VALUES ( 'Revenue Bridge'[Step] ), [Revenue Bridge Value] ) - [Revenue Var vs Budget] ) < tol ),
-    ROW ( "Check", "EBITDA bridge = EBITDA variance to budget", "Difference",
-          SUMX ( VALUES ( 'EBITDA Bridge'[Step] ), [EBITDA Bridge Value] ) - [EBITDA Var vs Budget],
-          "Pass", ABS ( SUMX ( VALUES ( 'EBITDA Bridge'[Step] ), [EBITDA Bridge Value] ) - [EBITDA Var vs Budget] ) < tol ),
+    ROW ( "Check", "EBITDA bridge = EBITDA variance to budget of the core region", "Difference",
+          SUMX ( VALUES ( 'EBITDA Bridge'[Step] ), [EBITDA Bridge Value] ) - [EBITDA Var Core],
+          "Pass", ABS ( SUMX ( VALUES ( 'EBITDA Bridge'[Step] ), [EBITDA Bridge Value] ) - [EBITDA Var Core] ) < tol ),
     ROW ( "Check", "Rolling forecast = metric outlook (revenue)", "Difference",
           CALCULATE ( [RF Total], Metric[Metric] = "Revenue" ) - CALCULATE ( [Metric Outlook FY], Metric[Metric] = "Revenue" ),
           "Pass", ABS ( CALCULATE ( [RF Total], Metric[Metric] = "Revenue" ) - CALCULATE ( [Metric Outlook FY], Metric[Metric] = "Revenue" ) ) < tol ),
@@ -21,10 +21,11 @@ RETURN UNION (
     ROW ( "Check", "Required per month x months left = target - actual to date (rolling forecast)", "Difference",
           [RF Required per Month] * [RF Months Left] - ( [RF Target] - [RF Actual to Date] ),
           "Pass", ABS ( [RF Required per Month] * [RF Months Left] - ( [RF Target] - [RF Actual to Date] ) ) < tol ),
-    ROW ( "Check", "KPI attainment = revenue / revenue budget, YTD and MTD", "Difference",
-          ( [KPI Attainment Revenue] - DIVIDE ( [Revenue], [Revenue Budget] ) )
-            + CALCULATE ( [KPI Attainment Revenue] - DIVIDE ( [Revenue], [Revenue Budget] ), TREATAS ( { "MTD" }, 'Period View'[View] ) ),
-          "Pass", ABS ( [KPI Attainment Revenue] - DIVIDE ( [Revenue], [Revenue Budget] ) ) < 1e-9
-            && ABS ( CALCULATE ( [KPI Attainment Revenue] - DIVIDE ( [Revenue], [Revenue Budget] ), TREATAS ( { "MTD" }, 'Period View'[View] ) ) ) < 1e-9 ),
-    ROW ( "Check", "Privacy mode is off in the shared file (MaskData = false)", "Difference", IF ( [Data Masked], 1, 0 ), "Pass", NOT [Data Masked] )
+    ROW ( "Check", "Cash-flow statement ties to the change in cash (its own check row)", "Difference",
+          CALCULATE ( [CF Value], 'Cash Flow Line'[LineName] = "Check (must be 0)" ) + 0,
+          "Pass", ABS ( CALCULATE ( [CF Value], 'Cash Flow Line'[LineName] = "Check (must be 0)" ) + 0 ) < tol ),
+    ROW ( "Check", "Privacy mode is off in the shared file (MaskData = false)", "Difference", IF ( [Data Masked], 1, 0 ), "Pass", NOT [Data Masked] ),
+    ROW ( "Check", "Every measure and function compiles (the static tests cannot see this)", "Difference",
+          COUNTROWS ( FILTER ( INFO.MEASURES (), [State] <> 1 ) ) + COUNTROWS ( FILTER ( INFO.USERDEFINEDFUNCTIONS (), [State] <> 1 ) ) + 0,
+          "Pass", COUNTROWS ( FILTER ( INFO.MEASURES (), [State] <> 1 ) ) + COUNTROWS ( FILTER ( INFO.USERDEFINEDFUNCTIONS (), [State] <> 1 ) ) + 0 = 0 )
 )

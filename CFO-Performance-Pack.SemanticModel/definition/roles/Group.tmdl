@@ -1,3 +1,4 @@
 role Group
 	modelPermission: read
 
+	tablePermission 'User Access' = FALSE ()

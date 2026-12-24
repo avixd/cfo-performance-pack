@@ -1,14 +1,14 @@
 # CFO Performance Pack · Power BI financial reporting built as code
 
-> **The finding (October 2026, FY2027 to date, CAD):** revenue is 21.9% above budget, but 94% of the beat came from outside North America, where budgets are weak or missing. On credible budgets revenue is 0.2% below budget, and North America is CAD 0.87M short on EBITDA.
+> **The finding (October 2026, FY2027 to date, CAD):** revenue is 21.9% above budget, but 95% of the beat came from entities outside North America with weak or no budgets. On credible budgets revenue is on plan (+1.1%) while costs are not: North America is CAD 0.87M short on EBITDA. And although operations generated CAD 8.4M, as much left through equity movements the ledger does not explain, so cash fell.
 
 ![Executive Summary: the answer, five KPIs, the revenue bridge by budget credibility, the EBITDA bridge, and the decisions needed](docs/images/02-executive-summary.jpg)
 
-- **What it is:** a month-end reporting pack for a fictional Canadian group, 13 report pages and 523 DAX measures, built as code in Power BI (PBIP: TMDL model, report pages generated from Python).
-- **Why the numbers can be trusted:** an independent pandas recalculation matches the model on 251 values within $1, ten live integrity checks pass, and CI runs on every push ([docs/11](docs/11-reconciliation-and-security.md)).
+- **What it is:** a month-end reporting pack for a fictional Canadian group, 13 report pages and 509 DAX measures, built as code in Power BI (PBIP: TMDL model, report pages generated from Python).
+- **Why the numbers can be trusted:** an independent pandas recalculation matches the model on 335 values within $1, eleven live integrity checks pass, and CI runs on every push ([docs/11](docs/11-reconciliation-and-security.md)).
 - **What to do about it:** five decisions, each with an owning role and a date, on the Executive page and in the [one-page brief](docs/executive-brief.md).
 
-*Definitions:* **reported** variance = every entity against its budget; **credible-budget** variance = only entities whose actual is within twice their budget (intercompany eliminations included). Under-budgeted or unbudgeted entities show a planning gap, not outperformance. All definitions: Notes page and [docs/04](docs/04-methodology.md).
+*Definitions:* **reported** variance = every entity against its budget; **credible-budget** variance = only entities whose budget was not built on their start-up year, each net of its own intercompany sales. Entities with a weak budget or none show a planning gap, not outperformance. All definitions: Notes page and [docs/04](docs/04-methodology.md).
 
 Highlights: consolidation with intercompany eliminations · an indirect cash-flow statement that ties to the balance sheet, with a working-capital bridge · a rolling forecast whose method is chosen by a backtest (MAPE) · drillthrough from any statement line to the ledger rows and source files · dynamic row-level security · light and dark mode.
 
@@ -46,10 +46,10 @@ Adventure Works Group (fictional; Canadian parent, reports in CAD, fiscal year 1
 
 | Question | What the pack shows (FY2027 YTD, CAD) |
 |---|---|
-| **Is growth organic or bought?** | Revenue +29.5% vs prior year (consolidated, after intercompany eliminations), of which **+22.4% organic**. CAD 1.9M comes from an Australian joint venture that has **no budget**, and France and Germany were budgeted at under half of what they sell. On entities with a credible budget (actual within 2x budget), revenue is **-0.2% vs budget** (CAD -55K): the +21.9% beat is a budgeting gap, not outperformance. |
-| **Is cost growth eating the upside?** | Operating expenses ran **CAD 3.3M over budget** and cost of sales CAD 2.2M over: costs absorbed **89% of the revenue beat**. EBITDA beat budget by only 6.9%, and gross margin is 1.9 pts below budget. |
-| **Where will the year land?** | Rolling outlook (7 months actual + 5 months budget): net income **CAD 11.1M vs 10.5M budget**. |
-| **Is the balance sheet funding growth?** | Not yet in cash: cash **fell CAD 1.2M** since the March year end while receivables **rose CAD 1.7M**, so growth is being financed through customer credit (DSO 56 days, up from 52 at the year end). Operating cash flow is still healthy (CAD 8.4M, 80% of EBITDA); the cash fall comes from capex, an unexplained CAD 9.3M retained-earnings movement in the source data and working capital. Liquidity is not at risk: current ratio 3.6x, debt/equity 0.12x. |
+| **Is growth organic or bought?** | Revenue +29.5% vs prior year (consolidated, after intercompany eliminations), **+22.4% like for like**, but **+7.5% in North America**: like-for-like still counts France and Germany against their start-up year. CAD 1.9M comes from an Australian joint venture that has **no budget**. On entities with a credible budget, revenue is **+1.1% vs budget** (CAD +295K): on plan. The +21.9% is a budgeting gap, not outperformance. |
+| **Is cost growth eating the upside?** | Yes, where budgets can be trusted. In North America costs ran **CAD 1.16M over budget** against CAD 0.29M of extra revenue, so EBITDA is **CAD 0.87M (9.2%) short**; Corporate and R&D are 97% of the opex overrun. The group shows EBITDA 6.9% above budget only because of the entities without a credible budget. |
+| **Where will the year land?** | Rolling outlook (7 months actual + 5 months budget): net income **CAD 11.1M vs 10.5M budget**, with North America CAD 0.45M behind. The method is cautious: it counts nothing for Australia after October, because Australia has no budget. |
+| **Is the balance sheet funding growth?** | No, operations are: they generated **CAD 8.4M** (80% of EBITDA) after receivables absorbed CAD 1.7M (56 days, up from 52). Cash still **fell CAD 1.2M**, because **CAD 8.4M left through equity movements other than profit** (capital, distributions; the ledger does not say) and CAD 1.2M went into capex. Liquidity is not at risk: current ratio 3.6x, debt/equity 0.12x. |
 
 Full narrative: [docs/00-company-and-thesis.md](docs/00-company-and-thesis.md).
 
@@ -57,8 +57,8 @@ Full narrative: [docs/00-company-and-thesis.md](docs/00-company-and-thesis.md).
 
 | Page | Purpose | Highlights |
 |---|---|---|
-| Company Overview | Who the group is and what changed | Story and the CFO's four questions, revenue by fiscal year and region, perimeter table flagging unbudgeted entities |
-| Executive Summary | What is the answer, and what do we do? | One-sentence answer written by DAX; five KPI tiles coloured by credible budgets or the core region; revenue variance bridge by budget credibility (credible, eliminations, weak, no budget); EBITDA variance bridge by driver; what happened, why, what to do; five decisions with owner and date |
+| Company Overview | Who the group is and what changed | The CFO's four questions with their answers beside them, the constant-currency effect, revenue share by region and year, and a perimeter table that flags weak and missing budgets |
+| Executive Summary | What is the answer, and what do we do? | One-sentence answer written by DAX; five KPI tiles coloured by credible budgets or the core region; revenue variance bridge by budget credibility (credible, weak, no budget); EBITDA bridge by driver for the core region, where budgets are credible; what happened, why, what to do; five decisions with owner and date |
 | Budget vs Actual | Where are the variances? | Measure selector (revenue to net income), monthly actual / outlook / budget / PY, cumulative full-year outlook, variance by entity, the top 5 entity x P&L-line variances, and opex variance by department |
 | Income Statement | Line-by-line performance | Dynamic P&L (Goodly template method): actual, budget, variance, growth, % of revenue, full-year outlook |
 | Balance Sheet & Cash | Liquidity and working capital | Closing vs year-end balances, current ratio, leverage, DSO/DIO/DPO and cash conversion cycle, cash by month |
@@ -69,7 +69,7 @@ Full narrative: [docs/00-company-and-thesis.md](docs/00-company-and-thesis.md).
 | H1-H3 (deep dives) | Where does revenue go; how does each line compare with last year; will we reach the target? | Sankey drawn by one DAX measure, income statement explorer, rolling forecast with an *Actuals until* selector and five forecast methods backtested on the last complete year (MAPE, bias) |
 | D1 Ledger detail (drillthrough) | Which ledger rows make up this number? | Right-click any statement line or entity: month, entity, account, signed local amount, rate, reporting amount and source file; the total ties to the statement |
 
-Every page responds to **fiscal year, month, MTD/QTD/YTD and CAD/USD** selectors; titles and narrative text are DAX measures, so they rewrite themselves for every selection. Colour is used only to carry meaning: dark = actual, grey dashed = budget, light blue = outlook, **green/red = favourable/unfavourable** (sign-normalised, so green is always good).
+Every business page responds to the **fiscal year, month, currency, region and entity** selectors, and to **MTD/QTD/YTD** where the period can change the answer ([which page has which](docs/03-page-guide.md)). Titles and narrative sentences are DAX measures, so they rewrite themselves for every selection; the company story and the decision list are fixed text. Colour is used only to carry meaning: dark = actual, grey dashed = budget, light blue = outlook, **green/red = favourable/unfavourable** (sign-normalised, so green is always good).
 
 | | |
 |---|---|
@@ -85,14 +85,14 @@ All 13 pages, including the Income Statement Explorer, Data Dictionary and Notes
 
 ```
 CFO-Performance-Pack.pbip               open this in Power BI Desktop
-CFO-Performance-Pack.SemanticModel/     TMDL model (generated)
+CFO-Performance-Pack.SemanticModel/     TMDL model (source of truth), incl. 14 shared DAX functions
 CFO-Performance-Pack.Report/            PBIR report pages + theme (generated)
 data/                                   reference, actuals, budget, fx, inbox (demo files)
 docs/00-company-and-thesis.md           company story and reporting thesis
 docs/01-semantic-model.md               model reference (generated: tables, relationships, every measure with DAX)
 docs/02-startup-guide.md                optional: free-to-start tenant and its security (reference only; not used to share)
 docs/03-page-guide.md                   what each page shows and what to click
-docs/04-methodology.md                  method, assumptions and limits of the deep-dive pages (incl. the forecast backtest)
+docs/04-methodology.md                  method, assumptions and limits (forecast backtest, budget credibility rule), all 22 policies
 docs/08-performance.md                  performance baseline, what changed and what is still slow
 docs/09-production-architecture.md      production design: Git and deployment pipelines, incremental refresh, security, BCBS 239 lineage
 docs/10-requirements-traceability.md    each requirement, where it is met, the measures behind it and the test that proves it
@@ -108,7 +108,7 @@ scripts/build_data.py                   builds data/ from AdventureWorksDW (seed
 scripts/verify_data.py                  proves data/ (or a rebuild) matches the seeded build: data/MANIFEST.sha256
 scripts/anonymise_data.py               masked copy of any source folder (pseudonyms, scaled amounts) + validation report
 scripts/eda.py                          data-quality checks and EDA -> docs/eda/
-CFO-Performance-Pack.SemanticModel/     the semantic model as TMDL (source of truth): Power Query, tables, 523 measures
+CFO-Performance-Pack.SemanticModel/     the semantic model as TMDL (source of truth): Power Query, tables, 509 measures
 scripts/build_report.py                 writes the 13 PBIR report pages (reads the model from the TMDL)
 scripts/tmdl_model.py                   small TMDL reader used by the report builder, the docs and the tests
 scripts/report_config.py                report-only settings: branding, sidebar colours, header chips
@@ -134,7 +134,7 @@ That loop caught real defects that a screenshot-only review would have missed. T
 
 | Layer | Source of truth | How it is changed | What guards it |
 |---|---|---|---|
-| Semantic model (tables, Power Query, 523 measures, roles) | TMDL files in `CFO-Performance-Pack.SemanticModel/definition` | Power BI Desktop (TMDL view), VS Code or Tabular Editor; reviewed as a diff | `tests/test_model.py` (descriptions, references, reserved words, unused measures, relationships, roles) and Microsoft's Best Practice Analyzer rules (Tabular Editor 2, error-level rules fail the build; see `.github/bpa`) |
+| Semantic model (tables, Power Query, 509 measures, roles) | TMDL files in `CFO-Performance-Pack.SemanticModel/definition` | Power BI Desktop (TMDL view), VS Code or Tabular Editor; reviewed as a diff | `tests/test_model.py` (descriptions, references, reserved words, unused measures, relationships, roles) and Microsoft's Best Practice Analyzer rules (Tabular Editor 2, error-level rules fail the build; see `.github/bpa`) |
 | Report (13 pages) | `scripts/build_report.py` + `scripts/report_config.py` | Python; deterministic IDs, so a rebuild with no change rewrites nothing | CI rebuilds the report and fails if the committed pages differ; every field must exist in the TMDL |
 | Model reference | `docs/01-semantic-model.md` | Generated from the TMDL by `scripts/document_model.py` | CI regenerates it and fails on a difference |
 | Data | `data/` | Rebuilt from the public sample by `scripts/build_data.py` | CI rebuilds it and compares all files with `data/MANIFEST.sha256` |
@@ -178,12 +178,12 @@ The generator injects realistic source-system problems (seeded and logged in `da
 | 1 file with reordered columns + extra column (ERP v2) | 1 | Columns matched by name |
 | New GL account mid-year (software subscriptions) | mapped | Added to chart and report-line map |
 
-Integrity: balance sheet balances in every month; no rows without an FX rate; no unmapped accounts. EDA ([report](docs/eda/eda_report.md)): monthly group revenue is normal (Shapiro-Wilk p = 0.52) but ledger lines are heavily skewed, so outliers use median/MAD; revenue and cost of sales correlate at Spearman 0.94; first digits conform to Benford's law (MAD 0.0068). The EDA reconciles to the model's entity-level ledger to the dollar (YTD revenue CAD 36,185,471; budget CAD 29,616,049). The report shows consolidated figures after intercompany eliminations: revenue CAD 34,366,250, budget CAD 28,203,256 (checked 4 Dec 2026).
+Integrity: balance sheet balances in every month; no rows without an FX rate; no unmapped accounts. EDA ([report](docs/eda/eda_report.md)): monthly group revenue is normal (Shapiro-Wilk p = 0.52) but ledger lines are heavily skewed, so outliers use median/MAD; revenue and cost of sales correlate at Spearman 0.94; first digits conform to Benford's law (MAD 0.0068). The EDA reconciles to the model's entity-level ledger to the dollar (YTD revenue CAD 36,185,471; budget CAD 29,615,683). The report shows consolidated figures after intercompany eliminations: revenue CAD 34,366,250, budget CAD 28,202,906 (checked 23 Dec 2026).
 
 ## Modelling decisions
 
 - **Fiscal year April-March**, named by the year it ends. Calendar is a DAX table spanning whatever years the ledger contains.
-- **FX (Bank of Canada, CAD per unit):** P&L at monthly average rates, balance sheet at month-end rates, budget at the prior fiscal year's average rate, so budget variance excludes FX noise. Months after the last published rate carry the last rate forward and are flagged.
+- **FX (Bank of Canada, CAD per unit):** P&L at monthly average rates, balance sheet at month-end rates, budget at the prior fiscal year's average rate, so budget variance excludes FX noise. Months after the last published rate carry the last rate forward.
 - **Sign convention:** revenue and liabilities positive, costs negative; every variance is actual minus budget and positive is favourable.
 - **Goodly template method:** report lines live in a table; subtotals are lists of accounts, applied with `TREATAS`, so the P&L layout is data, not DAX.
 - **Perimeter:** like-for-like (organic) revenue counts only entities that traded in the same period last year; unbudgeted revenue is isolated so acquisitions cannot masquerade as outperformance.
@@ -194,7 +194,8 @@ Integrity: balance sheet balances in every month; no rows without an FX rate; no
 - Fictional company. The ledger is Microsoft's AdventureWorksDW finance sample, re-dated; FY2026-FY2028 budgets are synthetic (prior-year actual × growth × seeded noise) and tagged as such.
 - The source ledger posts all revenue and cost of sales to one department, so department analysis is shown for operating expenses only.
 - Germany's FY2027 budget is very small relative to its actuals (a feature of the source data), which inflates its variance.
-- Intercompany balances do not match in the source (difference CAD -0.92M, held in a suspense line), and retained earnings move CAD -9.3M more than net income explains; both are shown openly (Data Quality page, Cash Flow page) rather than forced to zero.
+- Intercompany balances do not match in the source (difference CAD -0.92M, held in a suspense line), and CAD 8.4M leaves equity during the year other than through profit (profit +7.8M, total equity -0.6M) without an explanation in the ledger; both are shown openly (Data Quality page, Cash Flow page) rather than hidden in a balancing line.
+- The ledger starts in April 2024, so FY2025 has no opening balance sheet: cash flows and trailing-twelve-month days are left blank there, not estimated. Days for an entity in its first year (Australia) are overstated, because twelve-month revenue holds only its months in the group.
 - The cash-flow statement is not statutory: balances are translated at month-end rates, so movements include FX translation, and capex is derived (change in net PP&E + D&A) because there is no fixed-asset register.
 - The forecast backtest has one complete year to test on, so its error figures are indicative.
 - No mobile layout. A report-page tooltip for P&L lines was tried and removed because it did not render on the table in Power BI Desktop (Nov 2026).
