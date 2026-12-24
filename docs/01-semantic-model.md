@@ -1026,7 +1026,7 @@ let
         {"Notes", 1, "Fiscal calendar", "Year runs April to March and is named by the year it ends (FY2027 = Apr 2026 to Mar 2027). The reporting month is the latest month with an actuals file."},
         {"Notes", 2, "Signs and colour", "Costs are negative and every variance is actual minus budget, so positive is favourable. Green = favourable, red = unfavourable, amber = caution: a weak or missing budget, or only some entities on track."},
         {"Notes", 3, "Budget", "FY2026 to FY2028 budgets are synthetic: prior-year actual x growth x seeded noise. Entities that joined after the budget was set have none."},
-        {"Notes", 4, "Budget credibility", "Weak = built on the entity's first, start-up year; credible = every other budget. The rule uses only facts known when the budget was set, so it never changes with the period or the result. Performance is judged on credible budgets; the rest is a planning gap."},
+        {"Notes", 4, "Budget credibility", "Weak = built on the entity's start-up year; credible = every other budget. The rule never changes with the period or the result. Performance is judged on credible budgets; the rest is a planning gap."},
         {"Notes", 5, "Outlook", "Plan on actuals to the close plus budget for the remaining months: the cautious method in the FY2026 backtest. It counts nothing for entities without a budget. The lowest-error method is the upside; one backtest year cannot separate errors this close."},
         {"Notes", 6, "Organic growth", "Counts only entities that also traded in the same period last year. France and Germany were starting up then, so core-region growth is shown beside it."},
         {"Notes", 7, "Ownership", "Every entity is consolidated at 100%, including the 25-50% holdings: the group controls them through board majority and operating agreements (fictional assumption; without control they would be equity-accounted). Net income is split between the group and minority partners."},
@@ -3109,7 +3109,7 @@ RETURN IF ( ISBLANK ( [Net Income Budget FY] ), "No full-year budget for this se
 **Title BvA**  
 Subtitle of the Budget vs Actual page: selected metric, amount, reported variance % and, for revenue, the variance on credible budgets.
 ```dax
-[Metric Name] & " · " & [Period Label] & ": " & IF ( [Metric Not Booked], "not booked by this department", Fmt.Money ( [Metric Actual] ) & IF ( [Has Revenue Budget], ", " & Fmt.PctSigned ( [Metric Var % vs Budget] ) & " vs budget" & IF ( [Metric Name] = "Revenue" && NOT ISBLANK ( [Revenue Var % Credible] ), "; " & Fmt.PctSigned ( [Revenue Var % Credible] ) & " on credible budgets", "" ), ", no budget in this selection" ) )
+[Metric Name] & " · " & [Period Label] & ": " & IF ( [Metric Not Booked], "not booked by this department", Fmt.Money ( [Metric Actual] ) & IF ( [Has Revenue Budget], ", " & Fmt.PctSigned ( [Metric Var % vs Budget] ) & " vs budget" & IF ( [Metric Name] = "Revenue" && NOT ISBLANK ( [Revenue Var % Credible] ) && ABS ( [Revenue Var % Credible] - [Metric Var % vs Budget] ) >= 0.0005, "; " & Fmt.PctSigned ( [Revenue Var % Credible] ) & " on credible budgets", "" ), ", no budget in this selection" ) )
 ```
 
 **Title BvA Trend**  
@@ -3133,7 +3133,8 @@ Title of the variance-by-entity bar chart.
 **Title Variance by Department**  
 Fixed on operating expenses: in the source ledger all revenue and cost of sales post to one department, so only opex has a meaningful department split.
 ```dax
-"Opex vs budget by department: " & IF ( [Has Revenue Budget], Fmt.MoneySigned ( [Operating Expenses Var vs Budget] ), "no budget in this selection" )
+VAR o = [Operating Expenses Var vs Budget] VAR oc = [Operating Expenses Var Core]
+RETURN IF ( [Has Revenue Budget], "Opex by department: " & Fmt.MoneySigned ( o ) & IF ( NOT ISBLANK ( oc ) && ABS ( o - oc ) >= 1, " (" & [Core Label] & " " & Fmt.MoneySigned ( oc ) & ")", " vs budget" ), "Opex vs budget by department: no budget in this selection" )
 ```
 
 **Metric Gap Text**  
@@ -4074,8 +4075,7 @@ Insight subtitle: one sentence computed from the data behind the visual; rewrite
 VAR t = ADDCOLUMNS ( VALUES ( Department[DepartmentName] ), "@v", [Operating Expenses Var vs Budget] )
 VAR worst2 = TOPN ( 2, FILTER ( t, [@v] < 0 ), [@v], ASC )
 VAR o = [Operating Expenses Var vs Budget]
-VAR oc = [Operating Expenses Var Core]
-RETURN IF ( NOT [Has Revenue Budget], "No budget to compare with.", IF ( o < 0, FORMAT ( DIVIDE ( SUMX ( worst2, [@v] ), o ), "0%" ) & ": " & CONCATENATEX ( worst2, Department[DepartmentName], ", " ) & "." & IF ( ISBLANK ( oc ), " Weak budgets only.", IF ( ABS ( o - oc ) >= 1, " " & [Core Label] & " " & Fmt.MoneySigned ( oc ) & "; rest: weak or no budgets.", "" ) ), "Operating expenses are within budget." ) )
+RETURN IF ( NOT [Has Revenue Budget], "No budget to compare with.", IF ( o < 0, FORMAT ( DIVIDE ( SUMX ( worst2, [@v] ), o ), "0%" ) & ": " & CONCATENATEX ( worst2, Department[DepartmentName], ", " ) & ".", "Operating expenses are within budget." ) )
 ```
 
 **Sub PL**  
