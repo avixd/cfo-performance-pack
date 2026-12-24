@@ -24,5 +24,8 @@ RETURN UNION (
     ROW ( "Check", "Cash-flow statement ties to the change in cash (its own check row)", "Difference",
           CALCULATE ( [CF Value], 'Cash Flow Line'[LineName] = "Check (must be 0)" ) + 0,
           "Pass", ABS ( CALCULATE ( [CF Value], 'Cash Flow Line'[LineName] = "Check (must be 0)" ) + 0 ) < tol ),
-    ROW ( "Check", "Privacy mode is off in the shared file (MaskData = false)", "Difference", IF ( [Data Masked], 1, 0 ), "Pass", NOT [Data Masked] )
+    ROW ( "Check", "Privacy mode is off in the shared file (MaskData = false)", "Difference", IF ( [Data Masked], 1, 0 ), "Pass", NOT [Data Masked] ),
+    ROW ( "Check", "Every measure and function compiles (the static tests cannot see this)", "Difference",
+          COUNTROWS ( FILTER ( INFO.MEASURES (), [State] <> 1 ) ) + COUNTROWS ( FILTER ( INFO.USERDEFINEDFUNCTIONS (), [State] <> 1 ) ) + 0,
+          "Pass", COUNTROWS ( FILTER ( INFO.MEASURES (), [State] <> 1 ) ) + COUNTROWS ( FILTER ( INFO.USERDEFINEDFUNCTIONS (), [State] <> 1 ) ) + 0 = 0 )
 )

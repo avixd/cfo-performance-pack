@@ -53,7 +53,7 @@ A sceptical CFO and a Power BI architect (separate AI reviewers, not told the au
 
 **Not changed, with reasons.** Days for an entity in its first year are overstated (Australia: seven months of revenue in a twelve-month denominator; without it group receivable days would be 54.6, not 55.9): documented in the README. Headcount has no budget, so the calculation group's Budget item does not apply to it; no visual asks for it.
 
-**Checks.** 50,687 ledger rows, as before. DAX against the independent pandas recalculation: 335 of 335 values. Ten live integrity checks pass. Best Practice Analyzer: 0 findings, and two exemptions fewer than before.
+**Checks.** 50,687 ledger rows, as before. DAX against the independent pandas recalculation: 335 of 335 values. Eleven live integrity checks pass. The new one exists because of a miss: one shared function used a reserved word (`absolute`) as a parameter name, so eight forecast measures failed in Power BI although every static test passed. Best Practice Analyzer: 0 findings, and two exemptions fewer than before.
 
 ## 17 Dec 2026 · The 10-second CFO pass (branch `improve/cfo-10-seconds`)
 

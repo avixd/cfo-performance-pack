@@ -1543,9 +1543,9 @@ Full-year forecast of one entity by method: 1 budget only, 2 actual + remaining 
 ```
 
 **Forecast.Backtest** · used 2 times  
-Average error of a forecast method when it is replayed at each of the 11 month-end cut-offs of the last complete fiscal year: absolute = TRUE gives the MAPE, FALSE the bias.
+Average error of a forecast method when it is replayed at each of the 11 month-end cut-offs of the last complete fiscal year: unsigned = TRUE gives the MAPE, FALSE the bias.
 ```dax
-( method : INT64, absolute : BOOLEAN ) =>
+( method : INT64, unsigned : BOOLEAN ) =>
     VAR cut = [RF Cutoff]
     VAR fy = Fiscal.Year ( cut ) - 1      -- backtest year: the last complete fiscal year before the cut-off's year
     VAR t =
@@ -1573,7 +1573,7 @@ Average error of a forecast method when it is replayed at each of the 11 month-e
                 RETURN DIVIDE ( forecast - actualFY, ABS ( actualFY ) )
         )
     RETURN
-        IF ( NOT ISBLANK ( actualFY ), IF ( absolute, AVERAGEX ( errs, ABS ( [@e] ) ), AVERAGEX ( errs, [@e] ) ) )
+        IF ( NOT ISBLANK ( actualFY ), IF ( unsigned, AVERAGEX ( errs, ABS ( [@e] ) ), AVERAGEX ( errs, [@e] ) ) )
 ```
 
 **Budget.MissingAhead** · used 3 times  

@@ -50,8 +50,13 @@ _calls = ' '.join(m.expr + ' ' + (m.fmt_expr or '') for m in measures.values())
 for _n, _f in FUNCS.items():
     check(bool(_f.desc), f'function without description: {_n}')
     check(f'{_n} (' in _calls or any(f'{_n} (' in g.expr for g in FUNCS.values() if g is not _f), f'unused function: {_n}')
-for _n in set(re.findall(r'\b((?:Fmt|Line|Fiscal)\.\w+) \(', _calls)):
+for _n in set(re.findall(r'\b((?:Fmt|Line|Fiscal|Forecast|Budget)\.\w+) \(', _calls)):
     check(_n in FUNCS, f'call to an unknown function: {_n}')
+# a parameter named like a DAX keyword compiles nowhere but in this file: 'absolute' broke eight forecast measures on 23 Dec 2026
+RESERVED = set('absolute relative asc desc at by column date default define evaluate false first highest in last lowest measure not order partition return start step table true var'.split())
+for _n, _f in FUNCS.items():
+    for _p in re.findall(r'(\w+)\s*:', _f.expr.split('=>')[0]):
+        check(_p.lower() not in RESERVED, f'function {_n}: parameter name is a DAX keyword: {_p}')
 for n, m in measures.items():
     _e = m.expr + ' ' + (m.fmt_expr or '')
     check('>= 1e6, FORMAT (' not in _e, f'measure {n}: inline money text; use Fmt.Money, Fmt.MoneySigned or Fmt.MoneyArrow')

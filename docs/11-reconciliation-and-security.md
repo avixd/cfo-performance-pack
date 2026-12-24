@@ -35,13 +35,14 @@ How to repeat: `python -I tests/slicer_reference.py`, run `tests/slicer_checks.d
 | Assets = liabilities + equity | 0.0002 | ✓ |
 | Cash-bridge steps = change in cash since year end | 0 | ✓ |
 | Revenue bridge = revenue variance to budget | 0 | ✓ |
-| EBITDA bridge = EBITDA variance to budget | 0 | ✓ |
+| EBITDA bridge = EBITDA variance to budget of the core region | 0 | ✓ |
 | Rolling forecast = metric outlook (revenue) | 0 | ✓ |
 | Every ledger row has an FX rate | 0 | ✓ |
 | Every ledger account is in the chart of accounts | 0 | ✓ |
 | Required per month × months left = target − actual to date | -0.0002 | ✓ |
 | Cash-flow statement check row = 0 | 0 | ✓ |
 | Privacy mode off in the shared file | 0 | ✓ |
+| Every measure and function compiles | 0 | ✓ |
 
 The pandas EDA (`docs/eda`) also checks the balance sheet entity by entity: 231 entity-months, largest |assets − (liabilities + equity)| below 0.000001 in local currency.
 

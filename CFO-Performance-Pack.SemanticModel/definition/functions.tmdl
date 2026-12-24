@@ -117,9 +117,9 @@ function 'Forecast.Method' =
 		        )
 	lineageTag: 98f6c606-de41-5db8-b201-ec2fe098c778
 
-/// Average error of a forecast method when it is replayed at each of the 11 month-end cut-offs of the last complete fiscal year: absolute = TRUE gives the MAPE, FALSE the bias.
+/// Average error of a forecast method when it is replayed at each of the 11 month-end cut-offs of the last complete fiscal year: unsigned = TRUE gives the MAPE, FALSE the bias.
 function 'Forecast.Backtest' =
-		( method : INT64, absolute : BOOLEAN ) =>
+		( method : INT64, unsigned : BOOLEAN ) =>
 		    VAR cut = [RF Cutoff]
 		    VAR fy = Fiscal.Year ( cut ) - 1      -- backtest year: the last complete fiscal year before the cut-off's year
 		    VAR t =
@@ -147,7 +147,7 @@ function 'Forecast.Backtest' =
 		                RETURN DIVIDE ( forecast - actualFY, ABS ( actualFY ) )
 		        )
 		    RETURN
-		        IF ( NOT ISBLANK ( actualFY ), IF ( absolute, AVERAGEX ( errs, ABS ( [@e] ) ), AVERAGEX ( errs, [@e] ) ) )
+		        IF ( NOT ISBLANK ( actualFY ), IF ( unsigned, AVERAGEX ( errs, ABS ( [@e] ) ), AVERAGEX ( errs, [@e] ) ) )
 	lineageTag: df30d23a-6237-5e27-8dc1-df6ff7499d79
 
 /// Entities whose remaining months count as zero in an outlook, as "Australia has" or "France and Germany have". Blank at the fiscal year end (no months remain) and for entities that had not joined yet.

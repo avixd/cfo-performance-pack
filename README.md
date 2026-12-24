@@ -5,7 +5,7 @@
 ![Executive Summary: the answer, five KPIs, the revenue bridge by budget credibility, the EBITDA bridge, and the decisions needed](docs/images/02-executive-summary.jpg)
 
 - **What it is:** a month-end reporting pack for a fictional Canadian group, 13 report pages and 508 DAX measures, built as code in Power BI (PBIP: TMDL model, report pages generated from Python).
-- **Why the numbers can be trusted:** an independent pandas recalculation matches the model on 335 values within $1, ten live integrity checks pass, and CI runs on every push ([docs/11](docs/11-reconciliation-and-security.md)).
+- **Why the numbers can be trusted:** an independent pandas recalculation matches the model on 335 values within $1, eleven live integrity checks pass, and CI runs on every push ([docs/11](docs/11-reconciliation-and-security.md)).
 - **What to do about it:** five decisions, each with an owning role and a date, on the Executive page and in the [one-page brief](docs/executive-brief.md).
 
 *Definitions:* **reported** variance = every entity against its budget; **credible-budget** variance = only entities whose budget was not built on their start-up year, each net of its own intercompany sales. Entities with a weak budget or none show a planning gap, not outperformance. All definitions: Notes page and [docs/04](docs/04-methodology.md).
