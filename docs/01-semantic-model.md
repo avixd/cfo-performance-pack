@@ -3617,7 +3617,7 @@ VAR core = NOT ISBLANK ( [EBITDA Var Core] ) VAR r = IF ( core, [Revenue Var Cor
 Overview subtitle: the finding in one line (share of the revenue beat from outside the core region, and revenue on credible budgets).
 ```dax
 VAR share = [Beat Outside Core Text] VAR cr = [Revenue Var % Credible]
-RETURN IF ( ISBLANK ( [As Of Month] ), [Selection Note], SWITCH ( TRUE (),
+RETURN "" & IF ( ISBLANK ( [As Of Month] ), [Selection Note], SWITCH ( TRUE (),
     NOT [Has Revenue Budget], IF ( ISBLANK ( [Revenue PY] ), "No budget and no prior year for this selection: judge it on margin and cash.", "No budget for this selection: compare with last year instead." ),
     NOT ISBLANK ( share ), "Revenue " & Fmt.PctSigned ( [Revenue Var % vs Budget] ) & " vs budget, but " & share & " came from outside " & [Core Region] & "; on credible budgets " & Fmt.PctSigned ( cr ) & ".",
     "Revenue " & Fmt.PctSigned ( [Revenue Var % vs Budget] ) & " vs budget" & IF ( ISBLANK ( cr ), "; no credible budget in view.", "; on credible budgets " & Fmt.PctSigned ( cr ) & "." ) ) )
@@ -3702,7 +3702,7 @@ VAR asOf = [As Of Month]
 VAR selected = CALCULATETABLE ( VALUES ( 'Date'[Month] ), ALLSELECTED ( 'Date' ) )
 VAR picked = MAXX ( selected, 'Date'[Month] )
 VAR anyClosed = NOT ISEMPTY ( FILTER ( selected, 'Date'[Month] <= asOf ) )
-RETURN IF ( ISBLANK ( [As Of Month] ), "⚠ No data to show: ask for access with Request support", IF ( NOT anyClosed && picked > asOf, "Selected months are not closed yet: showing " & FORMAT ( asOf, "mmm yyyy" ), "" ) )
+RETURN "" & IF ( ISBLANK ( [As Of Month] ), "⚠ No data to show: ask for access with Request support", IF ( NOT anyClosed && picked > asOf, "Selected months are not closed yet: showing " & FORMAT ( asOf, "mmm yyyy" ), "" ) )
 ```
 
 **Filter Chips**  
