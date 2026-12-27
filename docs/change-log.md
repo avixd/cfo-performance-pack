@@ -1,6 +1,6 @@
 # Change log
 
-## 23-24 Dec 2026 · Close-out: rescore, three refactors, one rule corrected, two reviews
+## 23-27 Dec 2026 · Close-out: rescore, three refactors, one rule corrected, two reviews
 
 **Why.** The project was scored again against its own brief before closing. The self-review found one real defect (a budget rule that judged budgets by their own results), code that was hard to maintain, and pages that told the story in slightly different ways.
 
@@ -72,7 +72,7 @@ Given by separate AI reviewers in the roles of a sceptical CFO and a Power BI ar
 | Reproducibility | 8 | 8 | Not yet opened on a computer that has never seen the project |
 | Performance | not scored | not scored | 0 of 13 pages meet the 2 s target: accepted and documented ([08](08-performance.md)) |
 
-**Applied in the service (27 Dec 2026).** Desktop was not available, so the changed measures were applied with the TMDL view of the Power BI service, from the same source files as this repository. A preview confirmed that only those measures changed. The three region colours were set in the report editor of the service. Afterwards the service had 509 measures, none in error, and the same key figures.
+**Applied in the service (27 Dec 2026).** Desktop was not available, so the changed measures were applied with the TMDL view of the Power BI service, from the same source files as this repository. A preview confirmed that only those measures changed. The three region colours were set in the report editor of the service. Afterwards the service had 509 measures, none in error, and the same key figures. A comparison of the whole published model with this repository found no difference except five internal role IDs. All page images, the PDF, the GIF and the video were then captured again from this final version (refresh stamp 27 Dec 2026 19:01 UTC).
 
 The live test found a mistake that every other check had passed: the finding under the Overview title was blank for about eight minutes. The changed measure passed on another measure's result, which the header text did not show. It now returns text explicitly, the pattern `Header Note` already used.
 
@@ -143,7 +143,7 @@ Two independent agent reviews (a sceptical CFO and a Power BI architect, labelle
 | ~~What an account without access reads~~ | Closed 27 Dec 2026: titles, headline and answers now say "No data: use Request support for access". A few chart subtitles still use their "no budget" wording for this viewer |
 | ~~Region colours under a role~~ | Closed 27 Dec 2026: each region has a fixed colour, whichever regions a role can see |
 | ~~Currency sentence without a budget~~ | Closed 27 Dec 2026: it no longer quotes a share of a variance that does not exist |
-| ~~Service copy and portfolio site~~ | Closed 24 Dec 2026: published, refreshed in the service, portfolio tile and video updated |
+| ~~Service copy and portfolio site~~ | Closed 27 Dec 2026: published, refreshed in the service, portfolio tile, image and video updated from the final version |
 | ~~Bar charts on Budget vs Actual scroll~~ | Closed 23 Dec 2026 |
 | ~~DAX duplication~~ | Closed 23 Dec 2026: shared DAX functions (they left preview in June 2026; the earlier note here was out of date) |
 | ~~Currency translation in calculated columns; elimination keys hard-coded~~ | Closed 23 Dec 2026: both moved to Power Query, eliminations read a mapping table |
