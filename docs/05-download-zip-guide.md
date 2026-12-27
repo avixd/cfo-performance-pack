@@ -65,7 +65,7 @@ The model does not read the `data` folder of your extracted copy. It reads the s
 | 6 Cash Flow | The check row at the bottom of the statement must show 0 (green): the statement ties to the balance sheet for any month, currency, region or entity from FY2026 on (FY2025 is blank: the ledger has no earlier balance). |
 | Drill through | Right-click a line on the P&L or Balance Sheet, or an entity in a table: **Drill through → D1 · Ledger detail** lists the ledger rows behind the number with their source file. **Back** returns. |
 | H1 to H3 | Revenue flow (Sankey), income statement explorer and rolling forecast (with the forecast-method backtest). They are hidden from the left-hand navigation; open them from the page tabs at the bottom of Desktop. |
-| Row-level security | **Modeling → View as →** `Europe`, `North America` or `Pacific` to see the report as a regional user would. `Group` sees everything. The dynamic role `Regional access` reads the `User Access` table (fictitious example.com users); test it with **View as → Other user** (for example `controller.eu@example.com`) in the Power BI service, because Desktop cannot impersonate a local Windows sign-in. |
+| Row-level security | **Modeling → View as →** `Europe`, `North America` or `Pacific` to see the report as a regional user would. `Group` sees everything. The dynamic role `Regional access` reads the `User Access` table (fictitious example.com users); test it after publishing, in the Power BI service: **My workspace → the semantic model's menu → Security → the role's menu → Test as role**. An account that is not in the table sees no figures and reads "No data". Desktop cannot impersonate a local Windows sign-in. |
 
 ### Live demo: close the next month
 

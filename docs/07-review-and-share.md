@@ -25,7 +25,7 @@ Nothing in the model or report runs Python or R: every table is loaded by Power 
 | 4. Power BI service, workspace or app sharing | Power BI Pro or Premium Per User licence for **both** people (or Fabric capacity) | Yes, in a browser | Recurring licence cost | Strong (Microsoft Entra sign-in, workspace roles, row-level security) | Only if a paid licence is already available |
 | ~~Publish to web~~ | Nothing | Yes | Free | **Not secure:** anyone with the link can see the report, and the link can be found and shared | Do not use |
 
-Option 4 is not used here because the project rule is no recurring cost; a free (Fabric free) licence cannot share content with other people. Row-level security only applies in the Power BI service; in Desktop a reviewer can test it with **Modeling → View as**.
+Option 4 is not used here because the project rule is no recurring cost; a free (Fabric free) licence cannot share content with other people. Row-level security only applies in the Power BI service, where all five roles were tested with *Test as role* ([11](11-reconciliation-and-security.md)); in Desktop a reviewer can test the region roles with **Modeling → View as**.
 
 ## Recommended setup for collaboration on GitHub (free)
 
@@ -55,6 +55,7 @@ Python is never needed to **view** or **review** the report. For the tasks that 
 | Prove the data is the fictitious seeded build | `python -I scripts/verify_data.py` | Read the **replicate-data** job result on GitHub (Actions tab): GitHub's own runner rebuilds the data on every push and compares all 44 files. Or compare file hashes in PowerShell: `Get-FileHash .\data\actuals\GL_Actual_2024-04.csv -Algorithm SHA256` against the matching line in `data/MANIFEST.sha256` (use the GitHub ZIP: a Git clone on Windows usually converts line endings, which changes the hash; `verify_data.py` ignores line endings) |
 | Mask a real source before sharing | `scripts/anonymise_data.py` | Use the in-model switch: **Edit parameters → `MaskData` = true**, private **`MaskScale`**, Refresh ([06-ai-safe-workflow.md](06-ai-safe-workflow.md)) |
 | Change a measure or table | Not needed | Edit in Power BI Desktop (TMDL view or the model) and save, or edit the `.tmdl` file in VS Code (TMDL extension) or Tabular Editor 2 (free). Open a pull request: CI checks descriptions, references, best practices and the report |
+| Update the published report | Not needed | Publish from Desktop to the same workspace and choose **Replace**. Without Desktop, a changed measure can be applied in the service: the semantic model's menu → **Open → Open in TMDL view**, paste the definition from this repository, **Preview**, **Apply**. Look at the page afterwards |
 | Change a visual or page | Edit `scripts/build_report.py`, run it | Make the change in Desktop and save; the maintainer ports it to `build_report.py` before merging (CI flags the difference) |
 | Run the model checks | `python tests/test_model.py` | Let CI run them on the pull request |
 
