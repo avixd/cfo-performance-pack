@@ -3702,7 +3702,7 @@ VAR asOf = [As Of Month]
 VAR selected = CALCULATETABLE ( VALUES ( 'Date'[Month] ), ALLSELECTED ( 'Date' ) )
 VAR picked = MAXX ( selected, 'Date'[Month] )
 VAR anyClosed = NOT ISEMPTY ( FILTER ( selected, 'Date'[Month] <= asOf ) )
-RETURN "" & IF ( ISBLANK ( [As Of Month] ), "⚠ No data to show: ask for access with Request support", IF ( NOT anyClosed && picked > asOf, "Selected months are not closed yet: showing " & FORMAT ( asOf, "mmm yyyy" ), "" ) )
+RETURN "" & IF ( ISBLANK ( [As Of Month] ), "⚠ No data: use Request support for access", IF ( NOT anyClosed && picked > asOf, "Selected months are not closed yet: showing " & FORMAT ( asOf, "mmm yyyy" ), "" ) )
 ```
 
 **Filter Chips**  
