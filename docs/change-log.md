@@ -72,6 +72,10 @@ Given by separate AI reviewers in the roles of a sceptical CFO and a Power BI ar
 | Reproducibility | 8 | 8 | Not yet opened on a computer that has never seen the project |
 | Performance | not scored | not scored | 0 of 13 pages meet the 2 s target: accepted and documented ([08](08-performance.md)) |
 
+**Applied in the service (27 Dec 2026).** Desktop was not available, so the changed measures were applied with the TMDL view of the Power BI service, from the same source files as this repository. A preview confirmed that only those measures changed. The three region colours were set in the report editor of the service. Afterwards the service had 509 measures, none in error, and the same key figures.
+
+The live test found a mistake that every other check had passed: the finding under the Overview title was blank for about eight minutes. The changed measure passed on another measure's result, which the header text did not show. It now returns text explicitly, the pattern `Header Note` already used.
+
 **Clean start.** Power BI Desktop was restarted and the project opened from files identical to `main`, with no data. A refresh from the public repository loaded 50,687 rows (28,981 actual, 19,840 budget, 1,866 eliminations), and the checks below were run on that copy before it was published.
 
 **Checks.** 50,687 ledger rows, as before. DAX against the independent pandas recalculation: 335 of 335 values. Eleven live integrity checks pass. The new one exists because of a miss: one shared function used a reserved word (`absolute`) as a parameter name, so eight forecast measures failed in Power BI although every static test passed. Best Practice Analyzer: 0 findings, and two exemptions fewer than before.
@@ -136,8 +140,9 @@ Two independent agent reviews (a sceptical CFO and a Power BI architect, labelle
 | ~~Notes page scrolls~~ | Closed 23 Dec 2026 |
 | Pages whose layout changed are not re-measured | Performance Analyzer timings for Overview, Executive, Budget vs Actual, Data Quality and Rolling Forecast are from the 16 Dec layout |
 | ~~Row-level security: roles not yet opened as a viewer~~ | Closed 24 Dec 2026: all five roles opened in the service ([11](11-reconciliation-and-security.md)). Only a mapped user of the dynamic role is still checked with DAX alone |
-| What an account without access reads | It sees no figures, but texts such as "FY0" and advice about margin and cash instead of "no data". Found in the role test on 24 Dec 2026; the fix is written and waits for a live test |
-| Region colours under a role | The revenue-share chart gives Pacific the colour of Europe when a role sees only Pacific. Same fix |
+| ~~What an account without access reads~~ | Closed 27 Dec 2026: titles, headline and answers now say "No data: use Request support for access". A few chart subtitles still use their "no budget" wording for this viewer |
+| ~~Region colours under a role~~ | Closed 27 Dec 2026: each region has a fixed colour, whichever regions a role can see |
+| ~~Currency sentence without a budget~~ | Closed 27 Dec 2026: it no longer quotes a share of a variance that does not exist |
 | ~~Service copy and portfolio site~~ | Closed 24 Dec 2026: published, refreshed in the service, portfolio tile and video updated |
 | ~~Bar charts on Budget vs Actual scroll~~ | Closed 23 Dec 2026 |
 | ~~DAX duplication~~ | Closed 23 Dec 2026: shared DAX functions (they left preview in June 2026; the earlier note here was out of date) |

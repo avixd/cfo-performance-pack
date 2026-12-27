@@ -75,7 +75,7 @@ Roles are defined in `CFO-Performance-Pack.SemanticModel/definition/roles`. `Eur
 | North America | The six North American divisions only, revenue CAD 28.0M, +1.3% on credible budgets | ✓ |
 | Europe | France and Germany only, revenue CAD 6.3M, "no credible budget in view" | ✓ |
 | Pacific | Australia only, revenue CAD 1.9M, "No budget". Also opened in Desktop with *View as*: the cash-flow page is filled (operations −406,567, cash 135,941) | ✓ |
-| Regional access | Opened by an account that is **not** in the mapping table: no entity and no figure, so access is denied by default | ✓ |
+| Regional access | Opened by an account that is **not** in the mapping table: no entity and no figure, so access is denied by default. Since 27 Dec 2026 the pages also say so: "No data: use Request support for access" | ✓ |
 
 What this does not show: a mapped user of `Regional access` in the service. The sample users are fictitious, so for them the evidence is the DAX check.
 
