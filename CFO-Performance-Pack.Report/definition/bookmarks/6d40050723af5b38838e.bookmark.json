@@ -1,0 +1,92 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmark/2.1.0/schema.json",
+  "displayName": "Reset · 6 · Cash Flow",
+  "name": "6d40050723af5b38838e",
+  "options": {
+    "applyOnlyToTargetVisuals": true,
+    "targetVisualNames": [
+      "719ffa24707b5719bfe7",
+      "fadf99ef0cb2586284a7",
+      "07b68665560c568e82b4",
+      "796166b1cf015d69b745",
+      "2f22b3f788fc5a59ba21"
+    ],
+    "suppressActiveSection": true,
+    "suppressDisplay": true
+  },
+  "explorationState": {
+    "version": "1.3",
+    "activeSection": "84697b29b84c509d8399",
+    "sections": {
+      "84697b29b84c509d8399": {
+        "visualContainers": {
+          "719ffa24707b5719bfe7": {
+            "singleVisual": {
+              "visualType": "listSlicer",
+              "objects": {
+                "remove": [
+                  {
+                    "object": "general",
+                    "property": "filter"
+                  }
+                ]
+              }
+            }
+          },
+          "fadf99ef0cb2586284a7": {
+            "singleVisual": {
+              "visualType": "listSlicer",
+              "objects": {
+                "remove": [
+                  {
+                    "object": "general",
+                    "property": "filter"
+                  }
+                ]
+              }
+            }
+          },
+          "07b68665560c568e82b4": {
+            "singleVisual": {
+              "visualType": "slicer",
+              "objects": {
+                "remove": [
+                  {
+                    "object": "general",
+                    "property": "filter"
+                  }
+                ]
+              }
+            }
+          },
+          "796166b1cf015d69b745": {
+            "singleVisual": {
+              "visualType": "listSlicer",
+              "objects": {
+                "remove": [
+                  {
+                    "object": "general",
+                    "property": "filter"
+                  }
+                ]
+              }
+            }
+          },
+          "2f22b3f788fc5a59ba21": {
+            "singleVisual": {
+              "visualType": "listSlicer",
+              "objects": {
+                "remove": [
+                  {
+                    "object": "general",
+                    "property": "filter"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

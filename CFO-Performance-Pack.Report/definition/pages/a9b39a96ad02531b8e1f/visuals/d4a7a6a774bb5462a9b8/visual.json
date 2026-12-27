@@ -271,14 +271,21 @@
             "type": {
               "expr": {
                 "Literal": {
-                  "Value": "'ClearAllSlicers'"
+                  "Value": "'Bookmark'"
+                }
+              }
+            },
+            "bookmark": {
+              "expr": {
+                "Literal": {
+                  "Value": "'eb884f1861015e73ae3c'"
                 }
               }
             },
             "tooltip": {
               "expr": {
                 "Literal": {
-                  "Value": "'Clear the slicers on this page'"
+                  "Value": "'Set every filter and selector on this page back to its default; light or dark stays as it is'"
                 }
               }
             }

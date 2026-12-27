@@ -259,6 +259,23 @@ for n, m in measures.items():
         check(not (v in tested and _top_level_comparison(e)),
               f'measure {n}: VAR {v} holds a comparison (TRUE/FALSE, never BLANK) but is tested with ISBLANK; test the inputs instead')
 
+# 10b "Reset all filters": on every page with a selector that always needs one choice, the button must run a data-only bookmark that
+# covers each slicer except Light / Dark and stores no value (Power BI's own "Clear all slicers" skips those selectors)
+_def = os.path.join(ROOT, 'CFO-Performance-Pack.Report', 'definition')
+for _p in _glob.glob(os.path.join(_def, 'pages', '*', 'page.json')):
+    _pid = os.path.basename(os.path.dirname(_p))
+    _vs = [json.load(open(_f, encoding='utf-8')) for _f in _glob.glob(os.path.join(os.path.dirname(_p), 'visuals', '*', 'visual.json'))]
+    _sl = {v['name'] for v in _vs if v['visual']['visualType'] in ('slicer', 'listSlicer')}
+    _forced = any('"strictSingleSelect": {"expr": {"Literal": {"Value": "true"' in json.dumps(v) for v in _vs if v['name'] in _sl)
+    if not _forced:
+        continue
+    _link = [v['visual']['visualContainerObjects']['visualLink'][0]['properties'] for v in _vs if 'Reset all filters' in json.dumps(v)]
+    check(len(_link) == 1 and 'bookmark' in _link[0], f'page {_pid}: the reset button does not run a bookmark')
+    _b = json.load(open(os.path.join(_def, 'bookmarks', _link[0]['bookmark']['expr']['Literal']['Value'].strip("'") + '.bookmark.json'), encoding='utf-8'))
+    check(set(_b['options']['targetVisualNames']) == _sl == set(_b['explorationState']['sections'][_pid]['visualContainers']), f'page {_pid}: the reset bookmark does not cover every slicer')
+    check(all(_b['options'].get(o) for o in ('applyOnlyToTargetVisuals', 'suppressDisplay', 'suppressActiveSection')) and not _b['options'].get('suppressData'), f'page {_pid}: reset bookmark options')
+    check('merge' not in json.dumps(_b), f'page {_pid}: the reset bookmark stores a value; it would go stale')
+
 # 11 accessibility: every visual except decorative shapes (empty text boxes) has alt text for screen readers
 _noalt = []
 for _f in _glob.glob(os.path.join(ROOT, 'CFO-Performance-Pack.Report', 'definition', 'pages', '*', 'visuals', '*', 'visual.json')):

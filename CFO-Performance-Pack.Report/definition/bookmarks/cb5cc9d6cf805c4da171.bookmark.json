@@ -1,0 +1,106 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmark/2.1.0/schema.json",
+  "displayName": "Reset · 2 · Executive",
+  "name": "cb5cc9d6cf805c4da171",
+  "options": {
+    "applyOnlyToTargetVisuals": true,
+    "targetVisualNames": [
+      "14f120f7bf7b58a9a875",
+      "d9c04a7e8fc4596a8609",
+      "017fef8d993351bbbb0e",
+      "bc049b40e9525dca80c2",
+      "b01511d6e7555d018180",
+      "f6c3ec877a7253629b63"
+    ],
+    "suppressActiveSection": true,
+    "suppressDisplay": true
+  },
+  "explorationState": {
+    "version": "1.3",
+    "activeSection": "fb14b409607552d78e23",
+    "sections": {
+      "fb14b409607552d78e23": {
+        "visualContainers": {
+          "14f120f7bf7b58a9a875": {
+            "singleVisual": {
+              "visualType": "listSlicer",
+              "objects": {
+                "remove": [
+                  {
+                    "object": "general",
+                    "property": "filter"
+                  }
+                ]
+              }
+            }
+          },
+          "d9c04a7e8fc4596a8609": {
+            "singleVisual": {
+              "visualType": "listSlicer",
+              "objects": {
+                "remove": [
+                  {
+                    "object": "general",
+                    "property": "filter"
+                  }
+                ]
+              }
+            }
+          },
+          "017fef8d993351bbbb0e": {
+            "singleVisual": {
+              "visualType": "slicer",
+              "objects": {
+                "remove": [
+                  {
+                    "object": "general",
+                    "property": "filter"
+                  }
+                ]
+              }
+            }
+          },
+          "bc049b40e9525dca80c2": {
+            "singleVisual": {
+              "visualType": "slicer",
+              "objects": {
+                "remove": [
+                  {
+                    "object": "general",
+                    "property": "filter"
+                  }
+                ]
+              }
+            }
+          },
+          "b01511d6e7555d018180": {
+            "singleVisual": {
+              "visualType": "listSlicer",
+              "objects": {
+                "remove": [
+                  {
+                    "object": "general",
+                    "property": "filter"
+                  }
+                ]
+              }
+            }
+          },
+          "f6c3ec877a7253629b63": {
+            "singleVisual": {
+              "visualType": "listSlicer",
+              "objects": {
+                "remove": [
+                  {
+                    "object": "general",
+                    "property": "filter"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

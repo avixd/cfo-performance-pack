@@ -54,6 +54,8 @@ def write(path, text):
 # ============================================================== TMDL
 VC_SCHEMA = 'https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json'
 PAGE_SCHEMA = 'https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json'
+BOOKMARK_SCHEMA = 'https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmark/2.1.0/schema.json'
+BOOKMARKS_SCHEMA = 'https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmarksMetadata/1.0.0/schema.json'
 W, H = 1280, 720
 C = dict(navy='#1F3A5F', ink='#1F2A37', muted='#5B6676', actual='#2F3B4C', budget='#9AA5B4', py='#C9D0D9',
          outlook='#8DB3D9', good='#29702D', bad='#B43628', line='#E3E7ED', panel='#FFFFFF', page='#F4F6F9')
@@ -388,7 +390,7 @@ class Page:
         return self.add(key, 'actionButton', x, y, w, h, objects=obj, content=content, background=False, header=False, container={'padding': NO_PAD})
 
     def button(self, key, x, y, w, h, label, link_type=None, url=None, tooltip=None, fill='Button', text='Text', outline='Line',
-               size=8.5, align='center', page=None, round_=4, measure=None, content=False, bold=False, valign='middle', inset=False):
+               size=8.5, align='center', page=None, bookmark=None, round_=4, measure=None, content=False, bold=False, valign='middle', inset=False):
         """Action button. The theme gives every visual 6/8px padding, which on a 20-26px button leaves no room for the text or the fill,
         so buttons carry no container padding: the shape fills the authored box and the text margins keep the text where it was.
         inset=True shrinks the box by that old padding (small pills that sit next to each other: chips, header links)."""
@@ -411,6 +413,8 @@ class Page:
                 link['webUrl'] = L(url)
             if page:
                 link['navigationSection'] = L(page)
+            if bookmark:
+                link['bookmark'] = L(bookmark)
             if tooltip:
                 link['tooltip'] = L(tooltip)
             container['visualLink'] = [{'properties': link}]
@@ -487,8 +491,11 @@ class Page:
             self.slicer(k, 6, y, PANEL_W - 12, hh, spec, ttl, mode=mode, single=single, horizontal=(mode == 'Basic'), sync=sync, filters=flt)
             y += hh + 1
         if keep or self.key == 'DD':     # the dictionary has its own slicers inside the page
-            self.button('reset', 10, y + 1, PANEL_W - 20, 22, '\u21ba  Reset all filters', 'ClearAllSlicers', tooltip='Clear the slicers on this page',
-                        fill=SB['Sidebar Active'], text=SB['Sidebar Text'], outline=None, round_=6)
+            # "Clear all slicers" skips slicers that always need one choice (period, currency, metric ...), so pages that have one
+            # reset through a hidden bookmark instead (see reset_bookmark); the dictionary has none and keeps the native action
+            how = dict(link_type='Bookmark', bookmark=self.reset_id()) if keep else dict(link_type='ClearAllSlicers')
+            self.button('reset', 10, y + 1, PANEL_W - 20, 22, '\u21ba  Reset all filters', fill=SB['Sidebar Active'], text=SB['Sidebar Text'], outline=None, round_=6,
+                        tooltip='Set every filter and selector on this page back to its default; light or dark stays as it is' if keep else 'Clear the slicers on this page', **how)
             y += 24
         if y <= H - 22:   # pages with all seven slicers (Budget vs Actual) have no room: the tagline overlapped the reset button
             self.static_text('tagline', 14, H - 21, PANEL_W - 22, 19, RC.TAGLINE, 7.5, SB['Sidebar Muted'])
@@ -676,6 +683,22 @@ class Page:
             self.visuals[-1]['visual']['visualContainerObjects']['visualTooltip'] = [
                 {'properties': {'show': L(True), 'type': L('ReportPage'), 'section': L(tooltip_page)}}]
         return vid
+
+    def reset_id(self):
+        return hexid(self.pid, 'reset_bookmark')
+
+    def reset_bookmark(self):
+        """Bookmark behind "Reset all filters": every slicer on the page except Light / Dark, with its stored choice removed.
+        No value is written down, so a selector that needs one choice falls back to its first item (YTD, CAD, Revenue, the latest
+        closed month) and stays right when a new month is loaded. Data only: page, layout and theme are left alone."""
+        theme = 'advancedSlicerVisual'                                    # the only button slicer is the Light / Dark toggle
+        slicers = [v for v in self.visuals if 'licer' in v['visual']['visualType'] and v['visual']['visualType'] != theme]
+        gone = {'remove': [{'object': 'general', 'property': 'filter'}]}
+        return {'$schema': BOOKMARK_SCHEMA, 'displayName': f'Reset · {self.display}', 'name': self.reset_id(),
+                'options': {'applyOnlyToTargetVisuals': True, 'targetVisualNames': [v['name'] for v in slicers],
+                            'suppressActiveSection': True, 'suppressDisplay': True},
+                'explorationState': {'version': '1.3', 'activeSection': self.pid, 'sections': {self.pid: {'visualContainers': {
+                    v['name']: {'singleVisual': {'visualType': v['visual']['visualType'], 'objects': gone}} for v in slicers}}}}}
 
     def write(self, order_index):
         self.flush_tiles()
@@ -1243,6 +1266,15 @@ def build_report():
     for i, pg in enumerate(pages):
         pg.write(i)
     prune(pages)
+    bdir = os.path.join(rdir, 'bookmarks')
+    marks = [pg.reset_bookmark() for pg in pages if any(
+        v['visual'].get('visualContainerObjects', {}).get('visualLink', [{}])[0].get('properties', {}).get('bookmark') == L(pg.reset_id()) for v in pg.visuals)]
+    for b in marks:
+        write(os.path.join(bdir, b['name'] + '.bookmark.json'), json.dumps(b, indent=2, ensure_ascii=False))
+    write(os.path.join(bdir, 'bookmarks.json'), json.dumps({'$schema': BOOKMARKS_SCHEMA, 'items': [{'name': b['name']} for b in marks]}, indent=2))
+    for f in os.listdir(bdir):       # bookmarks of pages that no longer exist
+        if f != 'bookmarks.json' and f[:-len('.bookmark.json')] not in {b['name'] for b in marks}:
+            os.remove(os.path.join(bdir, f))
     write(os.path.join(rdir, 'pages', 'pages.json'), json.dumps({
         '$schema': 'https://developer.microsoft.com/json-schemas/fabric/item/report/definition/pagesMetadata/1.1.0/schema.json',
         'pageOrder': [pg.pid for pg in pages], 'activePageName': pages[0].pid}, indent=2))
