@@ -91,7 +91,7 @@
             "strictSingleSelect": {
               "expr": {
                 "Literal": {
-                  "Value": "true"
+                  "Value": "false"
                 }
               }
             },
@@ -208,7 +208,7 @@
             "placeholderText": {
               "expr": {
                 "Literal": {
-                  "Value": "'All'"
+                  "Value": "'Latest month'"
                 }
               }
             },

@@ -278,14 +278,14 @@
             "bookmark": {
               "expr": {
                 "Literal": {
-                  "Value": "'6d40050723af5b38838e'"
+                  "Value": "'71e6c607645707717114'"
                 }
               }
             },
             "tooltip": {
               "expr": {
                 "Literal": {
-                  "Value": "'Set every filter and selector on this page back to its default; light or dark stays as it is'"
+                  "Value": "'Clear the slicers on this page'"
                 }
               }
             }

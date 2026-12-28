@@ -54,7 +54,7 @@ def write(path, text):
 # ============================================================== TMDL
 VC_SCHEMA = 'https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json'
 PAGE_SCHEMA = 'https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json'
-BOOKMARK_SCHEMA = 'https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmark/2.1.0/schema.json'
+BOOKMARK_SCHEMA = 'https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmark/2.3.0/schema.json'
 BOOKMARKS_SCHEMA = 'https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmarksMetadata/1.0.0/schema.json'
 W, H = 1280, 720
 C = dict(navy='#1F3A5F', ink='#1F2A37', muted='#5B6676', actual='#2F3B4C', budget='#9AA5B4', py='#C9D0D9',
@@ -131,6 +131,21 @@ def cat_filter(name, table, col, values):
             'howCreated': 'User'}
 
 
+def in_filter(table, col, values):
+    """The filter a slicer stores for chosen text values."""
+    alias = table[0].lower()
+    return {'Version': 2, 'From': [{'Name': alias, 'Entity': table, 'Type': 0}],
+            'Where': [{'Condition': {'In': {'Expressions': [{'Column': {'Expression': {'SourceRef': {'Source': alias}}, 'Property': col}}],
+                                            'Values': [[L(v)['expr']] for v in values]}}}]}
+
+
+# Bookmarks behind "Reset all filters": page key -> (id, name). Pages with only the synced sidebar filters share the one made on
+# Overview; the other three have selectors of their own. The ids are those of the published report (created there on 27 Dec 2026).
+RESET = {'RF': ('7de9fcd0392e5ae445e1', 'Reset \u00b7 H3 \u00b7 Rolling Forecast'), 'Overview': ('71e6c607645707717114', 'Reset \u00b7 shared filters'),
+         'BvA': ('2b81d3b09a4cc20e9025', 'Reset \u00b7 3 \u00b7 Budget vs Actual'), 'ISX': ('2ef2e831cbc65e70993c', 'Reset \u00b7 H2 \u00b7 Income Statement Explorer')}
+RESET_DEFAULT = {'Period View[View]': 'YTD', 'Reporting Currency[Currency]': 'CAD', 'Metric[Metric]': 'Revenue', 'PL Focus[Focus]': 'Revenue',
+                 'Display Unit[Unit]': 'Thousand'}
+
 REPO_URL = 'https://github.com/avixd/cfo-performance-pack'
 FONT = 'DIN'
 SERIES = dict(actual='#3E5C8A', outlook='#8DB3D9', budget='#9AA5B4', py='#B8C2CF', total='#3E5C8A', grid='#8A96A8')
@@ -178,16 +193,17 @@ def _state(state, **kv):
     return d
 
 
-def dropdown_objects(sidebar, single=False, drawer_w=236, drawer_h=300):
-    """Formatting objects for the standard dropdown slicer. sidebar=True: selection box styled for the dark sidebar."""
+def dropdown_objects(sidebar, single=False, drawer_w=236, drawer_h=300, empty='All'):
+    """Formatting objects for the standard dropdown slicer. sidebar=True: selection box styled for the dark sidebar.
+    single: one choice at a time, but never forced, so Reset can empty it; empty = the text shown when nothing is chosen."""
     box_bg, box_text, box_line = (T('Sidebar Active'), T('Sidebar Text'), T('Sidebar Muted')) if sidebar else (T('Button'), T('Text'), T('Line'))
     return {
         'data': [_props(dropdownMode=True)],
         'general': [_props(selfFilterEnabled=True)],                       # search box at the top of the drawer
-        'selection': [_props(singleSelect=single, strictSingleSelect=single, selectAllCheckboxEnabled=not single)],
+        'selection': [_props(singleSelect=single, strictSingleSelect=False, selectAllCheckboxEnabled=not single)],
         'selectionBox': [_props(backgroundShow=True, backgroundColor=box_bg, backgroundTransparency=0,
                                 borderShow=True, borderColor=box_line, borderWidth=1, borderTransparency=0 if not sidebar else 40,
-                                cornerRadius=DD_RADIUS, fontSize=DD_FONT, fontColor=box_text, placeholderText='All',
+                                cornerRadius=DD_RADIUS, fontSize=DD_FONT, fontColor=box_text, placeholderText=empty,
                                 singleLine=True, accentBarShow=False, paddingUniform=4)],
         'pills': [_props(backgroundShow=True, backgroundColor=T('Accent'), backgroundTransparency=0, borderShow=False,
                          cornerRadius=10, fontSize=8, fontColor=solid('#FFFFFF'), dismissColor=solid('#FFFFFF'), dismissSize=8,
@@ -492,10 +508,10 @@ class Page:
             y += hh + 1
         if keep or self.key == 'DD':     # the dictionary has its own slicers inside the page
             # "Clear all slicers" skips slicers that always need one choice (period, currency, metric ...), so pages that have one
-            # reset through a hidden bookmark instead (see reset_bookmark); the dictionary has none and keeps the native action
-            how = dict(link_type='Bookmark', bookmark=self.reset_id()) if keep else dict(link_type='ClearAllSlicers')
+            # reset through a bookmark instead (see reset_bookmark); the dictionary has none and keeps the native action
+            how = dict(link_type='Bookmark', bookmark=RESET[self.key if self.key in RESET else 'Overview'][0]) if keep else dict(link_type='ClearAllSlicers')
             self.button('reset', 10, y + 1, PANEL_W - 20, 22, '\u21ba  Reset all filters', fill=SB['Sidebar Active'], text=SB['Sidebar Text'], outline=None, round_=6,
-                        tooltip='Set every filter and selector on this page back to its default; light or dark stays as it is' if keep else 'Clear the slicers on this page', **how)
+                        tooltip='Clear the slicers on this page', **how)
             y += 24
         if y <= H - 22:   # pages with all seven slicers (Budget vs Actual) have no room: the tagline overlapped the reset button
             self.static_text('tagline', 14, H - 21, PANEL_W - 22, 19, RC.TAGLINE, 7.5, SB['Sidebar Muted'])
@@ -684,21 +700,26 @@ class Page:
                 {'properties': {'show': L(True), 'type': L('ReportPage'), 'section': L(tooltip_page)}}]
         return vid
 
-    def reset_id(self):
-        return hexid(self.pid, 'reset_bookmark')
-
     def reset_bookmark(self):
-        """Bookmark behind "Reset all filters": every slicer on the page except Light / Dark, with its stored choice removed.
-        No value is written down, so a selector that needs one choice falls back to its first item (YTD, CAD, Revenue, the latest
-        closed month) and stays right when a new month is loaded. Data only: page, layout and theme are left alone."""
-        theme = 'advancedSlicerVisual'                                    # the only button slicer is the Light / Dark toggle
-        slicers = [v for v in self.visuals if 'licer' in v['visual']['visualType'] and v['visual']['visualType'] != theme]
-        gone = {'remove': [{'object': 'general', 'property': 'filter'}]}
-        return {'$schema': BOOKMARK_SCHEMA, 'displayName': f'Reset · {self.display}', 'name': self.reset_id(),
+        """Bookmark behind "Reset all filters": every slicer on the page except Light / Dark, at its default. Dropdowns are empty
+        (= all; Actuals until = the latest closed month), tiles hold their default choice (YTD, CAD, Revenue ...). No date is stored,
+        so nothing goes stale. Data only: page, layout and theme are left alone. Same form as the Power BI service writes."""
+        slicers = [v for v in self.visuals if v['visual']['visualType'] in ('slicer', 'listSlicer')]   # Light / Dark is a button slicer
+        state = {}
+        for v in slicers:
+            field = v['visual']['query']['queryState']['Values']['projections'][0]['field']
+            table, name = field['Column']['Expression']['SourceRef']['Entity'], field['Column']['Property']
+            tiles = v['visual']['visualType'] == 'slicer'
+            merge = {'selection': [_props(strictSingleSelect=tiles)]}
+            if tiles:
+                merge['general'] = [{'properties': {'filter': {'filter': in_filter(table, name, [RESET_DEFAULT[f'{table}[{name}]']])}}}]
+                merge['data'] = [_props(mode='Basic')]
+            state[v['name']] = {'singleVisual': {'visualType': v['visual']['visualType'], 'objects': {'merge': merge}, 'activeProjections': {'Values': [field]}}}
+        name, title = RESET[self.key]
+        return {'$schema': BOOKMARK_SCHEMA, 'displayName': title, 'name': name,
                 'options': {'applyOnlyToTargetVisuals': True, 'targetVisualNames': [v['name'] for v in slicers],
-                            'suppressActiveSection': True, 'suppressDisplay': True},
-                'explorationState': {'version': '1.3', 'activeSection': self.pid, 'sections': {self.pid: {'visualContainers': {
-                    v['name']: {'singleVisual': {'visualType': v['visual']['visualType'], 'objects': gone}} for v in slicers}}}}}
+                            'suppressActiveSection': True, 'suppressDisplay': True, 'preserveNewVisualVisibility': True},
+                'explorationState': {'version': '1.3', 'activeSection': self.pid, 'sections': {self.pid: {'visualContainers': state}}}}
 
     def write(self, order_index):
         self.flush_tiles()
@@ -1032,11 +1053,11 @@ def page_notes():
     return p
 
 
-def cslicer(p, key, x, y, w, h, spec, title, mode='Dropdown', single=False, horizontal=False, search=False, sort=None):
+def cslicer(p, key, x, y, w, h, spec, title, mode='Dropdown', single=False, horizontal=False, search=False, sort=None, empty='All'):
     """Slicer inside the content area (page-specific filters), styled as a panel. Dropdowns use the standard list-slicer
     dropdown (search is always on there); search=True only matters for other modes."""
     if mode == 'Dropdown':
-        vid = p.add(key, 'listSlicer', x, y, w, h, roles={'Values': [spec]}, objects=dropdown_objects(sidebar=False, single=single, drawer_w=w * SX + 40),
+        vid = p.add(key, 'listSlicer', x, y, w, h, roles={'Values': [spec]}, objects=dropdown_objects(sidebar=False, single=single, drawer_w=w * SX + 40, empty=empty),
                     title=title, header=False, sort=sort,
                     container={'padding': [{'properties': {'top': L(2), 'bottom': L(2), 'left': L(6), 'right': L(6)}}]})
         dropdown_title(p.visuals[-1], sidebar=False)
@@ -1157,8 +1178,8 @@ def page_rf():
     month matrix that shows actuals up to that month and budget after it; plus the question it exists to answer: will we reach the target?"""
     p = Page(hexid('page', 'rf'), 'H3 · Rolling Forecast', 'RF', hidden=True)
     p.chrome('PT RF', 'PS RF')
-    # single-select slicers select their first item, so the list runs newest first: the page opens on the latest close
-    cslicer(p, 'f_until', 16, 74, 220, 64, 'Actuals Until[Label]', 'Actuals until', single=True, sort=[('Actuals Until[Label]', 'Descending')])
+    # nothing is chosen at first: [RF Cutoff] then uses the reporting month, so the page always opens on the latest close (newest first in the list)
+    cslicer(p, 'f_until', 16, 74, 220, 64, 'Actuals Until[Label]', 'Actuals until', single=True, empty='Latest month', sort=[('Actuals Until[Label]', 'Descending')])
     cslicer(p, 'f_metric', 246, 74, 800, 64, 'Metric[Metric]', 'Metric', mode='Basic', single=True, horizontal=True)
     w = (1248 - 3 * 10) / 4
     for i, (m, lab, sub, col) in enumerate([('RF Total', 'Plan on: actual + remaining budget', 'RF Total Text', 'RF Status Color'),
@@ -1267,8 +1288,7 @@ def build_report():
         pg.write(i)
     prune(pages)
     bdir = os.path.join(rdir, 'bookmarks')
-    marks = [pg.reset_bookmark() for pg in pages if any(
-        v['visual'].get('visualContainerObjects', {}).get('visualLink', [{}])[0].get('properties', {}).get('bookmark') == L(pg.reset_id()) for v in pg.visuals)]
+    marks = [pg.reset_bookmark() for k in RESET for pg in pages if pg.key == k]
     for b in marks:
         write(os.path.join(bdir, b['name'] + '.bookmark.json'), json.dumps(b, indent=2, ensure_ascii=False))
     write(os.path.join(bdir, 'bookmarks.json'), json.dumps({'$schema': BOOKMARKS_SCHEMA, 'items': [{'name': b['name']} for b in marks]}, indent=2))

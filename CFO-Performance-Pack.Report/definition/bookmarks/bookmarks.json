@@ -2,31 +2,16 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmarksMetadata/1.0.0/schema.json",
   "items": [
     {
-      "name": "3013d8ea58ec57d09948"
+      "name": "7de9fcd0392e5ae445e1"
     },
     {
-      "name": "cb5cc9d6cf805c4da171"
+      "name": "71e6c607645707717114"
     },
     {
-      "name": "208be4da8861575a9b8c"
+      "name": "2b81d3b09a4cc20e9025"
     },
     {
-      "name": "c175280527a653128791"
-    },
-    {
-      "name": "cf9c2f1dae9d54219d86"
-    },
-    {
-      "name": "6d40050723af5b38838e"
-    },
-    {
-      "name": "eb884f1861015e73ae3c"
-    },
-    {
-      "name": "09e977f56bad5a058449"
-    },
-    {
-      "name": "236e766c581a5727a2ce"
+      "name": "2ef2e831cbc65e70993c"
     }
   ]
 }
