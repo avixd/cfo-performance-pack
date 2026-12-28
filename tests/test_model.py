@@ -278,6 +278,9 @@ for _pid, _sl in _slicers.items():
         continue
     check(len(_reset[_pid]) == 1 and 'bookmark' in _reset[_pid][0], f'page {_pid}: the reset button does not run a bookmark')
     _b = _json('bookmarks', _reset[_pid][0]['bookmark']['expr']['Literal']['Value'].strip("'") + '.bookmark.json')
+    # The service writes bookmark format 2.3.0, which Microsoft has not published; Desktop checks each file against its format and may
+    # refuse the whole project. 2.1.0 (March 2026) is older than any Desktop version that can open the model.
+    check(_b['$schema'].endswith('/bookmark/2.1.0/schema.json') and 'preserveNewVisualVisibility' not in _b['options'], f'page {_pid}: bookmark format newer than 2.1.0')
     _targets = set(_b['options']['targetVisualNames'])
     _groups = {_sync.get(n) for n in _targets} - {None}
     check(all(n in _targets or _sync[n] in _groups for n in _sl), f'page {_pid}: the reset bookmark does not cover every slicer')
