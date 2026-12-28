@@ -264,11 +264,12 @@ for n, m in measures.items():
 # A slicer is covered when the bookmark holds it, or holds the one it is synced with (pages without own selectors share a bookmark).
 _def = os.path.join(ROOT, 'CFO-Performance-Pack.Report', 'definition')
 _json = lambda *q: json.load(open(os.path.join(_def, *q), encoding='utf-8'))
-_slicers, _reset = {}, {}
+_slicers, _reset, _own = {}, {}, {}      # _own: a slicer's own visual filter (Region and Entity list only entities with postings)
 for _p in _glob.glob(os.path.join(_def, 'pages', '*', 'page.json')):
     _pid = os.path.basename(os.path.dirname(_p))
     _vs = [json.load(open(_f, encoding='utf-8')) for _f in _glob.glob(os.path.join(os.path.dirname(_p), 'visuals', '*', 'visual.json'))]
     _slicers[_pid] = {v['name']: v['visual'] for v in _vs if v['visual']['visualType'] in ('slicer', 'listSlicer')}
+    _own.update({v['name']: v['filterConfig']['filters'] for v in _vs if v['name'] in _slicers[_pid] and v.get('filterConfig', {}).get('filters')})
     _reset[_pid] = [v['visual']['visualContainerObjects']['visualLink'][0]['properties'] for v in _vs if 'Reset all filters' in json.dumps(v)]
 _sync = {n: v.get('syncGroup', {}).get('groupName') for pg in _slicers.values() for n, v in pg.items()}
 _default = {'YTD', 'CAD', 'Revenue', 'Thousand'}      # the only choices a reset may store: fixed lists, no month or entity
@@ -287,6 +288,10 @@ for _pid, _sl in _slicers.items():
     check(all(_b['options'].get(o) for o in ('applyOnlyToTargetVisuals', 'suppressDisplay', 'suppressActiveSection')) and not _b['options'].get('suppressData'), f'page {_pid}: reset bookmark options')
     _held = {n: s['singleVisual'] for sec in _b['explorationState']['sections'].values() for n, s in sec['visualContainers'].items() if n in _targets}
     check(set(_held) == _targets, f'page {_pid}: the reset bookmark names slicers it holds no state for')
+    # a data bookmark clears every visual filter it does not name, so the holding companies without data would appear in the lists
+    _state = {n: s.get('filters', {}).get('byExpr', []) for sec in _b['explorationState']['sections'].values() for n, s in sec['visualContainers'].items()}
+    for _n in _targets:
+        check([(f['name'], f['expression'], f['filter']) for f in _state.get(_n, [])] == [(f['name'], f['field'], f['filter']) for f in _own.get(_n, [])], f'page {_pid}: a reset would clear the own filter of slicer {_n}')
     for _n, _v in _held.items():
         _forced = '"strictSingleSelect": {"expr": {"Literal": {"Value": "true"' in json.dumps(next(pg[_n] for pg in _slicers.values() if _n in pg))
         _kept = _text(_v['objects']['merge'].get('general', []))
