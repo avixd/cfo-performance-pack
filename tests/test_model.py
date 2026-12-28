@@ -259,6 +259,39 @@ for n, m in measures.items():
         check(not (v in tested and _top_level_comparison(e)),
               f'measure {n}: VAR {v} holds a comparison (TRUE/FALSE, never BLANK) but is tested with ISBLANK; test the inputs instead')
 
+# 10b "Reset all filters": on every page with a selector that always needs one choice, the button must run a data-only bookmark that
+# returns each of the page's slicers except Light / Dark to its default (Power BI's own "Clear all slicers" skips those selectors).
+# A slicer is covered when the bookmark holds it, or holds the one it is synced with (pages without own selectors share a bookmark).
+_def = os.path.join(ROOT, 'CFO-Performance-Pack.Report', 'definition')
+_json = lambda *q: json.load(open(os.path.join(_def, *q), encoding='utf-8'))
+_slicers, _reset = {}, {}
+for _p in _glob.glob(os.path.join(_def, 'pages', '*', 'page.json')):
+    _pid = os.path.basename(os.path.dirname(_p))
+    _vs = [json.load(open(_f, encoding='utf-8')) for _f in _glob.glob(os.path.join(os.path.dirname(_p), 'visuals', '*', 'visual.json'))]
+    _slicers[_pid] = {v['name']: v['visual'] for v in _vs if v['visual']['visualType'] in ('slicer', 'listSlicer')}
+    _reset[_pid] = [v['visual']['visualContainerObjects']['visualLink'][0]['properties'] for v in _vs if 'Reset all filters' in json.dumps(v)]
+_sync = {n: v.get('syncGroup', {}).get('groupName') for pg in _slicers.values() for n, v in pg.items()}
+_default = {'YTD', 'CAD', 'Revenue', 'Thousand'}      # the only choices a reset may store: fixed lists, no month or entity
+_text = lambda o: set(re.findall(r'"Value": "\'([^"]*)\'"', json.dumps(o)))
+for _pid, _sl in _slicers.items():
+    if not any('"strictSingleSelect": {"expr": {"Literal": {"Value": "true"' in json.dumps(v) for v in _sl.values()):
+        continue
+    check(len(_reset[_pid]) == 1 and 'bookmark' in _reset[_pid][0], f'page {_pid}: the reset button does not run a bookmark')
+    _b = _json('bookmarks', _reset[_pid][0]['bookmark']['expr']['Literal']['Value'].strip("'") + '.bookmark.json')
+    _targets = set(_b['options']['targetVisualNames'])
+    _groups = {_sync.get(n) for n in _targets} - {None}
+    check(all(n in _targets or _sync[n] in _groups for n in _sl), f'page {_pid}: the reset bookmark does not cover every slicer')
+    check(all(_b['options'].get(o) for o in ('applyOnlyToTargetVisuals', 'suppressDisplay', 'suppressActiveSection')) and not _b['options'].get('suppressData'), f'page {_pid}: reset bookmark options')
+    _held = {n: s['singleVisual'] for sec in _b['explorationState']['sections'].values() for n, s in sec['visualContainers'].items() if n in _targets}
+    check(set(_held) == _targets, f'page {_pid}: the reset bookmark names slicers it holds no state for')
+    for _n, _v in _held.items():
+        _forced = '"strictSingleSelect": {"expr": {"Literal": {"Value": "true"' in json.dumps(next(pg[_n] for pg in _slicers.values() if _n in pg))
+        _kept = _text(_v['objects']['merge'].get('general', []))
+        check(len(_kept) == (1 if _forced else 0) and _kept <= _default, f'page {_pid}: slicer {_n} is reset to {_kept or "nothing"}')
+check(all('strictSingleSelect' not in json.dumps(v) or '"strictSingleSelect": {"expr": {"Literal": {"Value": "false"' in json.dumps(v)
+          for pg in _slicers.values() for v in pg.values() if 'Actuals Until' in json.dumps(v)), 'Actuals until must not be forced: it would keep an old month')
+check(all(not _text(v.get('objects', {}).get('general', [])) for pg in _slicers.values() for v in pg.values()), 'a slicer is saved with a chosen value')
+
 # 11 accessibility: every visual except decorative shapes (empty text boxes) has alt text for screen readers
 _noalt = []
 for _f in _glob.glob(os.path.join(ROOT, 'CFO-Performance-Pack.Report', 'definition', 'pages', '*', 'visuals', '*', 'visual.json')):
