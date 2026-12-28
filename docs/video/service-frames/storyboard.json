@@ -199,7 +199,7 @@
      "after": "forecast-list.png",
      "click": [
       404,
-      151
+      148
      ],
      "caption": "The forecast can be replayed at any month-end.",
      "spoken": "The forecast can be replayed at any month end."
@@ -207,8 +207,8 @@
     {
      "after": "forecast-july.png",
      "click": [
-      251,
-      327
+      252,
+      322
      ],
      "caption": "Back in July, the plan said $49.1M. Today it says $52.0M.",
      "spoken": "Back in July, the plan said forty-nine point one million. Today, it says fifty-two."
