@@ -1,5 +1,5 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmark/2.3.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmark/2.1.0/schema.json",
   "displayName": "Reset · H3 · Rolling Forecast",
   "name": "7de9fcd0392e5ae445e1",
   "options": {
@@ -13,8 +13,7 @@
       "1716b9b7ccf85d1b8ee4"
     ],
     "suppressActiveSection": true,
-    "suppressDisplay": true,
-    "preserveNewVisualVisibility": true
+    "suppressDisplay": true
   },
   "explorationState": {
     "version": "1.3",

@@ -54,7 +54,7 @@ def write(path, text):
 # ============================================================== TMDL
 VC_SCHEMA = 'https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json'
 PAGE_SCHEMA = 'https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json'
-BOOKMARK_SCHEMA = 'https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmark/2.3.0/schema.json'
+BOOKMARK_SCHEMA = 'https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmark/2.1.0/schema.json'
 BOOKMARKS_SCHEMA = 'https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmarksMetadata/1.0.0/schema.json'
 W, H = 1280, 720
 C = dict(navy='#1F3A5F', ink='#1F2A37', muted='#5B6676', actual='#2F3B4C', budget='#9AA5B4', py='#C9D0D9',
@@ -703,7 +703,8 @@ class Page:
     def reset_bookmark(self):
         """Bookmark behind "Reset all filters": every slicer on the page except Light / Dark, at its default. Dropdowns are empty
         (= all; Actuals until = the latest closed month), tiles hold their default choice (YTD, CAD, Revenue ...). No date is stored,
-        so nothing goes stale. Data only: page, layout and theme are left alone. Same form as the Power BI service writes."""
+        so nothing goes stale. Data only: page, layout and theme are left alone. Same content as the published report, in the published
+        format 2.1.0 (the service writes 2.3.0, which Desktop may not know)."""
         slicers = [v for v in self.visuals if v['visual']['visualType'] in ('slicer', 'listSlicer')]   # Light / Dark is a button slicer
         state = {}
         for v in slicers:
@@ -718,7 +719,7 @@ class Page:
         name, title = RESET[self.key]
         return {'$schema': BOOKMARK_SCHEMA, 'displayName': title, 'name': name,
                 'options': {'applyOnlyToTargetVisuals': True, 'targetVisualNames': [v['name'] for v in slicers],
-                            'suppressActiveSection': True, 'suppressDisplay': True, 'preserveNewVisualVisibility': True},
+                            'suppressActiveSection': True, 'suppressDisplay': True},
                 'explorationState': {'version': '1.3', 'activeSection': self.pid, 'sections': {self.pid: {'visualContainers': state}}}}
 
     def write(self, order_index):
