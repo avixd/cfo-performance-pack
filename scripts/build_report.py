@@ -204,7 +204,7 @@ def dropdown_objects(sidebar, single=False, drawer_w=236, drawer_h=300, empty='A
         'selectionBox': [_props(backgroundShow=True, backgroundColor=box_bg, backgroundTransparency=0,
                                 borderShow=True, borderColor=box_line, borderWidth=1, borderTransparency=0 if not sidebar else 40,
                                 cornerRadius=DD_RADIUS, fontSize=DD_FONT, fontColor=box_text, placeholderText=empty,
-                                singleLine=True, accentBarShow=False, paddingUniform=4)],
+                                accentBarShow=False, paddingUniform=4)],
         'pills': [_props(backgroundShow=True, backgroundColor=T('Accent'), backgroundTransparency=0, borderShow=False,
                          cornerRadius=10, fontSize=8, fontColor=solid('#FFFFFF'), dismissColor=solid('#FFFFFF'), dismissSize=8,
                          paddingUniform=3)],
@@ -406,7 +406,7 @@ class Page:
         return self.add(key, 'actionButton', x, y, w, h, objects=obj, content=content, background=False, header=False, container={'padding': NO_PAD})
 
     def button(self, key, x, y, w, h, label, link_type=None, url=None, tooltip=None, fill='Button', text='Text', outline='Line',
-               size=8.5, align='center', page=None, bookmark=None, round_=4, measure=None, content=False, bold=False, valign='middle', inset=False):
+               size=8.5, align='center', page=None, bookmark=None, measure=None, content=False, bold=False, valign='middle', inset=False):
         """Action button. The theme gives every visual 6/8px padding, which on a 20-26px button leaves no room for the text or the fill,
         so buttons carry no container padding: the shape fills the authored box and the text margins keep the text where it was.
         inset=True shrinks the box by that old padding (small pills that sit next to each other: chips, header links)."""
@@ -421,7 +421,7 @@ class Page:
         obj = {'icon': [{'properties': {'show': L(False)}}],
                'text': [{'properties': {'show': L(True)}}, {'properties': txt, 'selector': sel}],
                'fill': [{'properties': {'show': L(fill is not None)}}] + ([{'properties': {'fillColor': T(fill), 'transparency': L(0)}, 'selector': sel}] if fill else []),
-               'outline': [{'properties': {'show': L(outline is not None)}}] + ([{'properties': {'lineColor': T(outline), 'roundEdge': L(round_)}, 'selector': sel}] if outline else [])}
+               'outline': [{'properties': {'show': L(outline is not None)}}] + ([{'properties': {'lineColor': T(outline)}, 'selector': sel}] if outline else [])}
         container = {'padding': NO_PAD}
         if link_type:
             link = {'show': L(True), 'type': L(link_type)}
@@ -510,7 +510,7 @@ class Page:
             # "Clear all slicers" skips slicers that always need one choice (period, currency, metric ...), so pages that have one
             # reset through a bookmark instead (see reset_bookmark); the dictionary has none and keeps the native action
             how = dict(link_type='Bookmark', bookmark=RESET[self.key if self.key in RESET else 'Overview'][0]) if keep else dict(link_type='ClearAllSlicers')
-            self.button('reset', 10, y + 1, PANEL_W - 20, 22, '\u21ba  Reset all filters', fill=SB['Sidebar Active'], text=SB['Sidebar Text'], outline=None, round_=6,
+            self.button('reset', 10, y + 1, PANEL_W - 20, 22, '\u21ba  Reset all filters', fill=SB['Sidebar Active'], text=SB['Sidebar Text'], outline=None,
                         tooltip='Clear the slicers on this page', **how)
             y += 24
         if y <= H - 22:   # pages with all seven slicers (Budget vs Actual) have no room: the tagline overlapped the reset button
@@ -946,7 +946,7 @@ def page_balance():
           objects=wf, title='=VT Cash Bridge', subtitle='Sub Cash Bridge', sort=[('Cash Bridge[Step]', 'Ascending')])
     obj = p.axes({'dataPoint': [{'properties': {'fill': solid(SERIES['actual'])}, 'selector': {'metadata': '_Measures.Cash Balance (month)'}},
                                 {'properties': {'fill': solid(SERIES['outlook'])}, 'selector': {'metadata': '_Measures.Working Capital (month)'}}],
-                  'lineStyles': [{'properties': {'lineChartType': L('straight'), 'strokeWidth': L(2)}}]})
+                  'lineStyles': [{'properties': {'lineChartType': L('linear'), 'strokeWidth': L(2)}}]})
     obj['categoryAxis'][0]['properties']['axisType'] = L('Scalar')
     p.add('cash', 'lineChart', 566, 534, 698, 170,
           roles={'Category': ['Date[Month]'], 'Y': [('Cash Balance (month)', 'Cash'), ('Working Capital (month)', 'Trade working capital')]},
@@ -1165,7 +1165,7 @@ def page_isx():
     # no subtotal or grand-total rows: a collapsed section shows its own total (the measures sum the section's accounts),
     # and a P&L has no meaningful 'sum of all sections'
     obj['subTotals'] = [{'properties': {'rowSubtotals': L(False), 'columnSubtotals': L(False)}}]
-    obj['rowHeaders'][0]['properties']['steppedLayout'] = L(True)
+    obj['rowHeaders'][0]['properties']['stepped'] = L(True)
     p.add('matrix', 'pivotTable', 496, 144, 768, 364, roles={'Rows': [('Report Line[Section]', 'Heads'), ('Report Line[LineName]', 'Line')], 'Values': vals},
           objects=obj, title='=VT ISX', subtitle='Sub ISX',
           filters=[cat_filter(hexid(p.pid, 'matrix', 'f1'), 'Report Line', 'Statement', ['Income Statement']),
@@ -1223,7 +1223,7 @@ THEME_NAME = 'CFO-Performance-Pack-Theme.json'
 
 def theme():
     return {
-        'name': 'CFO Performance Pack',
+        'name': THEME_NAME,   # must equal the name in report.json, ending included
         'dataColors': [*REGION_COLOURS.values(), SERIES['outlook'], SERIES['budget'], '#5B6676', SERIES['py'], '#29702D', '#B43628'],
         'foreground': '#1F2A37', 'background': '#FFFFFF', 'backgroundLight': '#F4F6F9', 'tableAccent': HEADER_BG,
         'good': '#29702D', 'bad': '#B43628', 'neutral': SERIES['budget'],
@@ -1239,7 +1239,7 @@ def theme():
             'page': {'*': {'outspace': [{'color': {'solid': {'color': '#5B6676'}}, 'transparency': 0}]}},
             # a list slicer added by hand starts as the standard dropdown (light palette; generated ones also follow Light / Dark)
             'listSlicer': {'*': {'data': [{'dropdownMode': True}], 'general': [{'selfFilterEnabled': True}],
-                                 'selectionBox': [{'cornerRadius': DD_RADIUS, 'fontSize': DD_FONT, 'placeholderText': 'All', 'singleLine': True,
+                                 'selectionBox': [{'cornerRadius': DD_RADIUS, 'fontSize': DD_FONT, 'placeholderText': 'All',
                                                    'borderShow': True, 'borderColor': {'solid': {'color': '#D5DBE3'}}, 'borderWidth': 1}],
                                  'pills': [{'backgroundShow': True, 'backgroundColor': {'solid': {'color': '#2F5D9F'}}, 'cornerRadius': 10,
                                             'fontSize': 8, 'fontColor': {'solid': {'color': '#FFFFFF'}}, 'dismissColor': {'solid': {'color': '#FFFFFF'}}}],

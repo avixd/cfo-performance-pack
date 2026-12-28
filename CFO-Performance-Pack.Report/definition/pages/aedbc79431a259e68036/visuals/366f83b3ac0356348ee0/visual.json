@@ -270,7 +270,7 @@
             "lineChartType": {
               "expr": {
                 "Literal": {
-                  "Value": "'straight'"
+                  "Value": "'linear'"
                 }
               }
             },

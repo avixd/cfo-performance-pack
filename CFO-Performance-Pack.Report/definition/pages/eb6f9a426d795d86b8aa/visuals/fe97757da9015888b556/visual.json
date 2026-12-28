@@ -212,13 +212,6 @@
                 }
               }
             },
-            "singleLine": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
             "accentBarShow": {
               "expr": {
                 "Literal": {
