@@ -196,13 +196,6 @@
                   }
                 }
               }
-            },
-            "roundEdge": {
-              "expr": {
-                "Literal": {
-                  "Value": "4D"
-                }
-              }
             }
           },
           "selector": {

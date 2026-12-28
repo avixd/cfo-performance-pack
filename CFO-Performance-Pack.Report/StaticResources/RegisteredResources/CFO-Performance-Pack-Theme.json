@@ -1,5 +1,5 @@
 {
-  "name": "CFO Performance Pack",
+  "name": "CFO-Performance-Pack-Theme.json",
   "dataColors": [
     "#3E5C8A",
     "#2A9DB0",
@@ -104,7 +104,6 @@
             "cornerRadius": 6,
             "fontSize": 9,
             "placeholderText": "All",
-            "singleLine": true,
             "borderShow": true,
             "borderColor": {
               "solid": {

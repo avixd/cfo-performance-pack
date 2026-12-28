@@ -648,7 +648,7 @@
                 }
               }
             },
-            "steppedLayout": {
+            "stepped": {
               "expr": {
                 "Literal": {
                   "Value": "true"
