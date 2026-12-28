@@ -321,6 +321,64 @@
                   }
                 ]
               }
+            },
+            "filters": {
+              "byExpr": [
+                {
+                  "name": "35ab1fb28e7f586c85f0",
+                  "type": "Categorical",
+                  "filter": {
+                    "Version": 2,
+                    "From": [
+                      {
+                        "Name": "t",
+                        "Entity": "Entity",
+                        "Type": 0
+                      }
+                    ],
+                    "Where": [
+                      {
+                        "Condition": {
+                          "In": {
+                            "Expressions": [
+                              {
+                                "Column": {
+                                  "Expression": {
+                                    "SourceRef": {
+                                      "Source": "t"
+                                    }
+                                  },
+                                  "Property": "Has Postings"
+                                }
+                              }
+                            ],
+                            "Values": [
+                              [
+                                {
+                                  "Literal": {
+                                    "Value": "true"
+                                  }
+                                }
+                              ]
+                            ]
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "expression": {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "Entity"
+                        }
+                      },
+                      "Property": "Has Postings"
+                    }
+                  },
+                  "howCreated": 1
+                }
+              ]
             }
           },
           "06db5b8499025196acd0": {
@@ -357,6 +415,64 @@
                   }
                 ]
               }
+            },
+            "filters": {
+              "byExpr": [
+                {
+                  "name": "da2871882bcd5d12baf4",
+                  "type": "Categorical",
+                  "filter": {
+                    "Version": 2,
+                    "From": [
+                      {
+                        "Name": "t",
+                        "Entity": "Entity",
+                        "Type": 0
+                      }
+                    ],
+                    "Where": [
+                      {
+                        "Condition": {
+                          "In": {
+                            "Expressions": [
+                              {
+                                "Column": {
+                                  "Expression": {
+                                    "SourceRef": {
+                                      "Source": "t"
+                                    }
+                                  },
+                                  "Property": "Has Postings"
+                                }
+                              }
+                            ],
+                            "Values": [
+                              [
+                                {
+                                  "Literal": {
+                                    "Value": "true"
+                                  }
+                                }
+                              ]
+                            ]
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "expression": {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "Entity"
+                        }
+                      },
+                      "Property": "Has Postings"
+                    }
+                  },
+                  "howCreated": 1
+                }
+              ]
             }
           },
           "d6c1043e43675abdbb64": {

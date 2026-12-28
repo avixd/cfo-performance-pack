@@ -716,6 +716,9 @@ class Page:
                 merge['general'] = [{'properties': {'filter': {'filter': in_filter(table, name, [RESET_DEFAULT[f'{table}[{name}]']])}}}]
                 merge['data'] = [_props(mode='Basic')]
             state[v['name']] = {'singleVisual': {'visualType': v['visual']['visualType'], 'objects': {'merge': merge}, 'activeProjections': {'Values': [field]}}}
+            own = v.get('filterConfig', {}).get('filters', [])
+            if own:   # a data bookmark clears every visual filter it does not name: without this, Region and Entity also list holding companies without postings
+                state[v['name']]['filters'] = {'byExpr': [{'name': f['name'], 'type': f['type'], 'filter': f['filter'], 'expression': f['field'], 'howCreated': 1} for f in own]}
         name, title = RESET[self.key]
         return {'$schema': BOOKMARK_SCHEMA, 'displayName': title, 'name': name,
                 'options': {'applyOnlyToTargetVisuals': True, 'targetVisualNames': [v['name'] for v in slicers],
