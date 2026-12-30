@@ -4350,9 +4350,12 @@ Page title of the ledger-detail drillthrough: the statement line (entity and per
 ```
 
 **PS GL**  
-Page subtitle of the ledger-detail drillthrough: entity, period, row count and total.
+Page subtitle of the ledger-detail drillthrough: entity (or region, when only a region is selected), department when one is selected, period, row count and total.
 ```dax
-[Ctx Entity] & " · " & IF ( ISFILTERED ( 'Report Line' ) && SELECTEDVALUE ( 'Report Line'[Statement] ) = "Balance Sheet", "as at " & FORMAT ( [Selected Month], "mmm yyyy" ), [Ctx Period] ) & " · " & FORMAT ( [Drill Rows], "#,0" ) & " ledger rows · total " & Fmt.Money ( [Drill Amount] ) & " · ties to the statement line"
+VAR ScopeText = IF ( ISFILTERED ( Entity[EntityName] ) || NOT ISFILTERED ( Entity[Region] ), [Ctx Entity], [Ctx Region] & ", all entities" )
+VAR DeptText = IF ( ISFILTERED ( Department[DepartmentName] ), " · " & [Ctx Department] )
+VAR PeriodText = IF ( ISFILTERED ( 'Report Line' ) && SELECTEDVALUE ( 'Report Line'[Statement] ) = "Balance Sheet", "as at " & FORMAT ( [Selected Month], "mmm yyyy" ), [Ctx Period] )
+RETURN ScopeText & DeptText & " · " & PeriodText & " · " & FORMAT ( [Drill Rows], "#,0" ) & " ledger rows · total " & Fmt.Money ( [Drill Amount] ) & " · ties to the statement line"
 ```
 
 ### 4 Balance Sheet KPIs\Year-end comparatives
